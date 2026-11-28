@@ -1,0 +1,8 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),{create}=require('../dashboard/av215_input_effects.js');
+const packet=(n,actor='TOPH',button='A')=>({root:'r',rom:'0b10970a',actor,id:String(n),source:'nes-completed-trial',startFrame:n,endFrame:n+1,button,before:{x:100,y:100,palette:48,mode:1},after:{x:101,y:100,palette:22,mode:1}});
+const boundary=(p,n,actor='TOPH')=>p.boundary({root:'r',rom:'0b10970a',actor,frame:n,mode:2});
+test('same actor repeated boundaries retain distinct first effects',()=>{const p=create();p.observe(packet(1));assert.equal(boundary(p,3),true);p.observe(packet(4));assert.equal(boundary(p,6),true);p.observe(packet(7));const s=p.snapshot();assert.deepEqual(s.lifeRows.map(x=>x.lifeStart),[3,6]);assert.equal(s.lifeScopeCount,2);assert.equal(s.proofRows.length,1);});
+test('late action cannot enter newer scope',()=>{const p=create();p.observe(packet(1));boundary(p,10);p.observe(packet(5));assert.equal(p.snapshot().lifeRows.length,0);});
+test('scope eviction is bounded and live history remains bounded',()=>{const p=create();p.observe(packet(1));for(let i=1;i<=40;i++){assert.equal(boundary(p,i*10),true);p.observe(packet(i*10+1));}for(let i=0;i<200;i++)p.observe(packet(500+i*2));const s=p.snapshot();assert.equal(s.lifeScopeCount,32);assert.equal(s.lifeRows.length,32);assert.equal(s.rows.length,160);assert.equal(s.lifeRows[0].lifeStart,90);});
+test('foreign actor cannot claim another boundary',()=>{const p=create();p.observe(packet(1));boundary(p,3);p.observe(packet(4,'PATRICIA'));assert.equal(p.snapshot().lifeRows.length,0);});
