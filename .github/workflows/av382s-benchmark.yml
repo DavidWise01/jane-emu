@@ -1,0 +1,29 @@
+name: AV-382S matched Rust benchmark
+on:
+  push:
+    paths:
+      - 'dashboard/arena.html'
+      - 'dashboard/rust_cortex_shadow.js'
+      - 'rust/jane-cortex/**'
+      - 'tests/av382s_benchmark.cjs'
+      - '.github/workflows/av382s-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo test --locked --manifest-path rust/jane-cortex/Cargo.toml
+      - run: cargo build --locked --release --target wasm32-unknown-unknown --manifest-path rust/jane-cortex/Cargo.toml
+      - run: cp rust/jane-cortex/target/wasm32-unknown-unknown/release/jane_cortex.wasm dashboard/jane_cortex.wasm
+      - run: node tests/av382s_benchmark.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: av382s-benchmark
+          path: av382s-benchmark.json
