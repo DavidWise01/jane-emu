@@ -1,0 +1,92 @@
+{
+  "schema": "AV-371S",
+  "baseline": "95adc5ae4d9a694bdbba98b355fe0d548ba61c5c",
+  "observedRevision": "d8ddecfe2e41c45081c5afc1b70c2dd5bee2fb47",
+  "witness": {
+    "original": {
+      "passed": 51,
+      "total": 51,
+      "run": 46168444120
+    },
+    "replay": {
+      "passed": 102,
+      "total": 102,
+      "run": 46170786734,
+      "semanticSha256": "1be8fe884e3765da2d5106eca8d233bf557e0aba64530de54323a3a411f4b5e1"
+    },
+    "tamper": {
+      "passed": 18,
+      "total": 18,
+      "run": 46174118232,
+      "job": 141068845836,
+      "source": "job-log"
+    }
+  },
+  "custody": {
+    "provider": "GitHub",
+    "distinctEngines": 2,
+    "certifiedIndependentRoots": 0,
+    "authority": "HOLD_INDEPENDENT_CUSTODY"
+  },
+  "operational": {
+    "run": 46170786677,
+    "status": "HOLD",
+    "failures": [
+      [
+        "unified-sustained-operational",
+        141058527546,
+        "throughput"
+      ],
+      [
+        "per-player-effect-recovery",
+        141058527578,
+        "Toph and Patricia in-life movement and separate A/B effects"
+      ],
+      [
+        "sustained-4x-memory-qualification",
+        141058527646,
+        "throughput"
+      ],
+      [
+        "4x-operational-qualification",
+        141058527649,
+        "throughput"
+      ],
+      [
+        "matched-presentation-cadence",
+        141058527708,
+        "neon projection remains active"
+      ],
+      [
+        "per-life-effects",
+        141058528926,
+        "Toph and Patricia in-life movement and separate A/B effects"
+      ],
+      [
+        "retained-effects",
+        141058530002,
+        "Toph completed B must be retained"
+      ],
+      [
+        "phase9-acceptance",
+        141058530106,
+        "Toph completed B must be retained"
+      ]
+    ],
+    "repeatFailure": {
+      "run": 46174118255,
+      "job": 141068846815,
+      "assertion": "neon projection remains active"
+    },
+    "rootCause": "UNESTABLISHED",
+    "note": "Assertion failures are observations, not causal attribution."
+  },
+  "pages": {
+    "run": 46174118321,
+    "conclusion": "success"
+  },
+  "freeze": {
+    "structuralWitness": "CANDIDATE",
+    "arcadeWide": "HOLD"
+  }
+}
