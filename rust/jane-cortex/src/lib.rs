@@ -274,11 +274,48 @@ mod av383_tests {
  #[test] fn batch_matches_scalar_and_consumes_inputs(){
  av383_reset();assert_eq!(av383_stage(0,0,20,15,0,0),1);assert_eq!(av383_stage(1,1,10,10,10,10),1);
  assert_eq!(av383_stage(2,2,1,1,5,5),1);assert_eq!(av383_stage(3,3,1,0,1,1),1);
- assert_eq!(av383_execute(4),4);assert_eq!((0..4).map(av383_result).collect::<Vec<_>>(),vec![1,1,2,3]);
+ assert_eq!(av383_execute(4),4);assert_eq!((0..4).map(|i| av383_result(i)).collect::<Vec<_>>(),vec![1,1,2,3]);
  assert_eq!(av383_execute(4),0);assert_eq!(av383_result_count(),0);
  }
  #[test] fn rejects_missing_invalid_and_oversize(){
  av383_reset();assert_eq!(av383_stage(256,0,0,0,0,0),0);assert_eq!(av383_stage(0,4,0,0,0,0),0);
  assert_eq!(av383_execute(257),0);assert_eq!(av383_execute(1),0);assert_eq!(av383_result_count(),0);
+ }
+}
+
+// AV-384S: experimental fixed linear-memory interface, 256 x five words.
+// Host may write only input region and read output region; never used for authority.
+const AV384_CAP: usize = 256;
+thread_local! {
+ static AV384_IN: std::cell::UnsafeCell<[u32; AV384_CAP*5]> = const { std::cell::UnsafeCell::new([0;AV384_CAP*5]) };
+ static AV384_OUT: std::cell::UnsafeCell<[u32; AV384_CAP]> = const { std::cell::UnsafeCell::new([0;AV384_CAP]) };
+}
+#[no_mangle]
+pub extern "C" fn av384_input_ptr()->*mut u32 { AV384_IN.with(|p|p.get().cast::<u32>()) }
+#[no_mangle]
+pub extern "C" fn av384_output_ptr()->*const u32 { AV384_OUT.with(|p|p.get().cast::<u32>()) }
+#[no_mangle]
+pub extern "C" fn av384_execute(n:u32)->u32 {
+ if n==0 || n as usize>AV384_CAP {return 0}
+ AV384_IN.with(|input| AV384_OUT.with(|output| {
+ // Synchronous execution; fixed thread-local disjoint arrays, no host callback.
+ let input=unsafe{&*input.get()};let output=unsafe{&mut *output.get()};
+ output.fill(0);
+ if input[..n as usize*5].chunks_exact(5).any(|r|r[0]>3){return 0}
+ for (i,r) in input[..n as usize*5].chunks_exact(5).enumerate(){
+ output[i]=match r[0]{0=>fresh(r[1],r[2]),1=>position_match(r[1] as i32,r[2] as i32,r[3] as i32,r[4] as i32),2=>motion_hits(r[1],r[2],r[3] as i32,r[4] as i32),_=>recognize(r[1],r[2],r[3],r[4])};
+ }
+ n
+ }))
+}
+#[cfg(test)]
+mod av384_tests{
+ use super::*;
+ #[test] fn fixed_buffers_match_scalar(){
+ AV384_IN.with(|p|unsafe{(&mut *p.get())[..10].copy_from_slice(&[0,20,15,0,0,2,1,1,5,5])});
+ assert_eq!(av384_execute(2),2);
+ AV384_OUT.with(|p|unsafe{assert_eq!((*p.get())[0],1);assert_eq!((*p.get())[1],2)});
+ assert_eq!(av384_execute(257),0);
+ AV384_IN.with(|p|unsafe{(*p.get())[0]=4});assert_eq!(av384_execute(1),0);
  }
 }
