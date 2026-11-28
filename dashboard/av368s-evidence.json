@@ -1,0 +1,45 @@
+{
+  "schema": "AV-368S",
+  "baseline": "95adc5ae4d9a694bdbba98b355fe0d548ba61c5c",
+  "workflowRun": 46168444120,
+  "job": 141051160684,
+  "artifact": 15272825555,
+  "archiveBytes": 1137,
+  "archiveSha256": "b64596c0e3451a1caa37ae8107e6431e5f3b295a940223c67fddb34766c8b79b",
+  "reportSha256": "286bb411c31eb635631197fbdfa6c9e04ed5e5b42b1159011a1daf3a7b2a0d3b",
+  "sourceSha256": "1289d5900f0e5f52b0c8e28a3128a6dd185e46497b46ab2eb52a6adbd4f8593d",
+  "sourceBlob": "343d0d8ec5778b047410ac9e60c70a66f384c0eb",
+  "browser": "141.0.7390.37",
+  "suites": [
+    [
+      "AV-360S",
+      13,
+      13
+    ],
+    [
+      "AV-363S",
+      13,
+      13
+    ],
+    [
+      "AV-364S",
+      12,
+      12
+    ],
+    [
+      "AV-366S",
+      13,
+      13
+    ]
+  ],
+  "passed": 51,
+  "total": 51,
+  "verification": {
+    "archiveBytesRehashed": true,
+    "sourceTextRehashed": true,
+    "allCaseFlagsChecked": true,
+    "providerRunSuccess": true,
+    "previousPagesSuccess": true
+  },
+  "authority": "HOLD_INDEPENDENT_CUSTODY"
+}
