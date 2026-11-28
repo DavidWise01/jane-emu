@@ -1,0 +1,49 @@
+{
+  "schema": "AV-380S",
+  "scope": "VERIFIED_NEON_RECOVERY_ONLY",
+  "state": "REVISION_PINNED",
+  "neon": {
+    "revision": "25c82eaef4b77587774a24fb44a87155c66183d3",
+    "run": 46186765845,
+    "job": 141108311908,
+    "matchedArms": 8,
+    "passed": 8,
+    "hiddenCallbacks": 0
+  },
+  "structural": {
+    "baseline": "95adc5ae4d9a694bdbba98b355fe0d548ba61c5c",
+    "receipt": "dashboard/av372s-freeze.json",
+    "authority": "HOLD_INDEPENDENT_CUSTODY"
+  },
+  "operational": {
+    "status": "HOLD",
+    "throughput": {
+      "observedMeanFPS": 45.748126448175064,
+      "requiredMeanFPS": 216,
+      "requiredWindowFPS": 192,
+      "job": 141108311995
+    },
+    "gameplay": {
+      "status": "HOLD",
+      "lastPartialQualification": {
+        "job": 141119082118,
+        "toph": "QUALIFIED",
+        "patricia": "MISSING_MOVEMENT"
+      }
+    },
+    "regression": {
+      "revision": "767fba1d353c8dbe833a6a224b783c304d0b9465",
+      "run": 46194663782,
+      "failedJobs": 24,
+      "sampledSharedFailure": "AV325R old A-first assertion vs movement-first RIGHT",
+      "correction": "3f4c63b50e47e8aeae606ae4351af2bb5c8738ac",
+      "newLifeArchiveQualification": "PENDING"
+    }
+  },
+  "next": "AV-381S Rust performance attribution and regression requalification",
+  "limitations": [
+    "Neon freeze is historical and scoped; no current full arcade certification",
+    "No externally enforced immutable retention",
+    "New life archive and movement-first contract require runtime verification"
+  ]
+}
