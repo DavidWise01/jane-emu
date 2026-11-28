@@ -54,6 +54,8 @@
    }
    function place(node){
      if(!node||node.nodeType!==1||node===top||node===panes.play||node===panes.learn||node===panes.verify)return;
+     // AV-374S: persistent projection is not a tab-owned instrument.
+     if(node.id==='shadow4d')return;
      const heading=node.querySelector?.('summary,.amp-title,h2,h3')?.textContent||node.textContent?.slice(0,90)||'';
      const id=node.id||node.className?.toString?.().split(' ')[0]||'';
      const group=groupFor(id,heading);
