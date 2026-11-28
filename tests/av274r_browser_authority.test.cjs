@@ -25,10 +25,10 @@ await page.locator('#av201-demo').click();
 await page.waitForFunction(()=>window.JANE_AV262_STATUS?.().length>0 && window.JANE_AV263_STATUS?.().rows?.length>1 && document.querySelector('#shadow4d output')?.textContent.startsWith('LIVE'),null,{timeout:90000});
 assert.equal(await page.locator('iframe').count(),1);
 const canvas=page.locator('#shadow4d canvas');
-const pane=await canvas.evaluate(c=>c.closest('[role=tabpanel]')?.id);
-assert.match(pane||'',/^av186-pane-(play|learn|verify)$/);
-const tab=page.locator('#'+pane.replace('pane','tab'));
-await tab.click();assert.equal(await tab.getAttribute('aria-selected'),'true');
+assert.equal(await canvas.evaluate(c=>c.closest('#shadow4d').parentElement.classList.contains('instrument-panel')),true);
+assert.equal(await canvas.evaluate(c=>c.closest('[role=tabpanel]')),null);
+for(const name of ['play','learn','verify']){const tab=page.locator('#av186-tab-'+name);await tab.click();assert.equal(await tab.getAttribute('aria-selected'),'true');assert.ok(await canvas.isVisible(),'persistent projection visible in '+name);}
+await page.locator('#av186-tab-play').click();
 await canvas.scrollIntoViewIfNeeded();assert.ok(await canvas.isVisible());
 const before=await canvas.evaluate(c=>c.toDataURL());await page.waitForTimeout(350);assert.notEqual(await canvas.evaluate(c=>c.toDataURL()),before);
 const proof=await page.evaluate(()=>({effect:window.JANE_AV262_STATUS()[0],spatial:window.JANE_AV263_STATUS(),objects:window.JANE_AV264_STATUS(),proximity:window.JANE_AV265_STATUS(),navigation:window.JANE_AV266_STATUS(),evaluation:window.JANE_AV267_STATUS(),signal:document.querySelector('#shadow4d output').textContent}));
