@@ -1,0 +1,30 @@
+name: AV-367S witness execution evidence
+on:
+  push:
+    paths:
+      - 'dashboard/arena.html'
+      - 'dashboard/waterbear-room.js'
+      - 'tests/av367s_witness_browser.test.cjs'
+      - '.github/workflows/av367s-witness.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/jane-witness" playwright@1.56.1
+      - run: '"$RUNNER_TEMP/jane-witness/node_modules/.bin/playwright" install --with-deps chromium'
+      - run: node --check dashboard/waterbear-room.js
+      - run: NODE_PATH="$RUNNER_TEMP/jane-witness/node_modules" node tests/av367s_witness_browser.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: av367s-witness-evidence
+          path: av367s-evidence.json
+          if-no-files-found: warn
