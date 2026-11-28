@@ -1,0 +1,57 @@
+{
+  "schema": "AV-372S",
+  "scope": "STRUCTURAL_WITNESS_SUBSYSTEM_ONLY",
+  "state": "REVISION_PINNED",
+  "baseline": {
+    "commit": "95adc5ae4d9a694bdbba98b355fe0d548ba61c5c",
+    "path": "dashboard/waterbear-room.js",
+    "blob": "343d0d8ec5778b047410ac9e60c70a66f384c0eb",
+    "sha256": "1289d5900f0e5f52b0c8e28a3128a6dd185e46497b46ab2eb52a6adbd4f8593d"
+  },
+  "semanticSha256": "1be8fe884e3765da2d5106eca8d233bf557e0aba64530de54323a3a411f4b5e1",
+  "qualification": {
+    "original": {
+      "run": 46168444120,
+      "passed": 51,
+      "total": 51
+    },
+    "replay": {
+      "run": 46170786734,
+      "passed": 102,
+      "total": 102
+    },
+    "tamper": {
+      "run": 46174118232,
+      "passed": 18,
+      "total": 18
+    },
+    "reconfirmation": {
+      "revision": "9b12957680bcaafacf2ce64c21052a6aab2aa05e",
+      "witnessRun": 46174408378,
+      "replayRun": 46174408435,
+      "tamperRun": 46174408452,
+      "preservationRun": 46174408464,
+      "pagesRun": 46174408359,
+      "conclusion": "success"
+    }
+  },
+  "failureCustody": {
+    "commit": "2dd48f804dc617354d9e41f140248fd2aa7172eb",
+    "path": "dashboard/av371s-custody.json",
+    "blob": "2c464abd38cb7057d1422794cdddeb4d324ed067",
+    "preservedFailures": 8,
+    "rootCause": "UNESTABLISHED"
+  },
+  "authority": {
+    "structural": "QUALIFIED_SYNTHETIC_SCOPE",
+    "arcadeWide": "HOLD",
+    "externalCustody": "HOLD_INDEPENDENT_CUSTODY",
+    "certifiedIndependentRoots": 0
+  },
+  "limitations": [
+    "Git commit pin is content-addressed, not independently enforced retention",
+    "No gameplay certification",
+    "No external custody certification"
+  ],
+  "next": "AV-373S neon projection regression diagnosis"
+}
