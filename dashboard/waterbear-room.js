@@ -114,7 +114,31 @@ async function sealStructural(snapshot){let previous='0'.repeat(64);const rows=[
 async function verifyStructural(doc, trustedManifest){if(doc.schema!=='AV-359S'||doc.capacity!==1024||!Array.isArray(doc.rows)||doc.rows.length>1024||doc.count!==doc.rows.length)return false;let prev='0'.repeat(64),last=-5;for(let i=0;i<doc.rows.length;i++){const r=doc.rows[i];if(r.sequence!==i+1||!Number.isSafeInteger(r.tick)||r.tick<=last||r.tick%5!==0||r.previous!==prev)return false;const expected=await witnessHash(['AV-359S',prev,witnessPayload(r)]);if(r.digest!==expected)return false;prev=expected;last=r.tick;}return doc.head===prev&&doc.manifest===await witnessHash(['AV-359S',doc.count,prev,doc.capacity,doc.full])&&(!trustedManifest||doc.manifest===trustedManifest);}
 window.JANE_STRUCTURAL_WITNESS=()=>sealStructural(window.JANE_STRUCTURAL_LEDGER());
 window.JANE_VERIFY_STRUCTURAL=verifyStructural;
-const exportStructural=document.createElement('button');exportStructural.type='button';exportStructural.className='wb-journal-export';exportStructural.textContent='Export SHA-256 structural ledger';exportStructural.addEventListener('click',async()=>{if(exportStructural.disabled)return;exportStructural.disabled=true;try{const sealed=await window.JANE_STRUCTURAL_WITNESS();if(!await verifyStructural(sealed))throw Error('Verification failed');const url=URL.createObjectURL(new Blob([JSON.stringify(sealed,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='jane-structural-witness.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){exportStructural.textContent='Witness export failed — retry';console.error(e);}finally{exportStructural.disabled=false;}});exportJournal.after(exportStructural);
+window.JANE_AV360S_QUALIFY=async()=>{
+ const fixture={kind:'geometric-clock-only',capacity:1024,full:false,rows:[]};
+ const ledger={rows:[],last:-1,full:false};for(let i=0;i<8;i++)appendTemporal(ledger,i*5);
+ fixture.rows=ledger.rows;const base=await sealStructural(fixture), trusted=base.manifest;
+ const checks=[];const check=async(name,doc,expected,pin)=>{let actual;try{actual=await verifyStructural(doc,pin)}catch(e){actual='ERROR'}checks.push({name,expected,actual,pass:actual===expected});};
+ const clone=()=>JSON.parse(JSON.stringify(base));
+ await check('original',base,true,trusted);
+ let d=clone();d.rows[3].sector+=1;await check('modified payload',d,false,trusted);
+ d=clone();d.rows.splice(3,1);await check('deleted row',d,false,trusted);
+ d=clone();d.rows[3]=d.rows[2];await check('duplicated row',d,false,trusted);
+ d=clone();[d.rows[2],d.rows[3]]=[d.rows[3],d.rows[2]];await check('reordered rows',d,false,trusted);
+ d=clone();d.rows.pop();await check('truncated chain',d,false,trusted);
+ d=clone();d.rows[2].previous='f'.repeat(64);await check('broken predecessor',d,false,trusted);
+ d=clone();d.head='f'.repeat(64);await check('changed head',d,false,trusted);
+ d=clone();d.full=true;await check('changed capacity flag',d,false,trusted);
+ const shorter=await sealStructural({...fixture,rows:fixture.rows.slice(0,4)});
+ await check('resealed truncation without pin',shorter,true);
+ await check('resealed truncation with pin',shorter,false,trusted);
+ const alternate=await sealStructural({...fixture,rows:fixture.rows.map(x=>({...x,skipped:x.skipped+1}))});
+ await check('replacement without pin',alternate,true);
+ await check('replacement with pin',alternate,false,trusted);
+ return {schema:'AV-360S',synthetic:true,checks,passed:checks.filter(x=>x.pass).length,total:checks.length,trusted};
+};
+
+const exportStructural=document.createElement('button');exportStructural.type='button';exportStructural.className='wb-journal-export';exportStructural.textContent='Export SHA-256 structural ledger';exportStructural.addEventListener('click',async()=>{if(exportStructural.disabled)return;exportStructural.disabled=true;try{const sealed=await window.JANE_STRUCTURAL_WITNESS();if(!await verifyStructural(sealed))throw Error('Verification failed');const url=URL.createObjectURL(new Blob([JSON.stringify(sealed,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='jane-structural-witness.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){exportStructural.textContent='Witness export failed — retry';console.error(e);}finally{exportStructural.disabled=false;}});exportJournal.after(exportStructural);const qualifyWitness=document.createElement('button');qualifyWitness.type='button';qualifyWitness.className='wb-journal-export';qualifyWitness.textContent='Test witness chain';qualifyWitness.addEventListener('click',async()=>{qualifyWitness.disabled=true;try{const q=await window.JANE_AV360S_QUALIFY();qualifyWitness.textContent='Witness test '+q.passed+'/'+q.total;console.table(q.checks);}catch(e){qualifyWitness.textContent='Witness test ERROR';console.error(e);}finally{qualifyWitness.disabled=false;}});exportStructural.after(qualifyWitness);
 let spinorTick=0;
 function paintSpinors(t){spinorTick=spinorClock(spinorTick,Math.round(t*10));paintSector(spinorTick);paintCubitRoute(spinorTick);paintTemporal(spinorTick);appendTemporal(structuralLedger,spinorTick);clover.dataset.spinorHalf=String(Math.floor((spinorTick%720)/360));for(let i=0;i<4;i++){const theta=spinorPhase(spinorTick,i);const {center,tip}=spinorGlyph(i,theta),g=spinorGlyphs[i];g.line.setAttribute('d','M'+center.map(x=>x.toFixed(2)).join(' ')+'L'+tip.map(x=>x.toFixed(2)).join(' '));g.dot.setAttribute('cx',tip[0].toFixed(2));g.dot.setAttribute('cy',tip[1].toFixed(2));}}
 function paintClover(t){for(let l=0;l<4;l++)for(let i=0;i<3;i++){const points=Array.from({length:25},(_,k)=>cloverPoint(l,k*Math.PI/12,i*2*Math.PI/3+(l%2?-1:1)*t*.5));cloverLobes[l][i].setAttribute('d',points.map((p,k)=>(k?'L':'M')+p.map(x=>x.toFixed(2)).join(' ')).join('')+'Z');}}
