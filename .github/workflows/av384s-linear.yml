@@ -1,0 +1,28 @@
+name: AV-384S contiguous memory qualification
+on:
+  push:
+    paths:
+      - 'dashboard/arena.html'
+      - 'rust/jane-cortex/**'
+      - 'tests/av384s_linear.cjs'
+      - '.github/workflows/av384s-linear.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  batch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo test --locked --manifest-path rust/jane-cortex/Cargo.toml
+      - run: cargo build --locked --release --target wasm32-unknown-unknown --manifest-path rust/jane-cortex/Cargo.toml
+      - run: cp rust/jane-cortex/target/wasm32-unknown-unknown/release/jane_cortex.wasm dashboard/jane_cortex.wasm
+      - run: node tests/av384s_linear.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: av384s-linear
+          path: av384s-linear.json
