@@ -236,3 +236,49 @@ mod av323_tests {
  use super::memory::*;
  #[test] fn fuller_generations_preserve_order_and_extend_intake(){let mut l=Ledger::default();for seq in 0..(64*TARGET_ROWS){assert!(l.append(Receipt{actor:(seq%3) as u8,frame:seq,sequence:seq,primitive:0,result:1}));if l.pending()==TARGET_ROWS as usize{assert!(l.seal());}}assert_eq!(l.sealed().len(),64);assert_eq!(l.sealed().iter().map(|g|g.receipts().len()).sum::<usize>(),32768);assert_eq!((0..3).map(|a|l.sealed_count(a)).sum::<u32>(),32768);assert!(!l.append(Receipt{actor:0,frame:32768,sequence:32768,primitive:0,result:1}));for (i,r) in l.sealed().iter().flat_map(|g|g.receipts()).enumerate(){assert_eq!(r.sequence,i as u32);}}
 }
+
+// AV-383S: fixed-capacity staged input/output, no raw caller pointers.
+// Thread-local scratch, not an authority or persistent memory store.
+const AV383_CAP: usize = 256;
+#[derive(Clone, Copy)]
+struct Av383Input { op:u32, a:u32, b:u32, c:i32, d:i32 }
+thread_local! {
+    static AV383: std::cell::RefCell<([Option<Av383Input>;AV383_CAP],[u32;AV383_CAP],usize)> =
+        std::cell::RefCell::new(([None;AV383_CAP],[0;AV383_CAP],0));
+}
+#[no_mangle]
+pub extern "C" fn av383_reset() { AV383.with(|s| *s.borrow_mut()=([None;AV383_CAP],[0;AV383_CAP],0)); }
+#[no_mangle]
+pub extern "C" fn av383_stage(i:u32,op:u32,a:u32,b:u32,c:i32,d:i32)->u32 {
+    if i as usize>=AV383_CAP || op>3 {return 0}
+    AV383.with(|s|{let mut s=s.borrow_mut();s.0[i as usize]=Some(Av383Input{op,a,b,c,d});s.2=0;});1
+}
+#[no_mangle]
+pub extern "C" fn av383_execute(n:u32)->u32 {
+    AV383.with(|s|{let mut s=s.borrow_mut();s.2=0;
+        if n==0 || n as usize>AV383_CAP || s.0[..n as usize].iter().any(Option::is_none){return 0}
+        for i in 0..n as usize {let v=s.0[i].take().unwrap();s.1[i]=match v.op {
+            0=>fresh(v.a,v.b),1=>position_match(v.a as i32,v.b as i32,v.c,v.d),
+            2=>motion_hits(v.a,v.b,v.c,v.d),_=>recognize(v.a,v.b,v.c as u32,v.d as u32)
+        };}
+        s.2=n as usize;n
+    })
+}
+#[no_mangle]
+pub extern "C" fn av383_result(i:u32)->u32 {AV383.with(|s|{let s=s.borrow();if (i as usize)<s.2 {s.1[i as usize]} else {0}})}
+#[no_mangle]
+pub extern "C" fn av383_result_count()->u32 {AV383.with(|s|s.borrow().2 as u32)}
+#[cfg(test)]
+mod av383_tests {
+ use super::*;
+ #[test] fn batch_matches_scalar_and_consumes_inputs(){
+ av383_reset();assert_eq!(av383_stage(0,0,20,15,0,0),1);assert_eq!(av383_stage(1,1,10,10,10,10),1);
+ assert_eq!(av383_stage(2,2,1,1,5,5),1);assert_eq!(av383_stage(3,3,1,0,1,1),1);
+ assert_eq!(av383_execute(4),4);assert_eq!((0..4).map(av383_result).collect::<Vec<_>>(),vec![1,1,2,3]);
+ assert_eq!(av383_execute(4),0);assert_eq!(av383_result_count(),0);
+ }
+ #[test] fn rejects_missing_invalid_and_oversize(){
+ av383_reset();assert_eq!(av383_stage(256,0,0,0,0,0),0);assert_eq!(av383_stage(0,4,0,0,0,0),0);
+ assert_eq!(av383_execute(257),0);assert_eq!(av383_execute(1),0);assert_eq!(av383_result_count(),0);
+ }
+}
