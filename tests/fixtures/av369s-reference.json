@@ -1,0 +1,281 @@
+{
+  "schema": "AV-369S-reference",
+  "origin": {
+    "run": 46168444120,
+    "job": 141051160684,
+    "commit": "95adc5ae4d9a694bdbba98b355fe0d548ba61c5c",
+    "sourceSha256": "1289d5900f0e5f52b0c8e28a3128a6dd185e46497b46ab2eb52a6adbd4f8593d"
+  },
+  "report": {
+    "schema": "AV-366S",
+    "synthetic": true,
+    "suites": [
+      {
+        "schema": "AV-360S",
+        "synthetic": true,
+        "checks": [
+          {
+            "name": "original",
+            "expected": true,
+            "actual": true,
+            "pass": true
+          },
+          {
+            "name": "modified payload",
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          {
+            "name": "deleted row",
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          {
+            "name": "duplicated row",
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          {
+            "name": "reordered rows",
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          {
+            "name": "truncated chain",
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          {
+            "name": "broken predecessor",
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          {
+            "name": "changed head",
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          {
+            "name": "changed capacity flag",
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          {
+            "name": "resealed truncation without pin",
+            "expected": true,
+            "actual": true,
+            "pass": true
+          },
+          {
+            "name": "resealed truncation with pin",
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          {
+            "name": "replacement without pin",
+            "expected": true,
+            "actual": true,
+            "pass": true
+          },
+          {
+            "name": "replacement with pin",
+            "expected": false,
+            "actual": false,
+            "pass": true
+          }
+        ],
+        "passed": 13,
+        "total": 13,
+        "trusted": "ff466ab36de1edc8dfc08f25a4bf8ba6ad05e1f6dc8c383629d30e6205401e36"
+      },
+      {
+        "schema": "AV-363S",
+        "synthetic": true,
+        "checks": [
+          {
+            "name": "Jane append",
+            "pass": true
+          },
+          {
+            "name": "other slots unchanged",
+            "pass": true
+          },
+          {
+            "name": "Jane duplicate",
+            "pass": true
+          },
+          {
+            "name": "Toph same source admitted",
+            "pass": true
+          },
+          {
+            "name": "Patricia same source admitted",
+            "pass": true
+          },
+          {
+            "name": "local counters isolated",
+            "pass": true
+          },
+          {
+            "name": "global sequence ordered",
+            "pass": true
+          },
+          {
+            "name": "export mutation isolated",
+            "pass": true
+          },
+          {
+            "name": "unknown route absent",
+            "pass": true
+          },
+          {
+            "name": "shared ancestry not independence",
+            "pass": true
+          },
+          {
+            "name": "capacity hold",
+            "pass": true
+          },
+          {
+            "name": "invalid chain rejected",
+            "pass": true
+          },
+          {
+            "name": "live registry untouched",
+            "pass": true
+          }
+        ],
+        "passed": 13,
+        "total": 13
+      },
+      {
+        "schema": "AV-364S",
+        "synthetic": true,
+        "checks": [
+          {
+            "name": "FIFO results",
+            "pass": true
+          },
+          {
+            "name": "FIFO accepted tickets",
+            "pass": true
+          },
+          {
+            "name": "global sequence",
+            "pass": true
+          },
+          {
+            "name": "local counters",
+            "pass": true
+          },
+          {
+            "name": "capacity conserved",
+            "pass": true
+          },
+          {
+            "name": "queue drained",
+            "pass": true
+          },
+          {
+            "name": "snapshot isolation",
+            "pass": true
+          },
+          {
+            "name": "failure does not poison queue",
+            "pass": true
+          },
+          {
+            "name": "bounded queue",
+            "pass": true
+          },
+          {
+            "name": "duplicate race",
+            "pass": true
+          },
+          {
+            "name": "conservation",
+            "pass": true
+          },
+          {
+            "name": "independence hold",
+            "pass": true
+          }
+        ],
+        "passed": 12,
+        "total": 12
+      },
+      {
+        "schema": "AV-366S",
+        "synthetic": true,
+        "checks": [
+          {
+            "name": "original envelope",
+            "pass": true
+          },
+          {
+            "name": "unsealed modification",
+            "pass": true
+          },
+          {
+            "name": "resealed foreign ancestry",
+            "pass": true
+          },
+          {
+            "name": "resealed wrong head",
+            "pass": true
+          },
+          {
+            "name": "resealed sequence corruption",
+            "pass": true
+          },
+          {
+            "name": "resealed counter corruption",
+            "pass": true
+          },
+          {
+            "name": "resealed pending admission",
+            "pass": true
+          },
+          {
+            "name": "resealed conservation failure",
+            "pass": true
+          },
+          {
+            "name": "resealed false independence",
+            "pass": true
+          },
+          {
+            "name": "resealed checkpoint substitution",
+            "pass": true
+          },
+          {
+            "name": "incorrect external digest",
+            "pass": true
+          },
+          {
+            "name": "resealed omission without pin",
+            "pass": true
+          },
+          {
+            "name": "resealed omission with pin",
+            "pass": true
+          }
+        ],
+        "passed": 13,
+        "total": 13
+      }
+    ],
+    "passed": 51,
+    "total": 51,
+    "authority": "HOLD_INDEPENDENT_CUSTODY"
+  }
+}
