@@ -18,6 +18,7 @@
   // eviction from the 160-row live diagnostics ring. This is not a replay
   // or an inferred action; each entry remains the original completed row.
   let proofRows=[],proofKeys=new Set(),proofRoots=[];
+  let lifeRows=[],lifeKeys=new Set(),lifeScopes=[],lifeStarts=new Map();
   const copy=x=>({...x});
   function boundary(p){
     if(!p||!p.root||!p.rom||!Number.isSafeInteger(p.frame)||p.frame<0||
@@ -31,6 +32,7 @@
     if(last?.key===key&&last?.mode===p.mode&&last.frame===p.frame)return false;
     boundaries.push({key,frame:p.frame,mode:p.mode,kind:'CARTRIDGE_MODE_BOUNDARY'});
     if(boundaries.length>80)boundaries.shift();
+    lifeStarts.set(key,p.frame);if(lifeStarts.size>64)lifeStarts.delete(lifeStarts.keys().next().value);
     active=null;return true;
   }
   function observe(p){
@@ -58,6 +60,16 @@
    // each player in the same cartridge run. Never promote an offered,
    // unmeasured or non-playing action to durable proof.
    if(kind==='NES_EFFECT_OBSERVED'&&changed&&a.mode===1&&b.mode===1){
+     const ownerKey=[p.root,p.rom,p.actor].join('|');
+     const lifeStart=lifeStarts.get(ownerKey);
+     if(Number.isSafeInteger(lifeStart)&&p.startFrame>=lifeStart){
+       const scope=JSON.stringify([p.root,p.rom,p.actor,lifeStart]),k=JSON.stringify([scope,button]);
+       if(!lifeKeys.has(k)){
+         if(!lifeScopes.includes(scope))lifeScopes.push(scope);
+         lifeKeys.add(k);lifeRows.push({...row,lifeStart,lifeScope:scope});
+         while(lifeScopes.length>32){const old=lifeScopes.shift();lifeRows=lifeRows.filter(x=>x.lifeScope!==old);lifeKeys=new Set(lifeRows.map(x=>JSON.stringify([x.lifeScope,x.button])));}
+       }
+     }
      const rootKey=[p.root,p.rom].join('|');
      const proofKey=[rootKey,p.actor,button].join('|');
      if(!proofKeys.has(proofKey)){
@@ -101,6 +113,7 @@
   return {observe,boundary,snapshot:()=>({schema:SCHEMA,rows:rows.map(copy),
     proofRows:proofRows.map(x=>({...x,before:{...x.before},after:{...x.after}})),
     proofRootCount:proofRoots.length,
+    lifeRows:lifeRows.map(x=>({...x,before:{...x.before},after:{...x.after}})),lifeScopeCount:lifeScopes.length,
     episodes:episodes.map(copy),boundaries:boundaries.map(copy),
     qualifiedEpisodes:episodes.filter(x=>x.qualified).length,
     note:'One emulator ancestry. Contiguous completed-action effects are not causal proof of controller delivery or a gameplay win.'})};
