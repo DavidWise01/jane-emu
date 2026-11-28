@@ -1,0 +1,41 @@
+name: AV-369S cross-engine witness replay
+on:
+  push:
+    paths:
+      - 'dashboard/arena.html'
+      - 'tests/av369s_replay.test.cjs'
+      - 'tests/fixtures/av369s-reference.json'
+      - '.github/workflows/av369s-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: firefox
+            os: ubuntu-22.04
+          - engine: chromium
+            os: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 95adc5ae4d9a694bdbba98b355fe0d548ba61c5c
+          path: baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/jane-replay" playwright@1.56.1
+      - run: '"$RUNNER_TEMP/jane-replay/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}'
+      - run: NODE_PATH="$RUNNER_TEMP/jane-replay/node_modules" BROWSER_ENGINE="${{ matrix.engine }}" node tests/av369s_replay.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: av369s-${{ matrix.engine }}
+          path: av369s-${{ matrix.engine }}.json
+          if-no-files-found: warn
