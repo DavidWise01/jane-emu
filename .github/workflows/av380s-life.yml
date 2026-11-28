@@ -1,0 +1,22 @@
+name: AV-380S life archive qualification
+on:
+  push:
+    paths:
+      - 'dashboard/arena.html'
+      - 'dashboard/av215_input_effects.js'
+      - 'dashboard/av325_effect_recovery.js'
+      - 'tests/av325r_effect_recovery.test.cjs'
+      - 'tests/av380s_life_archive.test.cjs'
+      - '.github/workflows/av380s-life.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  life:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/av325r_effect_recovery.test.cjs tests/av380s_life_archive.test.cjs
