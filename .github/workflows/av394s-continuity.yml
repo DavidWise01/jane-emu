@@ -1,0 +1,38 @@
+name: "AV-394S individual controller continuity"
+on:
+  push:
+    paths:
+      - 'dashboard/arena.html'
+      - 'dashboard/av393_individual_evidence.js'
+      - 'dashboard/av325_effect_recovery.js'
+      - 'tests/av394s_browser_continuity.test.cjs'
+      - '.github/workflows/av394s-continuity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo build --locked --release --target wasm32-unknown-unknown --manifest-path rust/jane-cortex/Cargo.toml
+      - run: cp rust/jane-cortex/target/wasm32-unknown-unknown/release/jane_cortex.wasm dashboard/jane_cortex.wasm
+      - run: npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/jane-browser" playwright@1.56.1
+      - name: Install pinned Chromium
+        run: |
+          "$RUNNER_TEMP/jane-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Execute bounded life continuity trial
+        run: |
+          set -o pipefail
+          NODE_PATH="$RUNNER_TEMP/jane-browser/node_modules" node tests/av394s_browser_continuity.test.cjs 2>&1 | tee av394s-browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: av394s-browser-log
+          path: av394s-browser.log
+          if-no-files-found: warn
