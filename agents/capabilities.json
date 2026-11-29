@@ -80,5 +80,21 @@
     "storage": "local browser",
     "externalCustody": false
   },
-  "signature": ".dlw"
+  "signature": ".dlw",
+  "passport": {
+    "optional": true,
+    "issuance": "explicit visitor declaration at embassy",
+    "storage": "sessionStorage, local tab",
+    "identity": "self-declared pseudonym and random UUID",
+    "intents": [
+      "observe",
+      "study",
+      "explore"
+    ],
+    "permission": "observe-only declaration",
+    "authentication": false,
+    "enforcedAccessControl": false,
+    "networkSubmission": false,
+    "clearable": true
+  }
 }
