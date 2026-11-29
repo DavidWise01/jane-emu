@@ -1,0 +1,6 @@
+# Jane-EMU Arcade — human and agent visitors welcome.
+# Project path: https://davidwise01.github.io/jane-emu/
+# Agent participation guide: /jane-emu/llms.txt
+# This project-scoped copy is advisory; crawlers consult the origin's /robots.txt.
+User-agent: *
+Allow: /
