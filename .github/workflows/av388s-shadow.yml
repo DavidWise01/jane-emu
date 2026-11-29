@@ -1,4 +1,4 @@
-name: AV-388S live shadow qualification
+name: "AV-388S live shadow qualification"
 on:
   push:
     paths:
@@ -22,5 +22,16 @@ jobs:
       - run: cargo build --locked --release --target wasm32-unknown-unknown --manifest-path rust/jane-cortex/Cargo.toml
       - run: cp rust/jane-cortex/target/wasm32-unknown-unknown/release/jane_cortex.wasm dashboard/jane_cortex.wasm
       - run: npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/jane-browser" playwright@1.56.1
-      - run: "$RUNNER_TEMP/jane-browser/node_modules/.bin/playwright" install --with-deps chromium
-      - run: NODE_PATH="$RUNNER_TEMP/jane-browser/node_modules" node tests/av388s_browser_shadow.test.cjs
+      - name: Install pinned Chromium
+        run: |
+          "$RUNNER_TEMP/jane-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Execute matched shadow trials
+        run: |
+          set -o pipefail
+          NODE_PATH="$RUNNER_TEMP/jane-browser/node_modules" node tests/av388s_browser_shadow.test.cjs 2>&1 | tee av388s-browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: av388s-browser-log
+          path: av388s-browser.log
+          if-no-files-found: warn
