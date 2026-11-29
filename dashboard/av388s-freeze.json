@@ -1,0 +1,42 @@
+{
+  "schema": "AV-388S",
+  "scope": "HISTORICAL_NUMERICAL_ENGINE_ONLY",
+  "status": "REVISION_PINNED",
+  "baseline": "033d3adedc2a67fdf1ae9c5e30fd68e53d54030e",
+  "scalar": {
+    "run": 46197687613,
+    "operations": 3932160,
+    "mismatches": 0
+  },
+  "batch": {
+    "stagedRun": 46201333437,
+    "linearRun": 46201333480,
+    "operations": 1310720,
+    "checksum": 74800643
+  },
+  "replay": {
+    "run": 46207442374,
+    "digest": "1d8708356d518bcfe31bcbb6a161ea5135354d976b7a429f4db18f014c73d3db",
+    "wasmSha256": "8a1d7445eafde14b43d8795c3ebbad5fd1a8990cf5bad592a2f76d02b39449af",
+    "inputs": 16384,
+    "accepted": 19045,
+    "negativeCases": 6
+  },
+  "shadow": {
+    "unitRun": 46209642567,
+    "revision": "cde571676e27b5bf24d2c85d687aefbfed36e688",
+    "authority": "OBSERVATION_ONLY",
+    "browser": "PENDING"
+  },
+  "operational": {
+    "status": "HOLD",
+    "targetFPS": 216,
+    "windowTargetFPS": 192,
+    "gameplay": "UNQUALIFIED"
+  },
+  "limitations": [
+    "Git revision pin, not independent immutable custody",
+    "Microbenchmarks do not certify browser throughput",
+    "Live shadow qualification pending"
+  ]
+}
