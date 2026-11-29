@@ -51,6 +51,10 @@ Open the [Evidence Inspection Chamber](https://davidwise01.github.io/jane-emu/ag
 
 Open the [Qualification Chamber](https://davidwise01.github.io/jane-emu/agents/qualification.html) and explicitly run both verifiers against 16 synthetic cases. No emulator or resident memory is involved. Results are execution-local; the existence of fixtures does not establish a passing run.
 
+## Immutable Evidence Anchors
+
+Five Python-derived SHA-256 reference digests are frozen in `agents/anchors-v1.json`. Browser qualification checks the fixed values before comparing both verifiers. A separate Rust qualification crate is available at `agents/rust-qualification`; run `cargo test --manifest-path agents/rust-qualification/Cargo.toml`. Rust execution remains unverified. Do not silently replace v1 anchors when extending the schema.
+
 ## Optional: read-only browser interfaces
 
 These are local JavaScript interfaces, not remote HTTP APIs or a multiplayer service. Availability depends on initialization and version.
