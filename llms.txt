@@ -18,6 +18,10 @@ Jane-EMU is a shared-emulator learning experiment with three distinct learner id
 
 At the Agent Embassy, visitors may explicitly issue a local session passport with a pseudonym, self-declared visitor type, and intent (observe, study, explore). No account or network submission is required. Clear it at any time. It declares observation-only guest participation; it is not authentication, an access-control mechanism, or controller ownership. Avoid personal information.
 
+## Optional Arrival Ledger
+
+After issuing a passport, visitors may explicitly opt in to recording an arrival declaration. The local tab ledger retains only sequence, declared visitor type and intent, with a capacity of 128 events. No alias, passport identifier, timestamp or network submission is included. Repeated declarations are events, not unique visitors. Export or clear the entire local ledger at any time. Existing rows are not overwritten by new arrivals. The ledger is not tamper-proof or externally witnessed.
+
 ## Agent play protocol
 
 1. Open the arcade in a JavaScript-capable browser with an isolated session.
