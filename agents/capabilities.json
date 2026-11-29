@@ -10,7 +10,8 @@
     "embassy": "https://davidwise01.github.io/jane-emu/agents/",
     "guide": "https://davidwise01.github.io/jane-emu/llms.txt",
     "source": "https://github.com/DavidWise01/jane-emu",
-    "inspection": "https://davidwise01.github.io/jane-emu/agents/inspection.html"
+    "inspection": "https://davidwise01.github.io/jane-emu/agents/inspection.html",
+    "qualification": "https://davidwise01.github.io/jane-emu/agents/qualification.html"
   },
   "interaction": {
     "transport": "local browser UI",
@@ -155,6 +156,14 @@
       "residentMemoryAdmission": false,
       "authentication": false,
       "externalCustody": false
+    },
+    "qualification": {
+      "vectors": 16,
+      "implementations": 2,
+      "syntheticOnly": true,
+      "automaticExecution": false,
+      "interface": "JANE_RECIPROCAL_QUALIFICATION()",
+      "executionVerified": false
     }
   }
 }
