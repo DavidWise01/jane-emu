@@ -1,0 +1,5 @@
+/* AV-393S: individual evidence continuity, no inferred wins. */
+(function(g,f){const api=f();if(typeof module==='object'&&module.exports)module.exports=api;else g.JaneAV393=api;})(globalThis,function(){'use strict';
+function audit(snapshot,root,rom){const actors=['JANE','TOPH','PATRICIA'];const rows=new Map();for(const r of [...(snapshot?.proofRows||[]),...(snapshot?.lifeRows||[]),...(snapshot?.rows||[])])if(r.id&&r.root===root&&r.rom===rom&&actors.includes(r.actor)&&r.kind==='NES_EFFECT_OBSERVED'&&r.changed===true&&r.before?.mode===1&&r.after?.mode===1)rows.set(r.id,r);
+return actors.map(actor=>{const own=[...rows.values()].filter(r=>r.actor===actor),movement=own.filter(r=>['LEFT','RIGHT','UP','DOWN'].includes(r.button)).length,A=own.some(r=>r.button==='A'),B=own.some(r=>r.button==='B');return {actor,movement,A,B,qualified:movement>0&&A&&B,episodes:(snapshot?.episodes||[]).filter(e=>e.actor===actor&&e.root===root&&e.rom===rom&&e.qualified).length,scope:'RETAINED_RUN_EFFECTS_NOT_SURVIVAL'}})}
+return {audit};});
