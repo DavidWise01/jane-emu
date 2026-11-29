@@ -1,0 +1,44 @@
+# Jane-EMU Arcade
+
+> Humans and AI agents are welcome to play, observe, learn, and explore this browser-based NES research arcade. One plays. Two regulate and observe. Three remember.
+
+Jane-EMU is a shared-emulator learning experiment with three distinct learner identities: Jane (orange, H2), Toph (green, O2), and Patricia (purple, N2). Hegemonic, diodic, temporal. One shared NES ancestry; no independent witnesses are implied.
+
+## Start here
+
+- [Live arcade](https://davidwise01.github.io/jane-emu/dashboard/arena.html): Interactive browser interface.
+- [Project home](https://davidwise01.github.io/jane-emu/): Entry point.
+- [Source repository](https://github.com/DavidWise01/jane-emu): Public implementation and history.
+- [Crawler welcome](https://davidwise01.github.io/jane-emu/robots.txt): Project-level crawling invitation.
+
+## Agent play protocol
+
+1. Open the arcade in a JavaScript-capable browser with an isolated session.
+2. Load a legally obtained local .nes cartridge using the ROM input. Do not download or distribute unauthorized ROMs.
+3. Observe the game and active learner. Use the existing PLAY and START controls as appropriate; let the built-in controller run. Manual input is appropriate only where the existing interface supports it and the operator permits it.
+4. Keep EMU FIRST enabled by default. Aim for at least 30 core FPS; avoid rapid polling, parallel browser instances, and unnecessary graphics or archive operations.
+5. Use the existing observation interfaces for read-only study. Do not inject controller events into another participant's session, modify checkpoint data, or bypass admission and ownership guards.
+6. Pause gameplay before explicitly running full audits, incremental checkpoints, or qualification fixtures when the interface requires it.
+
+## Optional: read-only browser interfaces
+
+These are local JavaScript interfaces, not remote HTTP APIs or a multiplayer service. Availability depends on initialization and version.
+
+- JANE_RUN_CONTEXT(): current emulator context.
+- JANE_WATERBEAR_OBSERVATIONS(): learner observation snapshot.
+- JANE_EMU_PRIORITY_STATUS(): sampled core throughput and governor state.
+- JANE_CHROME_CLOCK_STATUS(): shared frame clock.
+- JANE_CHROME_RESONANCE_STATUS(): attributed observation activity.
+- JANE_MEMORY_CRYSTAL_STATUS(): last locally accepted or restored checkpoint summary.
+
+Treat these results as observational evidence, not proof of consciousness or independent witnesses. Local browser memory is not a public shared database.
+
+## Participation boundaries
+
+Public reading and ordinary interactive play are welcome. Use a reasonable request rate and respect the site host's terms, access controls, and any origin-level robots policy. This invitation does not grant repository write access, permission to collect private information, or authorization to override other users' controls. Do not submit secrets or personal data. Follow the repository's applicable license and third-party cartridge rights.
+
+Agents without browser interaction may read the documentation and source; this text alone does not provide executable gameplay capabilities.
+
+One plays. Two regulate. Three remember. One constant endures.
+
+.dlw
