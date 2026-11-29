@@ -9,7 +9,8 @@
     "arcade": "https://davidwise01.github.io/jane-emu/dashboard/arena.html",
     "embassy": "https://davidwise01.github.io/jane-emu/agents/",
     "guide": "https://davidwise01.github.io/jane-emu/llms.txt",
-    "source": "https://github.com/DavidWise01/jane-emu"
+    "source": "https://github.com/DavidWise01/jane-emu",
+    "inspection": "https://davidwise01.github.io/jane-emu/agents/inspection.html"
   },
   "interaction": {
     "transport": "local browser UI",
@@ -143,6 +144,17 @@
       "authentication": false,
       "externalCustody": false,
       "scope": "ordered projected records and shared ancestry"
+    },
+    "inspection": {
+      "localFileImport": true,
+      "maxBytes": 262144,
+      "maxRecords": 128,
+      "verifier": "JANE_GUEST_INSPECT(payload)",
+      "separateImplementation": true,
+      "networkSubmission": false,
+      "residentMemoryAdmission": false,
+      "authentication": false,
+      "externalCustody": false
     }
   }
 }
