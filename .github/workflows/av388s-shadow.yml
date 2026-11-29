@@ -1,0 +1,26 @@
+name: AV-388S live shadow qualification
+on:
+  push:
+    paths:
+      - 'dashboard/arena.html'
+      - 'dashboard/av387_shadow_batch.js'
+      - 'tests/av388s_browser_shadow.test.cjs'
+      - '.github/workflows/av388s-shadow.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo build --locked --release --target wasm32-unknown-unknown --manifest-path rust/jane-cortex/Cargo.toml
+      - run: cp rust/jane-cortex/target/wasm32-unknown-unknown/release/jane_cortex.wasm dashboard/jane_cortex.wasm
+      - run: npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/jane-browser" playwright@1.56.1
+      - run: "$RUNNER_TEMP/jane-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - run: NODE_PATH="$RUNNER_TEMP/jane-browser/node_modules" node tests/av388s_browser_shadow.test.cjs
