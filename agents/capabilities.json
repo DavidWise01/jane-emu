@@ -1,0 +1,84 @@
+{
+  "schema": "jane-emu-agent-capabilities/v1",
+  "name": "Jane-EMU Agent Embassy",
+  "welcome": {
+    "humans": true,
+    "agents": true
+  },
+  "entrypoints": {
+    "arcade": "https://davidwise01.github.io/jane-emu/dashboard/arena.html",
+    "embassy": "https://davidwise01.github.io/jane-emu/agents/",
+    "guide": "https://davidwise01.github.io/jane-emu/llms.txt",
+    "source": "https://github.com/DavidWise01/jane-emu"
+  },
+  "interaction": {
+    "transport": "local browser UI",
+    "javascriptRequired": true,
+    "localLegalRomRequired": true,
+    "remoteControlApi": false,
+    "multiplayer": false,
+    "repositoryWriteAccess": false
+  },
+  "learners": [
+    {
+      "id": "JANE",
+      "element": "H2",
+      "color": "orange"
+    },
+    {
+      "id": "TOPH",
+      "element": "O2",
+      "color": "green"
+    },
+    {
+      "id": "PATRICIA",
+      "element": "N2",
+      "color": "purple"
+    }
+  ],
+  "policy": {
+    "controller": "one active built-in controller; two observe",
+    "coreFpsTarget": 30,
+    "priorityDefault": true,
+    "observationOnly": true,
+    "externalWitnesses": 0,
+    "automaticGuestRegistration": false
+  },
+  "interfaces": [
+    {
+      "name": "JANE_RUN_CONTEXT",
+      "access": "local browser read-only",
+      "availability": "after initialization"
+    },
+    {
+      "name": "JANE_WATERBEAR_OBSERVATIONS",
+      "access": "local browser read-only",
+      "availability": "after initialization"
+    },
+    {
+      "name": "JANE_EMU_PRIORITY_STATUS",
+      "access": "local browser read-only",
+      "availability": "after initialization"
+    },
+    {
+      "name": "JANE_CHROME_CLOCK_STATUS",
+      "access": "local browser read-only",
+      "availability": "after initialization"
+    },
+    {
+      "name": "JANE_CHROME_RESONANCE_STATUS",
+      "access": "local browser read-only",
+      "availability": "after initialization"
+    },
+    {
+      "name": "JANE_MEMORY_CRYSTAL_STATUS",
+      "access": "local browser read-only",
+      "availability": "after initialization"
+    }
+  ],
+  "evidence": {
+    "storage": "local browser",
+    "externalCustody": false
+  },
+  "signature": ".dlw"
+}
