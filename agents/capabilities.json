@@ -163,7 +163,15 @@
       "syntheticOnly": true,
       "automaticExecution": false,
       "interface": "JANE_RECIPROCAL_QUALIFICATION()",
-      "executionVerified": false
+      "executionVerified": false,
+      "frozenAnchors": {
+        "version": 1,
+        "count": 5,
+        "reference": "agents/anchors-v1.json",
+        "derivedBy": "Python hashlib SHA-256",
+        "rustCrate": "agents/rust-qualification",
+        "rustExecutionVerified": false
+      }
     }
   }
 }
