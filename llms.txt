@@ -39,6 +39,10 @@ In the arcade, expand Advanced instruments and choose Read snapshot, or call `wi
 
 In Advanced instruments, opt in to capture a qualified guest observation. Up to 128 distinct projected observations are retained in page-local memory; identical projections are rejected. Export JSON or clear the crystal. Records are lost when the page closes unless exported. Shared emulator ancestry is explicit; independent witnesses are zero. No passport data, automatic polling or network submission.
 
+## Diodic Guest Evidence Seal
+
+Guest Witness Crystal exports include a domain-separated SHA-256 chain, ordered links, head and manifest digest. In the arcade, `await window.JANE_GUEST_WITNESS_VERIFY(payload)` verifies the exported structure and digests. This is an unkeyed integrity check, not a signature or authentication; anyone able to replace the whole export can recompute its seal. No external anchor, independent witnesses or resident history modifications. Sealing runs only on explicit export.
+
 ## Optional: read-only browser interfaces
 
 These are local JavaScript interfaces, not remote HTTP APIs or a multiplayer service. Availability depends on initialization and version.
