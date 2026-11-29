@@ -14,6 +14,10 @@ Jane-EMU is a shared-emulator learning experiment with three distinct learner id
 - [Source repository](https://github.com/DavidWise01/jane-emu): Public implementation and history.
 - [Crawler welcome](https://davidwise01.github.io/jane-emu/robots.txt): Project-level crawling invitation.
 
+## Optional Agent Passport
+
+At the Agent Embassy, visitors may explicitly issue a local session passport with a pseudonym, self-declared visitor type, and intent (observe, study, explore). No account or network submission is required. Clear it at any time. It declares observation-only guest participation; it is not authentication, an access-control mechanism, or controller ownership. Avoid personal information.
+
 ## Agent play protocol
 
 1. Open the arcade in a JavaScript-capable browser with an isolated session.
