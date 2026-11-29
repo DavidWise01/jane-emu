@@ -1,0 +1,33 @@
+name: AV-392S cache and budget qualification
+on:
+  push:
+    paths:
+      - 'dashboard/arena.html'
+      - 'dashboard/av391_integer_cache.js'
+      - 'dashboard/av390_observation_budget.js'
+      - 'dashboard/rust_cortex_shadow.js'
+      - 'tests/av390s_budget.test.cjs'
+      - 'tests/av391s_cache.test.cjs'
+      - 'tests/av391s_benchmark.cjs'
+      - '.github/workflows/av392s-cache.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cache:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/av390s_budget.test.cjs tests/av391s_cache.test.cjs
+      - name: Measure matched cache workloads
+        run: |
+          set -o pipefail
+          node tests/av391s_benchmark.cjs | tee av392s-cache.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: av392s-cache-log
+          path: av392s-cache.log
