@@ -1,0 +1,7 @@
+/* AV-387S: bounded observation-only replay of actual guarded calls. */
+(function(g,f){const api=f();if(typeof module==='object'&&module.exports)module.exports=api;else g.JaneAV387=api;})(globalThis,function(){'use strict';
+function create(admission,clock=()=>performance.now()){let enabled=false,queue=[],observed=0,checked=0,dropped=0,batches=0,failures=0,ms=0;const names=['fresh','position_match','motion_hits','recognize'];
+function observe(name,args,expected){if(!enabled)return;const op=names.indexOf(name);if(op<0||!Array.isArray(args)||args.length!==(op===0?2:4)||!args.every(Number.isSafeInteger)||!Number.isSafeInteger(expected)||expected<0||expected>4294967295)return;observed++;if(queue.length===256){dropped++;return}queue.push({row:[op,...args,...(op===0?[0,0]:[])],expected});}
+function flush(){if(!enabled||!queue.length)return null;const items=queue;queue=[];const t=clock();try{const result=admission.execute(items.map(x=>x.row));if(!result.ok||result.results.length!==items.length||result.results.some((v,i)=>v!==items[i].expected)){failures++;enabled=false;return false}checked+=items.length;batches++;return true}catch(e){failures++;enabled=false;return false}finally{ms+=Math.max(0,clock()-t)}}
+return {observe,flush,enable(v){enabled=v===true&&failures===0;if(!enabled){dropped+=queue.length;queue=[];}},status:()=>({enabled,observed,checked,dropped,pending:queue.length,batches,failures,ms,authority:'OBSERVATION_ONLY'})}}
+return {create};});
