@@ -31,6 +31,10 @@ After issuing a passport, visitors may explicitly opt in to recording an arrival
 5. Use the existing observation interfaces for read-only study. Do not inject controller events into another participant's session, modify checkpoint data, or bypass admission and ownership guards.
 6. Pause gameplay before explicitly running full audits, incremental checkpoints, or qualification fixtures when the interface requires it.
 
+## Guest Observation Bridge
+
+In the arcade, expand Advanced instruments and choose Read snapshot, or call `window.JANE_GUEST_OBSERVATION()` locally. The bridge returns a detached, validated snapshot of three learners, frame, owner and sampled FPS, cached for up to one second between requests. No automatic polling, passport requirement, controller access or network submission. Invalid contexts return waiting states; cached data may be stale. This is not an independent witness or remote API.
+
 ## Optional: read-only browser interfaces
 
 These are local JavaScript interfaces, not remote HTTP APIs or a multiplayer service. Availability depends on initialization and version.
