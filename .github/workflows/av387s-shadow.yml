@@ -1,0 +1,21 @@
+name: AV-387S shadow observer qualification
+on:
+  push:
+    paths:
+      - 'dashboard/arena.html'
+      - 'dashboard/av387_shadow_batch.js'
+      - 'dashboard/rust_cortex_shadow.js'
+      - 'tests/av387s_shadow.test.cjs'
+      - '.github/workflows/av387s-shadow.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shadow:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/av387s_shadow.test.cjs
