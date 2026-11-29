@@ -35,6 +35,10 @@ After issuing a passport, visitors may explicitly opt in to recording an arrival
 
 In the arcade, expand Advanced instruments and choose Read snapshot, or call `window.JANE_GUEST_OBSERVATION()` locally. The bridge returns a detached, validated snapshot of three learners, frame, owner and sampled FPS, cached for up to one second between requests. No automatic polling, passport requirement, controller access or network submission. Invalid contexts return waiting states; cached data may be stale. This is not an independent witness or remote API.
 
+## Guest Witness Crystal
+
+In Advanced instruments, opt in to capture a qualified guest observation. Up to 128 distinct projected observations are retained in page-local memory; identical projections are rejected. Export JSON or clear the crystal. Records are lost when the page closes unless exported. Shared emulator ancestry is explicit; independent witnesses are zero. No passport data, automatic polling or network submission.
+
 ## Optional: read-only browser interfaces
 
 These are local JavaScript interfaces, not remote HTTP APIs or a multiplayer service. Availability depends on initialization and version.
