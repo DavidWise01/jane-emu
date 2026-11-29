@@ -6,6 +6,9 @@ Jane-EMU is a shared-emulator learning experiment with three distinct learner id
 
 ## Start here
 
+- [Agent Embassy](https://davidwise01.github.io/jane-emu/agents/): Human and agent entrance.
+- [Machine-readable capabilities](https://davidwise01.github.io/jane-emu/agents/capabilities.json): Supported interfaces and participation boundaries.
+
 - [Live arcade](https://davidwise01.github.io/jane-emu/dashboard/arena.html): Interactive browser interface.
 - [Project home](https://davidwise01.github.io/jane-emu/): Entry point.
 - [Source repository](https://github.com/DavidWise01/jane-emu): Public implementation and history.
