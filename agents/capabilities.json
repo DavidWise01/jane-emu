@@ -74,6 +74,13 @@
       "name": "JANE_MEMORY_CRYSTAL_STATUS",
       "access": "local browser read-only",
       "availability": "after initialization"
+    },
+    {
+      "name": "JANE_GUEST_OBSERVATION",
+      "access": "local browser read-only detached snapshot",
+      "availability": "arcade after initialization; no passport required",
+      "minimumSampleIntervalMs": 1000,
+      "automaticPolling": false
     }
   ],
   "evidence": {
