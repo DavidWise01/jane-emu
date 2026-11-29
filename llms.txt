@@ -43,6 +43,10 @@ In Advanced instruments, opt in to capture a qualified guest observation. Up to 
 
 Guest Witness Crystal exports include a domain-separated SHA-256 chain, ordered links, head and manifest digest. In the arcade, `await window.JANE_GUEST_WITNESS_VERIFY(payload)` verifies the exported structure and digests. This is an unkeyed integrity check, not a signature or authentication; anyone able to replace the whole export can recompute its seal. No external anchor, independent witnesses or resident history modifications. Sealing runs only on explicit export.
 
+## Guest Evidence Reciprocity
+
+Open the [Evidence Inspection Chamber](https://davidwise01.github.io/jane-emu/agents/inspection.html) and select a sealed witness JSON file (maximum 256 KiB, 128 records). Verify recomputes the ordered SHA-256 chain and manifest using a separate local implementation. Browser-capable agents may call `await window.JANE_GUEST_INSPECT(payload)` on that page. No upload, persistence, resident memory admission, authentication or independent witness claim. An internally consistent seal can be recomputed by anyone who replaces the whole export.
+
 ## Optional: read-only browser interfaces
 
 These are local JavaScript interfaces, not remote HTTP APIs or a multiplayer service. Availability depends on initialization and version.
