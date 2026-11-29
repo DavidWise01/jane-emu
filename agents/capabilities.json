@@ -96,5 +96,25 @@
     "enforcedAccessControl": false,
     "networkSubmission": false,
     "clearable": true
+  },
+  "arrivalLedger": {
+    "optional": true,
+    "consent": "explicit per event",
+    "storage": "sessionStorage, local tab",
+    "capacity": 128,
+    "fields": [
+      "sequence",
+      "kind",
+      "intent"
+    ],
+    "aliasesStored": false,
+    "passportIdsStored": false,
+    "timestampsStored": false,
+    "networkSubmission": false,
+    "appendOnlyDuringRetention": true,
+    "capacityBehavior": "hold without overwrite",
+    "export": "local JSON",
+    "clearable": true,
+    "uniqueVisitorCount": false
   }
 }
