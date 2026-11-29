@@ -1,0 +1,4 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),{create}=require('../dashboard/av387_shadow_batch.js');
+test('disabled, bounded, ordered and non-authoritative',()=>{const p=create({execute:rows=>({ok:true,results:rows.map(r=>r[1])})},()=>0);p.observe('fresh',[1,0],1);assert.equal(p.status().observed,0);p.enable(true);for(let i=0;i<300;i++)p.observe('fresh',[i,0],i);assert.equal(p.status().pending,256);assert.equal(p.status().dropped,44);assert.equal(p.flush(),true);assert.equal(p.status().checked,256);assert.equal(p.status().authority,'OBSERVATION_ONLY');});
+test('mismatch disables shadow',()=>{const p=create({execute:()=>({ok:true,results:[9]})},()=>0);p.enable(true);p.observe('fresh',[1,0],1);assert.equal(p.flush(),false);assert.equal(p.status().failures,1);p.enable(true);assert.equal(p.status().enabled,false);});
