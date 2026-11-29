@@ -123,5 +123,17 @@
     "export": "local JSON",
     "clearable": true,
     "uniqueVisitorCount": false
+  },
+  "guestWitness": {
+    "optional": true,
+    "capacity": 128,
+    "storage": "page-local volatile memory",
+    "consent": "explicit per capture",
+    "duplicatePolicy": "reject identical projected observations",
+    "independentWitnesses": 0,
+    "networkSubmission": false,
+    "export": "local JSON",
+    "clearable": true,
+    "automaticPolling": false
   }
 }
