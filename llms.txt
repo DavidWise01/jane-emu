@@ -47,6 +47,10 @@ Guest Witness Crystal exports include a domain-separated SHA-256 chain, ordered 
 
 Open the [Evidence Inspection Chamber](https://davidwise01.github.io/jane-emu/agents/inspection.html) and select a sealed witness JSON file (maximum 256 KiB, 128 records). Verify recomputes the ordered SHA-256 chain and manifest using a separate local implementation. Browser-capable agents may call `await window.JANE_GUEST_INSPECT(payload)` on that page. No upload, persistence, resident memory admission, authentication or independent witness claim. An internally consistent seal can be recomputed by anyone who replaces the whole export.
 
+## Reciprocal Evidence Qualification
+
+Open the [Qualification Chamber](https://davidwise01.github.io/jane-emu/agents/qualification.html) and explicitly run both verifiers against 16 synthetic cases. No emulator or resident memory is involved. Results are execution-local; the existence of fixtures does not establish a passing run.
+
 ## Optional: read-only browser interfaces
 
 These are local JavaScript interfaces, not remote HTTP APIs or a multiplayer service. Availability depends on initialization and version.
