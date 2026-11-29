@@ -134,6 +134,15 @@
     "networkSubmission": false,
     "export": "local JSON",
     "clearable": true,
-    "automaticPolling": false
+    "automaticPolling": false,
+    "seal": {
+      "algorithm": "SHA-256",
+      "domain": "JANE-EMU:GUEST-WITNESS:v1",
+      "trigger": "explicit export",
+      "verification": "JANE_GUEST_WITNESS_VERIFY(payload)",
+      "authentication": false,
+      "externalCustody": false,
+      "scope": "ordered projected records and shared ancestry"
+    }
   }
 }
