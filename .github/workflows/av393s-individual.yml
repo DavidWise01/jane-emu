@@ -1,0 +1,20 @@
+name: AV-393S individual evidence qualification
+on:
+  push:
+    paths:
+      - 'dashboard/arena.html'
+      - 'dashboard/av393_individual_evidence.js'
+      - 'tests/av393s_individual.test.cjs'
+      - '.github/workflows/av393s-individual.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/av393s_individual.test.cjs
