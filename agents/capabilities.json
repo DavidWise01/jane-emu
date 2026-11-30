@@ -178,6 +178,14 @@
         "standardVectors": 4,
         "frozenAnchors": 5,
         "executionVerified": false
+      },
+      "streamingRust": {
+        "source": "agents/rust-qualification/streaming.rs",
+        "externalCrates": 0,
+        "bufferBytes": 64,
+        "stateCeilingBytes": 128,
+        "partitionCases": 154,
+        "executionVerified": false
       }
     }
   }
