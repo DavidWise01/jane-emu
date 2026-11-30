@@ -1,0 +1,37 @@
+name: Standalone Rust Evidence Qualification
+on:
+  push:
+    paths: ['agents/rust-qualification/standalone.rs', 'agents/anchors-v1.json', '.github/workflows/guest-evidence-standalone.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  standalone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offline native qualification
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc --version > evidence/rust-version.txt
+          sha256sum agents/rust-qualification/standalone.rs agents/anchors-v1.json > evidence/source-sha256.txt
+          rustc --edition=2021 --test agents/rust-qualification/standalone.rs -o /tmp/guest-test > evidence/compile.log 2>&1
+          c=$?
+          t=125
+          if [ "$c" -eq 0 ]; then
+            /tmp/guest-test > evidence/test.log 2>&1
+            t=$?
+          fi
+          printf 'compile=%s\ntest=%s\n' "$c" "$t" > evidence/exit-codes.txt
+          (cd evidence && sha256sum ./* > ../receipt-sha256.txt)
+          cp receipt-sha256.txt evidence/
+          test "$c" -eq 0 && test "$t" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standalone-rust-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
