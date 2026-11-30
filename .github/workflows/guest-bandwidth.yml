@@ -1,0 +1,16 @@
+name: Guest bandwidth qualification
+on:
+  push:
+    paths: ['agents/bandwidth*', '.github/workflows/guest-bandwidth.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node agents/bandwidth.test.cjs
