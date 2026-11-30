@@ -1,0 +1,31 @@
+name: Rust recoveryal admission
+on:
+  push:
+    paths: ['agents/rust-qualification/recovery.rs','agents/admission*','agents/bandwidth.js','.github/workflows/guest-admission-recovery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          rustup target add wasm32-unknown-unknown
+          rustc --edition=2021 --test agents/rust-qualification/recovery.rs -o /tmp/admission-test
+          /tmp/admission-test | tee evidence/native.txt
+          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 agents/rust-qualification/recovery.rs -o evidence/recovery.wasm
+          node agents/admission-recovery.test.cjs evidence/recovery.wasm | tee evidence/recovery.txt
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -vV > evidence/compiler.txt
+          (cd evidence && sha256sum recovery.wasm native.txt recovery.txt commit.txt compiler.txt > receipt.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recovery-${{ github.sha }}
+          path: evidence/
