@@ -1,0 +1,32 @@
+name: Rust temporal custody
+on:
+  push:
+    paths: ['agents/admission-custody*','agents/rust-qualification/custody.rs','agents/admission-continuity.js','agents/rust-qualification/reawakening.rs','agents/rust-qualification/incremental.rs','agents/rust-qualification/schedule.rs','.github/workflows/guest-admission-custody.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -vV > evidence/compiler.txt
+          rustc --edition=2021 -C opt-level=3 agents/rust-qualification/custody.rs -o /tmp/custody
+          node agents/admission-custody.test.cjs /tmp/custody | tee evidence/incremental.log
+      - name: Seal evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          (cd evidence && find . -type f ! -name receipt-sha256.txt -print0 | sort -z | xargs -0 -r sha256sum > receipt-sha256.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: custody-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
