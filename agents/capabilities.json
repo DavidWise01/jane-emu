@@ -196,6 +196,14 @@
         "partitionCases": 154,
         "baselineParityLengths": 20,
         "executionVerified": false
+      },
+      "registerBankRust": {
+        "source": "agents/rust-qualification/register.rs",
+        "registerWords": 8,
+        "registerBytes": 32,
+        "explicitStateCeilingBytes": 224,
+        "roundParityCases": 256,
+        "executionVerified": false
       }
     }
   }
