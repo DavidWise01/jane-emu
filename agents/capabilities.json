@@ -186,6 +186,16 @@
         "stateCeilingBytes": 128,
         "partitionCases": 154,
         "executionVerified": false
+      },
+      "circularScheduleRust": {
+        "source": "agents/rust-qualification/ring.rs",
+        "baseline": "agents/rust-qualification/streaming.rs",
+        "scheduleWords": 16,
+        "scheduleBytes": 64,
+        "rounds": 64,
+        "partitionCases": 154,
+        "baselineParityLengths": 20,
+        "executionVerified": false
       }
     }
   }
