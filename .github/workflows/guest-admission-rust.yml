@@ -21,9 +21,10 @@ jobs:
           /tmp/admission-test | tee evidence/native.txt
           rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 agents/rust-qualification/admission.rs -o evidence/admission.wasm
           node agents/admission-parity.cjs evidence/admission.wasm | tee evidence/parity.txt
+          node agents/admission-shadow.test.cjs evidence/admission.wasm | tee evidence/shadow.txt
           git rev-parse HEAD > evidence/commit.txt
           rustc -vV > evidence/compiler.txt
-          (cd evidence && sha256sum admission.wasm native.txt parity.txt commit.txt compiler.txt > receipt.txt)
+          (cd evidence && sha256sum admission.wasm native.txt parity.txt shadow.txt commit.txt compiler.txt > receipt.txt)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
