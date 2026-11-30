@@ -171,6 +171,13 @@
         "derivedBy": "Python hashlib SHA-256",
         "rustCrate": "agents/rust-qualification",
         "rustExecutionVerified": false
+      },
+      "standaloneRust": {
+        "source": "agents/rust-qualification/standalone.rs",
+        "externalCrates": 0,
+        "standardVectors": 4,
+        "frozenAnchors": 5,
+        "executionVerified": false
       }
     }
   }
