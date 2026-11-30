@@ -1,0 +1,39 @@
+name: Six Core Economic Qualification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'agents/rust-qualification/**'
+      - 'agents/anchors-v1.json'
+      - '.github/workflows/guest-evidence-economy.yml'
+permissions:
+  contents: read
+jobs:
+  economy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and qualify
+        run: |
+          set -euo pipefail
+          mkdir -p bin evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -vV > evidence/compiler.txt
+          lscpu > evidence/cpu.txt
+          sha256sum agents/rust-qualification/*.rs agents/rust-qualification/economy.py agents/anchors-v1.json > evidence/source-sha256.txt
+          for core in streaming ring register rotation specialized schedule; do
+            rustc --edition=2021 --test agents/rust-qualification/$core.rs -o bin/test-$core > evidence/$core-compile.log 2>&1
+            bin/test-$core > evidence/$core-test.log 2>&1
+            rustc --edition=2021 -C opt-level=3 -C codegen-units=1 -C strip=symbols --cfg "core=\"$core\"" agents/rust-qualification/economy.rs -o bin/$core > evidence/$core-bench-compile.log 2>&1
+          done
+          python3 agents/rust-qualification/economy.py
+      - name: Seal evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          (cd evidence && find . -type f ! -name receipt-sha256.txt -print0 | sort -z | xargs -0 -r sha256sum > receipt-sha256.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: economy-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
