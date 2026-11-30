@@ -1,0 +1,37 @@
+name: Register Bank Rust Evidence Qualification
+on:
+  push:
+    paths: ['agents/rust-qualification/register.rs', 'agents/rust-qualification/ring.rs', 'agents/rust-qualification/streaming.rs', 'agents/anchors-v1.json', '.github/workflows/guest-evidence-streaming.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Qualify register bank core
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc --version > evidence/rust-version.txt
+          sha256sum agents/rust-qualification/register.rs agents/rust-qualification/ring.rs agents/rust-qualification/streaming.rs agents/anchors-v1.json > evidence/source-sha256.txt
+          rustc --edition=2021 --test agents/rust-qualification/register.rs -o /tmp/guest-register-test > evidence/compile.log 2>&1
+          c=$?
+          t=125
+          if [ "$c" -eq 0 ]; then
+            /tmp/guest-register-test > evidence/test.log 2>&1
+            t=$?
+          fi
+          printf 'compile=%s\ntest=%s\n' "$c" "$t" > evidence/exit-codes.txt
+          (cd evidence && sha256sum ./* > ../receipt-sha256.txt)
+          cp receipt-sha256.txt evidence/
+          test "$c" -eq 0 && test "$t" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: register-rust-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
