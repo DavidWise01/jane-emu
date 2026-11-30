@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "phase": "Agent Embassy XI",
+  "qualificationCommit": "fb06ebfbc22927a942948609edc30affcd09bc42",
+  "anchors": {
+    "blob": "58369c46bf332048d40a68aedc65fe883ae90cf7",
+    "method": "independent local Python hashlib recomputation",
+    "matched": 5,
+    "total": 5
+  },
+  "execution": {
+    "rust": "HOLD: cargo unavailable locally; workflow execution not retrieved",
+    "javascript": "unverified",
+    "workflowLookup": {
+      "scope": "pull-request-associated first page only",
+      "runsReturned": 0
+    },
+    "cargoLock": "not found in repository; artifact bytes not retrieved"
+  },
+  "externalCustody": false,
+  "watermark": ".dlw"
+}
