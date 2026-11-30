@@ -1,0 +1,35 @@
+name: Rust crystal reciprocity
+on:
+  push:
+    paths: ['agents/rust-qualification/crystal-reciprocity/**','agents/rust-qualification/schedule.rs','agents/rust-qualification/receipt.rs','agents/admission*','agents/bandwidth.js','.github/workflows/guest-admission-reciprocity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          rustup target add wasm32-unknown-unknown
+          rustc --edition=2021 --test agents/rust-qualification/receipt.rs -o /tmp/admission-test
+          /tmp/admission-test | tee evidence/native.txt
+          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 agents/rust-qualification/receipt.rs -o evidence/receipt.wasm
+          node agents/admission-receipt.test.cjs evidence/receipt.wasm | tee evidence/receipt.txt
+          node agents/admission-crystal.test.cjs evidence/receipt.wasm | tee evidence/crystal.txt
+          cargo build --release --manifest-path agents/rust-qualification/crystal-reciprocity/Cargo.toml
+          cp agents/rust-qualification/crystal-reciprocity/Cargo.lock evidence/Cargo.lock
+          node agents/admission-reciprocity.test.cjs evidence/receipt.wasm agents/rust-qualification/crystal-reciprocity/target/release/crystal-reciprocity | tee evidence/reciprocity.txt
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -vV > evidence/compiler.txt
+          (cd evidence && sha256sum receipt.wasm native.txt receipt.txt crystal.txt reciprocity.txt reciprocity-fixture.json Cargo.lock commit.txt compiler.txt > receipt-sha256.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reciprocity-${{ github.sha }}
+          path: evidence/
