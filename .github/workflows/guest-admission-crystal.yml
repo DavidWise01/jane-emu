@@ -24,7 +24,7 @@ jobs:
           node agents/admission-crystal.test.cjs evidence/receipt.wasm | tee evidence/crystal.txt
           git rev-parse HEAD > evidence/commit.txt
           rustc -vV > evidence/compiler.txt
-          (cd evidence && sha256sum receipt.wasm native.txt receipt.txt crystal.txt commit.txt compiler.txt > receipt.txt)
+          (cd evidence && sha256sum receipt.wasm native.txt receipt.txt crystal.txt commit.txt compiler.txt > receipt-sha256.txt)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
