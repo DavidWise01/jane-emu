@@ -1,0 +1,34 @@
+name: Rust temporal witness identity
+on:
+  push:
+    paths: ['agents/admission-identity*','agents/rust-qualification/witness_identity.rs','agents/rust-qualification/custody.rs','agents/admission-continuity.js','agents/rust-qualification/reawakening.rs','agents/rust-qualification/incremental.rs','agents/rust-qualification/schedule.rs','.github/workflows/guest-admission-identity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -vV > evidence/compiler.txt
+          rustc --edition=2021 -C opt-level=3 agents/rust-qualification/witness_identity.rs -o /tmp/identity
+          rustc --edition=2021 --test agents/rust-qualification/witness_identity.rs -o /tmp/identity-test
+          /tmp/identity-test | tee evidence/native.txt
+          node agents/admission-identity.test.cjs /tmp/identity | tee evidence/incremental.log
+      - name: Seal evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          (cd evidence && find . -type f ! -name receipt-sha256.txt -print0 | sort -z | xargs -0 -r sha256sum > receipt-sha256.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: identity-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
