@@ -1,0 +1,25 @@
+name: Guest Evidence Qualification
+on:
+  push:
+    paths: ['agents/**', '.github/workflows/guest-evidence-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 agents/check-anchors.py
+      - run: node agents/qualification-node.cjs
+      - name: Native Rust qualification
+        run: |
+          cargo generate-lockfile --manifest-path agents/rust-qualification/Cargo.toml
+          cargo test --locked --manifest-path agents/rust-qualification/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guest-rust-lockfile
+          path: agents/rust-qualification/Cargo.lock
