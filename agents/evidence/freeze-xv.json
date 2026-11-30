@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "phase": "Agent Embassy XV",
+  "qualificationCommit": "a15be9b5fdf9017fa5dbb987883a4313bca466da",
+  "acquisition": {
+    "localCargo": false,
+    "localRustc": false,
+    "directApi": "DNS resolution failed",
+    "connectorRunLookup": "PR-associated first page only",
+    "runsReturned": 0,
+    "combinedStatusEntries": 0,
+    "artifactRetrieved": false
+  },
+  "disposition": "HOLD",
+  "lockfileFrozen": false,
+  "nativeRustQualified": false,
+  "priorEvidence": "agents/evidence/freeze-xiii.json",
+  "externalCustody": false,
+  "watermark": ".dlw"
+}
