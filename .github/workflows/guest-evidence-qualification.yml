@@ -13,13 +13,46 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python3 agents/check-anchors.py
-      - run: node agents/qualification-node.cjs
-      - name: Native Rust qualification
+      - name: Capture execution evidence
+        shell: bash
         run: |
-          cargo generate-lockfile --manifest-path agents/rust-qualification/Cargo.toml
-          cargo test --locked --manifest-path agents/rust-qualification/Cargo.toml
+          set -uo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          git status --porcelain > evidence/initial-status.txt
+          node --version > evidence/node-version.txt
+          python3 --version > evidence/python-version.txt
+          rustc --version > evidence/rust-version.txt
+          cargo --version > evidence/cargo-version.txt
+          python3 agents/check-anchors.py > evidence/python.log 2>&1
+          p=$?
+          node agents/qualification-node.cjs > evidence/javascript.log 2>&1
+          j=$?
+          manifest=agents/rust-qualification/Cargo.toml
+          lock=agents/rust-qualification/Cargo.lock
+          if git ls-files --error-unmatch "$lock" >/dev/null 2>&1; then
+            echo tracked > evidence/lock-origin.txt
+            g=0
+          else
+            echo generated-unfrozen > evidence/lock-origin.txt
+            cargo generate-lockfile --manifest-path "$manifest" > evidence/cargo-lock.log 2>&1
+            g=$?
+          fi
+          r=125
+          if [ "$g" -eq 0 ] && [ -f "$lock" ]; then
+            cp "$lock" evidence/Cargo.lock
+            cargo test --locked --manifest-path "$manifest" > evidence/rust.log 2>&1
+            r=$?
+            cmp -s "$lock" evidence/Cargo.lock || r=126
+          fi
+          printf 'python=%s\njavascript=%s\nlock=%s\nrust=%s\n' "$p" "$j" "$g" "$r" > evidence/exit-codes.txt
+          sha256sum agents/anchors-v1.json "$manifest" agents/rust-qualification/src/main.rs > evidence/source-sha256.txt
+          (cd evidence && sha256sum ./* > ../evidence-sha256.txt)
+          cp evidence-sha256.txt evidence/
+          test "$p" -eq 0 && test "$j" -eq 0 && test "$g" -eq 0 && test "$r" -eq 0
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: guest-rust-lockfile
-          path: agents/rust-qualification/Cargo.lock
+          name: guest-qualification-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
