@@ -1,0 +1,33 @@
+name: Alchemical numeric witness
+on:
+  push:
+    paths: ['agents/admission-binary*','agents/rust-qualification/crystal-reciprocity/**','agents/rust-qualification/schedule.rs','.github/workflows/guest-admission-binary.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -vV > evidence/compiler.txt
+          cargo build --release --bin binary_witness --manifest-path agents/rust-qualification/crystal-reciprocity/Cargo.toml
+          cp agents/rust-qualification/crystal-reciprocity/Cargo.lock evidence/Cargo.lock
+          node agents/admission-binary.test.cjs agents/rust-qualification/crystal-reciprocity/target/release/binary_witness | tee evidence/binary.log
+      - name: Seal evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          (cd evidence && find . -type f ! -name receipt-sha256.txt -print0 | sort -z | xargs -0 -r sha256sum > receipt-sha256.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: binary-witness-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
