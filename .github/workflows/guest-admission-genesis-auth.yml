@@ -1,0 +1,28 @@
+name: Rust constitutional genesis evidence authenticity
+on:
+  push:
+    paths: ['agents/admission-genesis-auth*','agents/admission-genesis-crash*','agents/rust-qualification/triadic-crypto/**','.github/workflows/guest-admission-genesis-auth.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          ulimit -c 0
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          cargo build --release --bin namespace_genesis --bin genesis_reconciliation --bin genesis_crash --bin genesis_evidence_auth --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml
+          node agents/admission-genesis-authenticated.test.cjs agents/rust-qualification/triadic-crypto/target/release/namespace_genesis agents/rust-qualification/triadic-crypto/target/release/genesis_reconciliation agents/rust-qualification/triadic-crypto/target/release/genesis_crash | tee evidence/crypto.log
+          node agents/admission-genesis-auth-verifier.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_auth evidence/genesis-crash-auth.seal evidence/fixture-attestation.json agents/rust-qualification/triadic-crypto/target/release/namespace_genesis agents/rust-qualification/triadic-crypto/target/release/genesis_reconciliation agents/rust-qualification/triadic-crypto/target/release/genesis_crash | tee evidence/auth.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-auth-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
