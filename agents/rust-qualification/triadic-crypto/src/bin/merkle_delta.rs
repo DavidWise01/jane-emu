@@ -4,7 +4,7 @@ mod previous {include!("merkle_evidence.rs");
 pub(super) fn advance(b:&[u8],p:&str,l:&[u8],a:&[u8])->Option<Vec<u8>>{prior::advance(b,p,l,a)}
 pub(super) fn root(b:&[u8])->Option<String>{prior::root(b)}}
 use std::{fs::{self,File,OpenOptions},io::{Read,Write},path::Path,collections::BTreeMap};
-const CAP:usize=1024;const STEP:usize=128;const MAX:usize=66536;
+const CAP:usize=1024;const STEP:usize=128;const MAX:usize=66538;
 type Inventory=BTreeMap<String,Vec<u8>>;
 fn read(p:&Path,max:usize)->Option<Vec<u8>>{if !fs::symlink_metadata(p).ok()?.file_type().is_file(){return None}let mut b=Vec::new();File::open(p).ok()?.take(max as u64+1).read_to_end(&mut b).ok()?;if b.len()>max{return None}Some(b)}
 fn sync(d:&Path)->Option<()>{File::open(d).ok()?.sync_all().ok()}
