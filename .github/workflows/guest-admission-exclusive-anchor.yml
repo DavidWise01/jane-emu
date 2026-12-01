@@ -1,0 +1,28 @@
+name: Rust constitutional exclusive sovereign namespace
+on:
+  push:
+    paths: ['agents/admission-exclusive-anchor*','agents/admission-finality-gate*','agents/admission-anchor-finality*','agents/admission-anchor-issuance*','agents/admission-sovereign-anchor*','agents/admission-anchored-delta*','agents/admission-merkle-delta*','agents/admission-merkle-evidence*','agents/admission-merkle-custody*','agents/admission-merkle-reawakening*','agents/admission-tree-resident*','agents/admission-compact-resident*','agents/admission-resident-checkpoint*','agents/admission-incremental-reciprocity*','agents/admission-continuity.js','agents/rust-qualification/*.rs','agents/rust-qualification/triadic-crypto/**','.github/workflows/guest-admission-exclusive-anchor.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -vV > evidence/compiler.txt
+          cargo build --release --bin exclusive_anchor_gate --bin exclusive_anchor_finality --bin finality_gate --bin anchor_finality --bin anchor_issuance --bin sovereign_anchor --bin anchored_delta --bin merkle_delta --bin merkle_reawakening --bin incremental_reciprocity --bin multi_epoch --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml
+          cp agents/rust-qualification/triadic-crypto/Cargo.lock evidence/Cargo.lock
+          node agents/admission-exclusive-anchor.test.cjs agents/rust-qualification/triadic-crypto/target/release/incremental_reciprocity agents/rust-qualification/triadic-crypto/target/release/merkle_reawakening agents/rust-qualification/triadic-crypto/target/release/merkle_delta agents/rust-qualification/triadic-crypto/target/release/anchored_delta agents/rust-qualification/triadic-crypto/target/release/sovereign_anchor agents/rust-qualification/triadic-crypto/target/release/anchor_issuance agents/rust-qualification/triadic-crypto/target/release/anchor_finality agents/rust-qualification/triadic-crypto/target/release/finality_gate agents/rust-qualification/triadic-crypto/target/release/exclusive_anchor_finality agents/rust-qualification/triadic-crypto/target/release/exclusive_anchor_gate | tee evidence/crypto.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exclusive-anchor-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
