@@ -1,0 +1,28 @@
+name: Rust constitutional Merkle custody
+on:
+  push:
+    paths: ['agents/admission-merkle-custody*','agents/admission-merkle-reawakening*','agents/admission-tree-resident*','agents/admission-compact-resident*','agents/admission-resident-checkpoint*','agents/admission-incremental-reciprocity*','agents/admission-continuity.js','agents/rust-qualification/*.rs','agents/rust-qualification/triadic-crypto/**','.github/workflows/guest-admission-merkle-custody.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -vV > evidence/compiler.txt
+          cargo build --release --bin merkle_custody --bin merkle_reawakening --bin incremental_reciprocity --bin multi_epoch --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml
+          cp agents/rust-qualification/triadic-crypto/Cargo.lock evidence/Cargo.lock
+          node agents/admission-merkle-custody.test.cjs agents/rust-qualification/triadic-crypto/target/release/incremental_reciprocity agents/rust-qualification/triadic-crypto/target/release/merkle_reawakening agents/rust-qualification/triadic-crypto/target/release/merkle_custody | tee evidence/crypto.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: merkle-custody-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
