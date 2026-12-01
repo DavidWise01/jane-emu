@@ -1,0 +1,34 @@
+// Append-only signed qualification claims. Retains dissent; no recovery authority.
+use ed25519_dalek::{Signature,VerifyingKey};use sha2::{Digest,Sha256};use std::{collections::BTreeSet,fs::{self,File,OpenOptions},io::{Read,Write},path::Path};
+mod auth {include!("genesis_evidence_auth.rs");pub(super) fn check(p:&Path,pin:&str,key:&str,sig:&str,rev:&str,hs:&[String])->Option<()> {let k=VerifyingKey::from_bytes(&decode(key,32)?.try_into().ok()?).ok()?;if k.is_weak(){return None}let h=decode(pin,32)?;if h.len()!=32{return None}let mut msg=b"JANE-GENESIS-EXECUTION:v1\0".to_vec();msg.extend(h);k.verify_strict(&msg,&Signature::from_slice(&decode(sig,64)?).ok()?).ok()?;let(n,s)=verify(p,pin,rev,hs)?;if n!=43||s!="DECLARED_PASS"{return None}Some(())}}
+mod sovereign {include!("genesis_witness_sovereignty.rs");pub(super) fn check(a:&[String])->Option<bool>{run(a)}}
+const CAP:usize=1024;const SIZE:usize=1001;
+fn hash(b:&[u8])->[u8;32]{Sha256::digest(b).into()}
+fn hex(b:&[u8])->String{b.iter().map(|x|format!("{x:02x}")).collect()}
+fn decode(s:&str)->Option<[u8;32]>{if s.len()!=64||!s.bytes().all(|x|x.is_ascii_digit()||(b'a'..=b'f').contains(&x)){return None}let mut b=[0;32];for i in 0..32{b[i]=u8::from_str_radix(&s[2*i..2*i+2],16).ok()?}Some(b)}
+fn read(p:&Path,max:usize)->Option<Vec<u8>>{if !fs::symlink_metadata(p).ok()?.file_type().is_file(){return None}let mut b=Vec::new();File::open(p).ok()?.take(max as u64+1).read_to_end(&mut b).ok()?;if b.len()>max{return None}Some(b)}
+fn sync(p:&Path)->Option<()>{File::open(p).ok()?.sync_all().ok()}
+fn verify(b:&[u8],n:usize,prev:[u8;32],keys:&[VerifyingKey])->Option<( [u8;32], [u8;32],bool)>{
+ if b.len()!=SIZE||&b[..8]!=b"JANEQE01"||b[8..10]!=(n as u16).to_be_bytes()||b[10..42]!=prev{return None}
+ let m=&b[42..809];if &m[..8]!=b"JANEQF02"{return None}
+ for(i,k)in keys.iter().enumerate(){if m[479+i*32..511+i*32]!=k.to_bytes()||m[284+i*65]>1{return None}let mut msg=b"JANE-TRIADIC-WITNESS:v2\0".to_vec();msg.push(i as u8);msg.extend(&m[..284]);msg.extend(&m[479..575]);msg.extend(&m[284+i*65..349+i*65]);k.verify_strict(&msg,&Signature::from_slice(&m[575+i*64..639+i*64]).ok()?).ok()?;let mut msg=b"JANE-EVIDENCE-SUCCESSION:v1\0".to_vec();msg.push(i as u8);msg.extend(&b[..809]);k.verify_strict(&msg,&Signature::from_slice(&b[809+i*64..873+i*64]).ok()?).ok()?}
+ Some((hash(b),m[8..40].try_into().ok()?,[284,349,414].iter().all(|i|m[*i]==1)))
+}
+fn scan(d:&Path,keys:&[VerifyingKey],owned:bool)->Option<([u8;32],usize,BTreeSet<[u8;32]>,usize)> {let mut count=0;for e in fs::read_dir(d).ok()?{let e=e.ok()?;if !e.file_type().ok()?.is_file(){return None}let name=e.file_name().into_string().ok()?;if owned&&name=="succession.lock"{continue}let i:usize=name.strip_suffix(".qe")?.parse().ok()?;if i==0||i>CAP||name!=format!("{i:04}.qe"){return None}count+=1;if count>CAP{return None}}let mut head=[0;32];let mut seen=BTreeSet::new();let mut dissent=0;for i in 1..=count{let b=read(&d.join(format!("{i:04}.qe")),SIZE)?;let(h,e,ok)=verify(&b,i,head,keys)?;if !seen.insert(e){return None}head=h;if !ok{dissent+=1}}Some((head,count,seen,dissent))}
+fn run(a:&[String])->Option<()> {let [_,mode,dir,count,pin,toph,patricia,jane,rest@..]=a else{return None};let n:usize=count.parse().ok()?;if n>CAP||count!=&n.to_string(){return None}let pin=decode(pin)?;let mut keys=Vec::new();for s in [toph,patricia,jane]{let k=VerifyingKey::from_bytes(&decode(s)?).ok()?;if k.is_weak()||keys.contains(&k){return None}keys.push(k)}let d=Path::new(dir);let old=scan(d,&keys,false)?;if old.0!=pin||old.1!=n{return None}if mode=="inspect"&&rest.is_empty(){if scan(d,&keys,false)?!=old{return None}println!("count={n}\nhead={}\ndissent={}\nSIGNED_ADMISSION_HISTORY_MATCH\nAUTHORITY=NONE",hex(&pin),old.3);return Some(())}if mode!="append"||rest.len()!=17||n==CAP{return None}let b=read(Path::new(&rest[0]),SIZE)?;let(h,e,ok)=verify(&b,n+1,pin,&keys)?;if old.2.contains(&e){return None}// Evidence is checked before lock acquisition; cooperative publication rechecks registry ancestry.
+ let evidence=|b:&[u8]|->Option<()>{
+ let m=&b[42..809];let [_,attkey,attsig,transcript,init,inspect,crash,memory,filesystem,state,mo,me,fo,fe,so,se,workspace]=rest else{return None};
+ let root=Path::new(workspace);fs::create_dir(root).ok()?;let manifest=root.join("manifest.bin");let mut f=OpenOptions::new().create_new(true).write(true).open(&manifest).ok()?;f.write_all(m).ok()?;f.sync_all().ok()?;
+ let head=hex(&m[8..40]);let rev=hex(&m[72..92]);let hs=[init,inspect,crash].iter().map(|p|Some(hex(&hash(&read(Path::new(p),67108864)?)))).collect::<Option<Vec<_>>>()?;
+ auth::check(Path::new(transcript),&head,attkey,attsig,&rev,&hs)?;
+ let args=vec!["verify".to_owned(),manifest.to_str()?.to_owned(),toph.clone(),patricia.clone(),jane.clone(),head.clone(),rev.clone(),transcript.clone(),init.clone(),inspect.clone(),crash.clone(),memory.clone(),filesystem.clone(),state.clone(),mo.clone(),me.clone(),fo.clone(),fe.clone(),so.clone(),se.clone()];
+ if sovereign::check(&args)?!=ok{return None}
+ // Replay all three approved binaries, compare successful outputs and retain actual dissent outputs.
+ let common=vec![transcript.clone(),head.clone(),attkey.clone(),attsig.clone(),rev.clone(),hs[0].clone(),hs[1].clone(),hs[2].clone()];
+ let replay=root.join("filesystem");let fsargs=vec![transcript.clone(),head,attkey.clone(),attsig.clone(),rev,init.clone(),inspect.clone(),crash.clone(),replay.to_str()?.to_owned()];
+ for(i,(exe,args,o,e))in [(memory,&common,mo,me),(filesystem,&fsargs,fo,fe),(state,&common,so,se)].iter().enumerate(){
+ let exe=fs::canonicalize(exe).ok()?;let output=std::process::Command::new(exe).args(*args).output().ok()?;if output.status.success()!=(m[284+i*65]==1)||output.stdout!=read(Path::new(o),65536)?||output.stderr!=read(Path::new(e),65536)?{return None}}
+ if sovereign::check(&args)?!=ok||read(&manifest,767)?!=m{return None}Some(())};
+ evidence(&b)?;
+ let lock=d.join("succession.lock");let mut f=OpenOptions::new().create_new(true).write(true).open(&lock).ok()?;f.write_all(hex(&pin).as_bytes()).ok()?;f.sync_all().ok()?;sync(d)?;if scan(d,&keys,true)?!=old{return None}let stage=d.join("succession.stage");let mut f=OpenOptions::new().create_new(true).write(true).open(&stage).ok()?;f.write_all(&b).ok()?;f.sync_all().ok()?;drop(f);if read(&stage,SIZE)?!=b{return None}let target=d.join(format!("{:04}.qe",n+1));fs::hard_link(&stage,&target).ok()?;sync(d)?;if read(&target,SIZE)?!=b{return None}fs::remove_file(stage).ok()?;sync(d)?;let next=scan(d,&keys,true)?;if next.0!=h||next.1!=n+1||next.3!=old.3+usize::from(!ok){return None}fs::remove_file(lock).ok()?;sync(d)?;println!("count={}\nhead={}\nclassification={}\nAUTHORITY=NONE",n+1,hex(&h),if ok{"EVIDENCE_REPLAY_MATCH"}else{"RETAINED_AUTHENTICATED_DISSENT"});Some(())}
+fn main(){if run(&std::env::args().collect::<Vec<_>>()).is_none(){eprintln!("HOLD: witness succession refused or interrupted");std::process::exit(1)}}
