@@ -1,0 +1,30 @@
+name: Rust constitutional checkpoint economy
+on:
+  push:
+    paths: ['agents/admission-checkpoint-economy*','agents/admission-incremental-reciprocity*','agents/admission-continuity.js','agents/rust-qualification/*.rs','agents/rust-qualification/triadic-crypto/**','.github/workflows/guest-admission-checkpoint-economy.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -vV > evidence/compiler.txt
+          cargo build --release --bin checkpoint_economy --bin incremental_reciprocity --bin multi_epoch --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml
+          cp agents/rust-qualification/triadic-crypto/Cargo.lock evidence/Cargo.lock
+          node agents/admission-incremental-reciprocity.test.cjs agents/rust-qualification/triadic-crypto/target/release/incremental_reciprocity agents/rust-qualification/triadic-crypto/target/release/multi_epoch | tee evidence/crypto.log
+          agents/rust-qualification/triadic-crypto/target/release/checkpoint_economy > evidence/checkpoint-economy.json
+          python3 agents/admission-checkpoint-economy.py evidence/checkpoint-economy.json | tee evidence/checkpoint-economy-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checkpoint-economy-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
