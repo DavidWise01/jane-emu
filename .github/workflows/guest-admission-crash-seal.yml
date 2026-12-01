@@ -1,0 +1,40 @@
+name: Rust constitutional crash evidence seal
+on:
+  push:
+    paths: ['agents/admission-crash*','agents/admission-continuity.js','agents/rust-qualification/*.rs','agents/rust-qualification/triadic-crypto/**','.github/workflows/guest-admission-crash-seal.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -vV > evidence/compiler.txt
+          cargo build --release --bin crash_seal --bin interruption --bin crash_admission --bin crash_custodian --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml
+          cp agents/rust-qualification/triadic-crypto/Cargo.lock evidence/Cargo.lock
+          ulimit -c 0
+          B="$PWD/agents/rust-qualification/triadic-crypto/target/release"
+          node agents/admission-crash-sealed.test.cjs "$B/crash_admission" "$B/crash_custodian" "$B/interruption" | tee evidence/crypto.log
+      - name: Inspect retained chain
+        if: always()
+        run: |
+          set -euo pipefail
+          B=agents/rust-qualification/triadic-crypto/target/release/crash_seal
+          if test -x "$B" && test -f evidence/crash-seal/events.ndjson; then
+            "$B" evidence/crash-seal/events.ndjson | tee evidence/seal-verification.txt
+          else
+            echo 'HOLD: no executable or evidence chain available' | tee evidence/seal-verification.txt
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crash-seal-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
