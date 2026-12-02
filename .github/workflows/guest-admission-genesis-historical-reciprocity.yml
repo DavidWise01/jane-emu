@@ -1,0 +1,26 @@
+name: Rust constitutional historical custody reciprocity
+on:
+  push:
+    paths: ['agents/admission-genesis-historical-reciprocity*','agents/rust-qualification/triadic-crypto/**','.github/workflows/guest-admission-genesis-historical-reciprocity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          cargo build --release --bin genesis_inventory_commitment --bin genesis_inventory_anchor --bin genesis_inventory_reawakening --bin genesis_historical_reciprocity --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml
+          node agents/admission-genesis-historical-reciprocity.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_inventory_commitment agents/rust-qualification/triadic-crypto/target/release/genesis_inventory_anchor agents/rust-qualification/triadic-crypto/target/release/genesis_inventory_reawakening agents/rust-qualification/triadic-crypto/target/release/genesis_historical_reciprocity | tee evidence/historical-reciprocity.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-reciprocity-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
