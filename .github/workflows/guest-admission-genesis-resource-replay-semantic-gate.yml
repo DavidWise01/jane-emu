@@ -1,0 +1,31 @@
+name: Constitutional semantic admission gate
+on:
+  push:
+    paths: ['agents/admission-genesis-resource-replay-semantic-gate*','agents/rust-qualification/triadic-crypto/src/bin/genesis_resource_replay_semantic_gate.rs','.github/workflows/guest-admission-genesis-resource-replay-semantic-gate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          ulimit -c 0
+          cargo build --release --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_measurement_reciprocity --bin genesis_measurement_reciprocity_metered --bin genesis_measurement_indexed --bin genesis_measurement_indexed_metered --bin genesis_resource_replay_crash --bin genesis_resource_bounded_reconciliation --bin genesis_resource_replay_seal --bin genesis_resource_replay_auth --bin genesis_resource_replay_succession --bin genesis_resource_replay_archive --bin genesis_resource_replay_inventory --bin genesis_resource_replay_inventory_anchor_qualified --bin genesis_resource_replay_inventory_reawakening --bin genesis_resource_replay_semantic --bin genesis_resource_replay_semantic_gate
+          B=agents/rust-qualification/triadic-crypto/target/release
+          mkdir -p evidence
+          node agents/admission-genesis-resource-reawakening.cjs "$B/genesis_measurement_reciprocity" "$B/genesis_measurement_reciprocity_metered" "$B/genesis_measurement_indexed" "$B/genesis_measurement_indexed_metered" | tee evidence/recorder.log
+          node agents/admission-genesis-resource-replay-seal.cjs "$B/genesis_resource_replay_crash" "$B/genesis_resource_bounded_reconciliation" "$B/genesis_measurement_reciprocity" "$B/genesis_measurement_reciprocity_metered" "$B/genesis_measurement_indexed" "$B/genesis_measurement_indexed_metered" | tee evidence/seal.log
+          node agents/admission-genesis-resource-replay-seal.test.cjs "$B/genesis_resource_replay_seal" "$B/genesis_resource_replay_crash" "$B/genesis_resource_bounded_reconciliation" "$B/genesis_measurement_reciprocity" "$B/genesis_measurement_reciprocity_metered" "$B/genesis_measurement_indexed" "$B/genesis_measurement_indexed_metered" | tee evidence/verification.log
+          node agents/admission-genesis-resource-replay-semantic-gate.test.cjs "$B/genesis_resource_replay_auth" "$B/genesis_resource_replay_succession" "$B/genesis_resource_replay_archive" "$B/genesis_resource_replay_inventory" "$B/genesis_resource_replay_inventory_anchor_qualified" "$B/genesis_resource_replay_inventory_reawakening" "$B/genesis_resource_replay_semantic" "$B/genesis_resource_replay_semantic_gate" "$B/genesis_resource_replay_crash" "$B/genesis_resource_bounded_reconciliation" "$B/genesis_measurement_reciprocity" "$B/genesis_measurement_reciprocity_metered" "$B/genesis_measurement_indexed" "$B/genesis_measurement_indexed_metered" | tee evidence/authentication.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay-interruption-semantic-gate-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
