@@ -1,0 +1,26 @@
+name: Rust constitutional artifact inventory commitment
+on:
+  push:
+    paths: ['agents/admission-genesis-inventory-commitment*','agents/rust-qualification/triadic-crypto/**','.github/workflows/guest-admission-genesis-inventory-commitment.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          cargo build --release --bin genesis_inventory_commitment --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml
+          node agents/admission-genesis-inventory-commitment.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_inventory_commitment | tee evidence/inventory-commitment.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-inventory-commitment-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
