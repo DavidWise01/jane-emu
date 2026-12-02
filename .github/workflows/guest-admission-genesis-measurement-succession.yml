@@ -1,0 +1,27 @@
+name: Rust constitutional temporal measurement succession
+on:
+  push:
+    paths: ['agents/admission-genesis-measurement-succession.cjs','agents/rust-qualification/triadic-crypto/src/bin/genesis_measurement_succession.rs','.github/workflows/guest-admission-genesis-measurement-succession.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cargo build --release --bin genesis_historical_reciprocity --bin genesis_streaming_custody --bin genesis_measurement_succession --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml
+          B=agents/rust-qualification/triadic-crypto/target/release
+          node agents/admission-genesis-measurement-succession.cjs "$B/genesis_historical_reciprocity" "$B/genesis_streaming_custody" "$B/genesis_measurement_succession" | tee evidence/qualification.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measurement-succession-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
