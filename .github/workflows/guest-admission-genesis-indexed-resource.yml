@@ -1,0 +1,27 @@
+name: Reference indexed resource qualification
+on:
+  push:
+    paths: ['agents/admission-genesis-indexed-resource.cjs','.github/workflows/guest-admission-genesis-indexed-resource.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          cargo build --release --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_measurement_reciprocity_metered --bin genesis_measurement_indexed_metered
+          B=agents/rust-qualification/triadic-crypto/target/release
+          mkdir -p evidence
+          node agents/admission-genesis-indexed-resource.cjs "$B/genesis_measurement_reciprocity_metered" "$B/genesis_measurement_indexed_metered" | tee evidence/indexed-resource.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: indexed-resource-${{ github.sha }}
+          path: evidence/
