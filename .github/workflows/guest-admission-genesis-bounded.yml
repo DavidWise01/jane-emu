@@ -1,0 +1,36 @@
+name: Rust constitutional resource bounded execution
+on:
+  push:
+    paths: ['agents/admission-genesis-witness-sovereignty*','agents/admission-genesis-triadic-finality*','agents/admission-genesis-state-machine*','agents/admission-genesis-reciprocity*','agents/admission-genesis-auth*','agents/admission-genesis-crash*','agents/rust-qualification/triadic-crypto/**','.github/workflows/guest-admission-genesis-bounded.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          ulimit -c 0
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          cargo build --release --bin namespace_genesis --bin genesis_reconciliation --bin genesis_crash --bin genesis_evidence_auth --bin genesis_evidence_reciprocity --bin genesis_state_machine --bin genesis_triadic_finality --bin genesis_witness_sovereignty --bin genesis_succession_admission --bin genesis_isolated_admission --bin genesis_bounded_runner --bin genesis_bounded_admission --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml
+          node agents/admission-genesis-authenticated.test.cjs agents/rust-qualification/triadic-crypto/target/release/namespace_genesis agents/rust-qualification/triadic-crypto/target/release/genesis_reconciliation agents/rust-qualification/triadic-crypto/target/release/genesis_crash | tee evidence/crypto.log
+          node agents/admission-genesis-auth-verifier.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_auth evidence/genesis-crash-auth.seal evidence/fixture-attestation.json agents/rust-qualification/triadic-crypto/target/release/namespace_genesis agents/rust-qualification/triadic-crypto/target/release/genesis_reconciliation agents/rust-qualification/triadic-crypto/target/release/genesis_crash | tee evidence/auth.log
+          node agents/admission-genesis-reciprocity.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_reciprocity evidence/genesis-crash-auth.seal evidence/fixture-attestation.json agents/rust-qualification/triadic-crypto/target/release/namespace_genesis agents/rust-qualification/triadic-crypto/target/release/genesis_reconciliation agents/rust-qualification/triadic-crypto/target/release/genesis_crash | tee evidence/reciprocity.log
+          node agents/admission-genesis-state-machine.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_state_machine evidence/genesis-crash-auth.seal evidence/fixture-attestation.json agents/rust-qualification/triadic-crypto/target/release/namespace_genesis agents/rust-qualification/triadic-crypto/target/release/genesis_reconciliation agents/rust-qualification/triadic-crypto/target/release/genesis_crash | tee evidence/state-machine.log
+          node agents/admission-genesis-triadic-finality.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_triadic_finality evidence/genesis-crash-auth.seal evidence/fixture-attestation.json agents/rust-qualification/triadic-crypto/target/release/namespace_genesis agents/rust-qualification/triadic-crypto/target/release/genesis_reconciliation agents/rust-qualification/triadic-crypto/target/release/genesis_crash agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_auth agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_reciprocity agents/rust-qualification/triadic-crypto/target/release/genesis_state_machine | tee evidence/triadic.log
+          node agents/admission-genesis-witness-sovereignty.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_witness_sovereignty evidence/genesis-crash-auth.seal evidence/fixture-attestation.json agents/rust-qualification/triadic-crypto/target/release/namespace_genesis agents/rust-qualification/triadic-crypto/target/release/genesis_reconciliation agents/rust-qualification/triadic-crypto/target/release/genesis_crash agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_auth agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_reciprocity agents/rust-qualification/triadic-crypto/target/release/genesis_state_machine | tee evidence/witness.log
+          node agents/admission-genesis-succession-evidence.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_witness_sovereignty agents/rust-qualification/triadic-crypto/target/release/genesis_succession_admission evidence/genesis-crash-auth.seal evidence/fixture-attestation.json agents/rust-qualification/triadic-crypto/target/release/namespace_genesis agents/rust-qualification/triadic-crypto/target/release/genesis_reconciliation agents/rust-qualification/triadic-crypto/target/release/genesis_crash agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_auth agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_reciprocity agents/rust-qualification/triadic-crypto/target/release/genesis_state_machine | tee evidence/admission.log
+          node agents/admission-genesis-isolated.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_witness_sovereignty agents/rust-qualification/triadic-crypto/target/release/genesis_isolated_admission evidence/genesis-crash-auth.seal evidence/fixture-attestation.json agents/rust-qualification/triadic-crypto/target/release/namespace_genesis agents/rust-qualification/triadic-crypto/target/release/genesis_reconciliation agents/rust-qualification/triadic-crypto/target/release/genesis_crash agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_auth agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_reciprocity agents/rust-qualification/triadic-crypto/target/release/genesis_state_machine | tee evidence/isolation.log
+          node agents/admission-genesis-bounded-runner.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_bounded_runner | tee evidence/bounded-runner.log
+          node agents/admission-genesis-bounded.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_witness_sovereignty agents/rust-qualification/triadic-crypto/target/release/genesis_bounded_admission evidence/genesis-crash-auth.seal evidence/fixture-attestation.json agents/rust-qualification/triadic-crypto/target/release/namespace_genesis agents/rust-qualification/triadic-crypto/target/release/genesis_reconciliation agents/rust-qualification/triadic-crypto/target/release/genesis_crash agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_auth agents/rust-qualification/triadic-crypto/target/release/genesis_evidence_reciprocity agents/rust-qualification/triadic-crypto/target/release/genesis_state_machine | tee evidence/bounded-admission.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-bounded-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
