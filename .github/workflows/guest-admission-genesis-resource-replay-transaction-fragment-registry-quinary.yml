@@ -1,0 +1,24 @@
+name: Constitutional quinary staging integrity
+on:
+  push:
+    paths: ['agents/admission-genesis-resource-replay-transaction-fragment-registry-quinary*','agents/rust-qualification/triadic-crypto/src/bin/genesis_resource_replay_transaction_fragment_registry_staging.rs','.github/workflows/guest-admission-genesis-resource-replay-transaction-fragment-registry-quinary.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cargo test --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_fragment --bin genesis_resource_replay_transaction_fragment_registry_reconcile | tee evidence/unit.log
+          cargo build --release --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_fragment --bin genesis_resource_replay_transaction_fragment_sovereignty --bin genesis_resource_replay_transaction_fragment_succession --bin genesis_resource_replay_transaction_fragment_equivocation --bin genesis_resource_replay_transaction_fragment_multibranch --bin genesis_resource_replay_transaction_fragment_portable --bin genesis_resource_replay_transaction_fragment_canonical --bin genesis_resource_replay_transaction_fragment_registry --bin genesis_resource_replay_transaction_fragment_registry_intent --bin genesis_resource_replay_transaction_fragment_registry_reconcile --bin genesis_resource_replay_transaction_fragment_registry_staging
+          node agents/admission-genesis-resource-replay-transaction-fragment-registry-quinary.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_sovereignty agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_succession agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_equivocation agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_multibranch agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_portable agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_canonical agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_registry agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_registry_intent agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_registry_reconcile agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_registry_staging | tee evidence/qualification.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fragment-registry-quinary-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
