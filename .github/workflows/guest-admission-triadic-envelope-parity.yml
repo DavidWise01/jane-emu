@@ -1,0 +1,25 @@
+name: Constitutional acquisition envelope independence
+on:
+  push:
+    paths: ['agents/verify-triadic-envelopes.py','.github/workflows/guest-admission-triadic-envelope-parity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          python3 -m py_compile agents/verify-triadic-envelopes.py
+          python3 agents/verify-triadic-envelopes.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: envelope-parity-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/envelope-parity/
