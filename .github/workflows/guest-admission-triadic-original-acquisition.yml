@@ -1,0 +1,26 @@
+name: Constitutional original ZIP acquisition
+on:
+  push:
+    paths: ['agents/acquire-triadic-hosted.py','.github/workflows/guest-admission-triadic-original-acquisition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          python3 agents/acquire-triadic-hosted.py
+          cargo build --release --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_fragment_registry_distributed
+          agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_registry_distributed evidence/acquired/inventories observe | tee evidence/acquired/reconciliation.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-acquisition-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/acquired/
