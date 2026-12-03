@@ -1,0 +1,237 @@
+{
+  "format": "JANE-HOSTED-METADATA-v1",
+  "run_id": 47197297677,
+  "revision": "28775da184b039bd573cea0e7a4ead930e9da0b3",
+  "attempt": 1,
+  "source": "GitHub Actions API",
+  "zip_bytes_verified": false,
+  "individual_logs_reconciled": false,
+  "authority": "HOLD",
+  "rows": [
+    {
+      "shard": 0,
+      "job_id": 144578860000,
+      "artifact_id": 15770948243,
+      "conclusion": "success",
+      "zip_bytes": 4501959,
+      "reported_zip_sha256": "sha256:ab16404419e3fc04db76ccf6b8c83bfe71d6f77ce498ad6545225c5cc31dddc8",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 1,
+      "job_id": 144578860368,
+      "artifact_id": 15769358371,
+      "conclusion": "success",
+      "zip_bytes": 4774128,
+      "reported_zip_sha256": "sha256:cfe0190c57f5aaa1fe70ed713c73e96371e190b35c720408e1261c0b3d0e0894",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 2,
+      "job_id": 144578859910,
+      "artifact_id": 15770863445,
+      "conclusion": "success",
+      "zip_bytes": 5477339,
+      "reported_zip_sha256": "sha256:99defd0780bf106a25d3329cfae3f2725cba9e37309257ea63e154f89c40ffa6",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 3,
+      "job_id": 144578860270,
+      "artifact_id": 15771231713,
+      "conclusion": "success",
+      "zip_bytes": 7568750,
+      "reported_zip_sha256": "sha256:60a538c225957b7826bddf69aab3e5fe0dd4007a587508896ae4e83cffc3e623",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 4,
+      "job_id": 144578860002,
+      "artifact_id": 15769813251,
+      "conclusion": "success",
+      "zip_bytes": 7564585,
+      "reported_zip_sha256": "sha256:7fe5e80487daa4ef434516125bed22b4feed27e57a77d16a942e3715c9707715",
+      "expected_refusals": 1215
+    },
+    {
+      "shard": 5,
+      "job_id": 144578860111,
+      "artifact_id": 15771345266,
+      "conclusion": "success",
+      "zip_bytes": 4779540,
+      "reported_zip_sha256": "sha256:e8b2bbc961e91ba1a209d3aac278e457d8da3eabf3a6bd510278296ca2fa7935",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 6,
+      "job_id": 144578860074,
+      "artifact_id": 15768904852,
+      "conclusion": "success",
+      "zip_bytes": 5040784,
+      "reported_zip_sha256": "sha256:c8b491082eb407d2804bbf3cf9808d1c7a77b10a81fde3be9076ef30b832fc96",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 7,
+      "job_id": 144578860017,
+      "artifact_id": 15771775021,
+      "conclusion": "success",
+      "zip_bytes": 5741021,
+      "reported_zip_sha256": "sha256:5692098ea878157dd7480c44f21b8105a16c479e90d62f5da402042c515c2f41",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 8,
+      "job_id": 144578859947,
+      "artifact_id": 15770868540,
+      "conclusion": "success",
+      "zip_bytes": 7853714,
+      "reported_zip_sha256": "sha256:c464f95dcf7c5258d5f9b0366854afab6a4fd69449eee95e928e974445269f54",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 9,
+      "job_id": 144578859522,
+      "artifact_id": 15769223654,
+      "conclusion": "success",
+      "zip_bytes": 7846465,
+      "reported_zip_sha256": "sha256:1f1e8971c674feb5410f27c479216de76ea7e08d9ff5d4b7757db51e468d1c43",
+      "expected_refusals": 1215
+    },
+    {
+      "shard": 10,
+      "job_id": 144578860049,
+      "artifact_id": 15770273020,
+      "conclusion": "success",
+      "zip_bytes": 5050954,
+      "reported_zip_sha256": "sha256:388855e8b069b9f2c5a77f1a4220da4fa05be596bc359688265a2b85c550b6ea",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 11,
+      "job_id": 144578907275,
+      "artifact_id": 15769328496,
+      "conclusion": "success",
+      "zip_bytes": 5321497,
+      "reported_zip_sha256": "sha256:e73341b652ecf51e8ed1fe5a8ebc2db9a1987938bbe1c4a3fa4aae1d7398257a",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 12,
+      "job_id": 144578860013,
+      "artifact_id": 15769593697,
+      "conclusion": "success",
+      "zip_bytes": 6016301,
+      "reported_zip_sha256": "sha256:942ebffa8f09f32ecfbbfe020029185af477caa120f7e9e37257ebd6628e866c",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 13,
+      "job_id": 144578860040,
+      "artifact_id": 15770293151,
+      "conclusion": "success",
+      "zip_bytes": 8116934,
+      "reported_zip_sha256": "sha256:ff74c712f05427a8ca6e0011d314894ce6e9dabe1323a48074a873b7e1d1150d",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 14,
+      "job_id": 144578859994,
+      "artifact_id": 15769008933,
+      "conclusion": "success",
+      "zip_bytes": 8121129,
+      "reported_zip_sha256": "sha256:47aa6cecf202f6a8e0f0d89cbd30253faa49bb02df8fd4715067c6cfdfd8f47b",
+      "expected_refusals": 1215
+    },
+    {
+      "shard": 15,
+      "job_id": 144578863151,
+      "artifact_id": 15770423031,
+      "conclusion": "success",
+      "zip_bytes": 5276822,
+      "reported_zip_sha256": "sha256:7326df0ce14207c57c467268e7129dcf19e6e18383550bdfd96899abe5a51ab6",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 16,
+      "job_id": 144578862924,
+      "artifact_id": 15770283216,
+      "conclusion": "success",
+      "zip_bytes": 5543197,
+      "reported_zip_sha256": "sha256:098de7d668e2dab0a9646fb1c87251c3b203de6c3d45547f0191febfe0ec8d10",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 17,
+      "job_id": 144578863195,
+      "artifact_id": 15769283654,
+      "conclusion": "success",
+      "zip_bytes": 6237248,
+      "reported_zip_sha256": "sha256:670a8681fa520b088b6e6d4aa990c5aa39567aebd044d20f7a1c313a99ab022a",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 18,
+      "job_id": 144578863128,
+      "artifact_id": 15769653511,
+      "conclusion": "success",
+      "zip_bytes": 8335350,
+      "reported_zip_sha256": "sha256:8d885e5c6d09c12dc6f280080f22e448014b12748f18db4ad2c66d7467c19747",
+      "expected_refusals": 1087
+    },
+    {
+      "shard": 19,
+      "job_id": 144578863115,
+      "artifact_id": 15771066148,
+      "conclusion": "success",
+      "zip_bytes": 8332624,
+      "reported_zip_sha256": "sha256:ee32dc9b68261aa83f51c4821d459d565238880863e94279d13bc140c084d88c",
+      "expected_refusals": 1215
+    },
+    {
+      "shard": 20,
+      "job_id": 144578863257,
+      "artifact_id": 15769998520,
+      "conclusion": "success",
+      "zip_bytes": 5291359,
+      "reported_zip_sha256": "sha256:1807a8c074512b18e6c7e2f67067ad1f7a2e1b7e8c09eb5beb75348f7238a1ee",
+      "expected_refusals": 1215
+    },
+    {
+      "shard": 21,
+      "job_id": 144578863326,
+      "artifact_id": 15771785323,
+      "conclusion": "success",
+      "zip_bytes": 5564057,
+      "reported_zip_sha256": "sha256:461f2df69de9a315bfdde2762e35c2320cb5ac193c1fa2d8e77337d63ae59d77",
+      "expected_refusals": 1215
+    },
+    {
+      "shard": 22,
+      "job_id": 144578862922,
+      "artifact_id": 15770537998,
+      "conclusion": "success",
+      "zip_bytes": 6259902,
+      "reported_zip_sha256": "sha256:6a9141cb8f435cf4930cc2c8e20b095931fddf3633c3bb7b8a91ce750af9f692",
+      "expected_refusals": 1215
+    },
+    {
+      "shard": 23,
+      "job_id": 144578863168,
+      "artifact_id": 15769378533,
+      "conclusion": "success",
+      "zip_bytes": 8354888,
+      "reported_zip_sha256": "sha256:29419ebda5f653362e2684d6e9007010ce6e08eab61518a574686055ee459d62",
+      "expected_refusals": 1215
+    },
+    {
+      "shard": 24,
+      "job_id": 144578865440,
+      "artifact_id": 15771280540,
+      "conclusion": "success",
+      "zip_bytes": 8352803,
+      "reported_zip_sha256": "sha256:54d481a1eb3f7ac4d8d5976ba799fc1b0ccf93458c5a833e3c2261a420695c38",
+      "expected_refusals": 1215
+    }
+  ]
+}
