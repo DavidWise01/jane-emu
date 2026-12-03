@@ -1,0 +1,205 @@
+{
+  "run": 47216904015,
+  "job": 144648696422,
+  "revision": "beb3af735096d917a20ce720790c87ee372be555",
+  "artifacts": [
+    {
+      "id": 15780087400,
+      "digest": "sha256:a25ab02b20be2fad4a89bec653824f063378efaa19d0f2624e492d6813de6190",
+      "bytes": 51823301
+    }
+  ],
+  "report": {
+    "classification": "ENVELOPE_CONTENT_PARITY",
+    "original_zip_matches": 25,
+    "inventory_matches": 25,
+    "manifest_sha256": "e3c981108fde2184852c5a429b9fe97c29fc6b6589608b4078ad438979b18a49",
+    "manifest_bytes": 1133,
+    "archive_metadata_differences": [
+      "acquisition.json",
+      "inventories/triadic-shard-0.json",
+      "inventories/triadic-shard-1.json",
+      "inventories/triadic-shard-10.json",
+      "inventories/triadic-shard-11.json",
+      "inventories/triadic-shard-12.json",
+      "inventories/triadic-shard-13.json",
+      "inventories/triadic-shard-14.json",
+      "inventories/triadic-shard-15.json",
+      "inventories/triadic-shard-16.json",
+      "inventories/triadic-shard-17.json",
+      "inventories/triadic-shard-18.json",
+      "inventories/triadic-shard-19.json",
+      "inventories/triadic-shard-2.json",
+      "inventories/triadic-shard-20.json",
+      "inventories/triadic-shard-21.json",
+      "inventories/triadic-shard-22.json",
+      "inventories/triadic-shard-23.json",
+      "inventories/triadic-shard-24.json",
+      "inventories/triadic-shard-3.json",
+      "inventories/triadic-shard-4.json",
+      "inventories/triadic-shard-5.json",
+      "inventories/triadic-shard-6.json",
+      "inventories/triadic-shard-7.json",
+      "inventories/triadic-shard-8.json",
+      "inventories/triadic-shard-9.json",
+      "shard-0.zip",
+      "shard-1.zip",
+      "shard-10.zip",
+      "shard-11.zip",
+      "shard-12.zip",
+      "shard-13.zip",
+      "shard-14.zip",
+      "shard-15.zip",
+      "shard-16.zip",
+      "shard-17.zip",
+      "shard-18.zip",
+      "shard-19.zip",
+      "shard-2.zip",
+      "shard-20.zip",
+      "shard-21.zip",
+      "shard-22.zip",
+      "shard-23.zip",
+      "shard-24.zip",
+      "shard-3.zip",
+      "shard-4.zip",
+      "shard-5.zip",
+      "shard-6.zip",
+      "shard-7.zip",
+      "shard-8.zip",
+      "shard-9.zip"
+    ],
+    "distinct_log_entries": [
+      "reconciliation.log",
+      "pinned-replay.log"
+    ],
+    "rows": [
+      {
+        "shard": 0,
+        "zip_sha256": "ab16404419e3fc04db76ccf6b8c83bfe71d6f77ce498ad6545225c5cc31dddc8",
+        "inventory_sha256": "c0bde1bcf995b53112b86667579fceaf83748dbe931f3b51bc52e970db4d2b46"
+      },
+      {
+        "shard": 1,
+        "zip_sha256": "cfe0190c57f5aaa1fe70ed713c73e96371e190b35c720408e1261c0b3d0e0894",
+        "inventory_sha256": "260c8093f6479af080a62c26643d8faed7d0172f1a4d2832b2ba29404e50324d"
+      },
+      {
+        "shard": 2,
+        "zip_sha256": "99defd0780bf106a25d3329cfae3f2725cba9e37309257ea63e154f89c40ffa6",
+        "inventory_sha256": "32e96c1ae60beeff9b5d5055b58306e75798d911f3673601cd93d2271a3d9663"
+      },
+      {
+        "shard": 3,
+        "zip_sha256": "60a538c225957b7826bddf69aab3e5fe0dd4007a587508896ae4e83cffc3e623",
+        "inventory_sha256": "65fd285fc30db7caaa2297e27f5479e47e1c570851ae817a7c87e8d4c78c41a5"
+      },
+      {
+        "shard": 4,
+        "zip_sha256": "7fe5e80487daa4ef434516125bed22b4feed27e57a77d16a942e3715c9707715",
+        "inventory_sha256": "21680baf2b419fc9d51c95e905c830be8fdfab49ab27d8bca5ab3354f0a86940"
+      },
+      {
+        "shard": 5,
+        "zip_sha256": "e8b2bbc961e91ba1a209d3aac278e457d8da3eabf3a6bd510278296ca2fa7935",
+        "inventory_sha256": "8811325ad9d0c9e22f6ae80d86649415f63979c0db7dfc5fbfb7a3b26642f330"
+      },
+      {
+        "shard": 6,
+        "zip_sha256": "c8b491082eb407d2804bbf3cf9808d1c7a77b10a81fde3be9076ef30b832fc96",
+        "inventory_sha256": "e0e8b4ce269c9fdbc6c80fffbef2f7805c5748ed9e088b7278e199e75b687cf6"
+      },
+      {
+        "shard": 7,
+        "zip_sha256": "5692098ea878157dd7480c44f21b8105a16c479e90d62f5da402042c515c2f41",
+        "inventory_sha256": "05ed5a317ec84953e111ff75ce48a2c761adefbd1f3cc322e9ac2a4e9e0b17fc"
+      },
+      {
+        "shard": 8,
+        "zip_sha256": "c464f95dcf7c5258d5f9b0366854afab6a4fd69449eee95e928e974445269f54",
+        "inventory_sha256": "0c9a18ffd39728161938047cfff90cc9861b18fdd183b44c7c4feb9f6c7f8cc8"
+      },
+      {
+        "shard": 9,
+        "zip_sha256": "1f1e8971c674feb5410f27c479216de76ea7e08d9ff5d4b7757db51e468d1c43",
+        "inventory_sha256": "0556aafc67f7d9a3326c13cf0db1156dda8f1cc6c90f0cbc711d3024a8162d8c"
+      },
+      {
+        "shard": 10,
+        "zip_sha256": "388855e8b069b9f2c5a77f1a4220da4fa05be596bc359688265a2b85c550b6ea",
+        "inventory_sha256": "ff5deaf163c6ef359038470f024c3ab14398bfd65c04d74c76c5592110b1761e"
+      },
+      {
+        "shard": 11,
+        "zip_sha256": "e73341b652ecf51e8ed1fe5a8ebc2db9a1987938bbe1c4a3fa4aae1d7398257a",
+        "inventory_sha256": "461d64576aa775aa0900078f631b6774a60ec343ac9de490efb4d87b2c26c167"
+      },
+      {
+        "shard": 12,
+        "zip_sha256": "942ebffa8f09f32ecfbbfe020029185af477caa120f7e9e37257ebd6628e866c",
+        "inventory_sha256": "c1a045196b58047a106f6332f130ee54fd07364c8ccc91c4ff6da2e88e78779a"
+      },
+      {
+        "shard": 13,
+        "zip_sha256": "ff74c712f05427a8ca6e0011d314894ce6e9dabe1323a48074a873b7e1d1150d",
+        "inventory_sha256": "5e8ef485fbe1c9f0b8772485740671ca2faaa103ffb5ac1949362b357690cc78"
+      },
+      {
+        "shard": 14,
+        "zip_sha256": "47aa6cecf202f6a8e0f0d89cbd30253faa49bb02df8fd4715067c6cfdfd8f47b",
+        "inventory_sha256": "09097258ce1af8fb3661466680479b50f0395572bd5aad2aa170bb272a4a89e1"
+      },
+      {
+        "shard": 15,
+        "zip_sha256": "7326df0ce14207c57c467268e7129dcf19e6e18383550bdfd96899abe5a51ab6",
+        "inventory_sha256": "5272c5824a1ffd68245381da8d73ef112f4744a01737535797ff0121ae2137fc"
+      },
+      {
+        "shard": 16,
+        "zip_sha256": "098de7d668e2dab0a9646fb1c87251c3b203de6c3d45547f0191febfe0ec8d10",
+        "inventory_sha256": "01c604aeb5e027304bd7ce287b09bc661c993888ef4b414039174c36d63ecf57"
+      },
+      {
+        "shard": 17,
+        "zip_sha256": "670a8681fa520b088b6e6d4aa990c5aa39567aebd044d20f7a1c313a99ab022a",
+        "inventory_sha256": "bf394b3000ca5b3a6d73a89cc7e177aa55e49f64f02fb217964f9158d9aefc78"
+      },
+      {
+        "shard": 18,
+        "zip_sha256": "8d885e5c6d09c12dc6f280080f22e448014b12748f18db4ad2c66d7467c19747",
+        "inventory_sha256": "2910c6419de838be5547dbf66a3fa8fa94c9782c9278042a0e08301eedcca8fe"
+      },
+      {
+        "shard": 19,
+        "zip_sha256": "ee32dc9b68261aa83f51c4821d459d565238880863e94279d13bc140c084d88c",
+        "inventory_sha256": "4c98b476f88d763bb1bf3103ce759f7d0cd20f298e1e6b9d211d99e92cd48f29"
+      },
+      {
+        "shard": 20,
+        "zip_sha256": "1807a8c074512b18e6c7e2f67067ad1f7a2e1b7e8c09eb5beb75348f7238a1ee",
+        "inventory_sha256": "5f3b01482d4810e17ed951c4d7bd4b1661c3b2814752139c73682439eabdf98b"
+      },
+      {
+        "shard": 21,
+        "zip_sha256": "461f2df69de9a315bfdde2762e35c2320cb5ac193c1fa2d8e77337d63ae59d77",
+        "inventory_sha256": "d28004013cffc782b8fd33b8625176bdfac65b998fa9e25e488647d2f372f49b"
+      },
+      {
+        "shard": 22,
+        "zip_sha256": "6a9141cb8f435cf4930cc2c8e20b095931fddf3633c3bb7b8a91ce750af9f692",
+        "inventory_sha256": "6ebbae8af491d60f7d63258ab908a671f862c17b39f392e78acc5f858599632a"
+      },
+      {
+        "shard": 23,
+        "zip_sha256": "29419ebda5f653362e2684d6e9007010ce6e08eab61518a574686055ee459d62",
+        "inventory_sha256": "98b6243cf93572765ebaca501745e2f1f71996a99a47cb89f8f97f3a985b091a"
+      },
+      {
+        "shard": 24,
+        "zip_sha256": "54d481a1eb3f7ac4d8d5976ba799fc1b0ccf93458c5a833e3c2261a420695c38",
+        "inventory_sha256": "2f5f5a506a3df46f162e3f35a5a4772d75e9767763dea7d8be562b6e341a6364"
+      }
+    ],
+    "independent_custody": "UNVERIFIED",
+    "authority": "HOLD"
+  }
+}
