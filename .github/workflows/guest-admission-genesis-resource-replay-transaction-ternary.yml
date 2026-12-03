@@ -1,0 +1,32 @@
+name: Constitutional physical artifact corruption reciprocity
+on:
+  push:
+    paths: ['agents/admission-genesis-resource-replay-transaction-ternary*','agents/rust-qualification/triadic-crypto/src/bin/genesis_resource_replay_transaction_independent.rs','.github/workflows/guest-admission-genesis-resource-replay-transaction-ternary.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          ulimit -c 0
+          cargo build --release --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_measurement_reciprocity --bin genesis_measurement_reciprocity_metered --bin genesis_measurement_indexed --bin genesis_measurement_indexed_metered --bin genesis_resource_replay_crash --bin genesis_resource_bounded_reconciliation --bin genesis_resource_replay_seal --bin genesis_resource_replay_auth --bin genesis_resource_replay_succession --bin genesis_resource_replay_archive --bin genesis_resource_replay_inventory --bin genesis_resource_replay_inventory_anchor_qualified --bin genesis_resource_replay_inventory_reawakening --bin genesis_resource_replay_semantic --bin genesis_resource_replay_semantic_gate --bin genesis_resource_replay_semantic_conservation --bin genesis_resource_replay_semantic_reconcile --bin genesis_resource_replay_semantic_transaction_crash --bin genesis_resource_replay_semantic_transaction_reciprocity --bin genesis_resource_replay_semantic_transaction_seal --bin genesis_resource_replay_transaction_independent
+          cargo test --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_independent
+          B=agents/rust-qualification/triadic-crypto/target/release
+          mkdir -p evidence
+          node agents/admission-genesis-resource-reawakening.cjs "$B/genesis_measurement_reciprocity" "$B/genesis_measurement_reciprocity_metered" "$B/genesis_measurement_indexed" "$B/genesis_measurement_indexed_metered" | tee evidence/recorder.log
+          node agents/admission-genesis-resource-replay-seal.cjs "$B/genesis_resource_replay_crash" "$B/genesis_resource_bounded_reconciliation" "$B/genesis_measurement_reciprocity" "$B/genesis_measurement_reciprocity_metered" "$B/genesis_measurement_indexed" "$B/genesis_measurement_indexed_metered" | tee evidence/seal.log
+          node agents/admission-genesis-resource-replay-seal.test.cjs "$B/genesis_resource_replay_seal" "$B/genesis_resource_replay_crash" "$B/genesis_resource_bounded_reconciliation" "$B/genesis_measurement_reciprocity" "$B/genesis_measurement_reciprocity_metered" "$B/genesis_measurement_indexed" "$B/genesis_measurement_indexed_metered" | tee evidence/verification.log
+          node agents/admission-genesis-resource-replay-transaction-ternary.test.cjs "$B/genesis_resource_replay_auth" "$B/genesis_resource_replay_succession" "$B/genesis_resource_replay_archive" "$B/genesis_resource_replay_inventory" "$B/genesis_resource_replay_inventory_anchor_qualified" "$B/genesis_resource_replay_inventory_reawakening" "$B/genesis_resource_replay_semantic" "$B/genesis_resource_replay_semantic_gate" "$B/genesis_resource_replay_semantic_conservation" "$B/genesis_resource_replay_semantic_reconcile" "$B/genesis_resource_replay_semantic_transaction_crash" "$B/genesis_resource_replay_semantic_transaction_reciprocity" "$B/genesis_resource_replay_semantic_transaction_seal" "$B/genesis_resource_replay_transaction_independent" "$B/genesis_resource_replay_crash" "$B/genesis_resource_bounded_reconciliation" "$B/genesis_measurement_reciprocity" "$B/genesis_measurement_reciprocity_metered" "$B/genesis_measurement_indexed" "$B/genesis_measurement_indexed_metered" | tee evidence/authentication.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay-transaction-ternary-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
