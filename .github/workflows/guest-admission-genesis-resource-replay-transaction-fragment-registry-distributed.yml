@@ -1,0 +1,24 @@
+name: Constitutional distributed qualification reconciliation
+on:
+  push:
+    paths: ['agents/admission-genesis-resource-replay-transaction-fragment-registry-distributed*','agents/rust-qualification/triadic-crypto/src/bin/genesis_resource_replay_transaction_fragment_registry_distributed.rs','.github/workflows/guest-admission-genesis-resource-replay-transaction-fragment-registry-distributed.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cargo test --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_fragment_registry_distributed | tee evidence/unit.log
+          cargo build --release --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_fragment_registry_distributed
+          node agents/admission-genesis-resource-replay-transaction-fragment-registry-distributed.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_registry_distributed | tee evidence/qualification.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: distributed-synthetic-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
