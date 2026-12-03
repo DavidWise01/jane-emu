@@ -1,0 +1,25 @@
+name: Constitutional partial staging prefix qualification
+on:
+  push:
+    paths:
+      - 'agents/rust-qualification/triadic-crypto/src/bin/genesis_resource_replay_transaction_prefix.rs'
+      - '.github/workflows/guest-admission-genesis-resource-replay-transaction-prefix.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cargo test --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_prefix | tee evidence/prefix-test.log
+          cargo build --release --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_prefix
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prefix-qualification-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
