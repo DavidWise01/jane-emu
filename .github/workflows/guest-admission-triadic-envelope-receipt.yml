@@ -1,0 +1,28 @@
+name: Constitutional native envelope receipt
+on:
+  push:
+    paths: ['agents/rust-qualification/triadic-crypto/src/bin/genesis_resource_replay_transaction_fragment_registry_envelope.rs','.github/workflows/guest-admission-triadic-envelope-receipt.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cargo build --release --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_fragment_registry_envelope
+          exe=agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_registry_envelope
+          args=(agents/evidence/triadic-hosted-47197297677.json agents/evidence/triadic-acquisition-47203519700.json agents/evidence/triadic-replay-47208103515.json agents/evidence/triadic-envelope-47216904015.json)
+          "$exe" "${args[@]}" observe | tee evidence/receipt.log
+          pin=$(sed -n 's/^receipt_sha256=//p' evidence/receipt.log)
+          "$exe" "${args[@]}" "$pin" | tee evidence/replay.log
+          grep -Fx classification=PINNED_ENVELOPE_RECEIPT_MATCH evidence/replay.log
+          if "$exe" "${args[@]}" "$(printf '%064d' 0)"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: envelope-receipt-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
