@@ -1,0 +1,23 @@
+name: Constitutional exhaustive signed prefix integrity
+on:
+  push:
+    paths: ['agents/rust-qualification/triadic-crypto/src/bin/genesis_resource_replay_transaction_fragment_registry_envelope_succession_exhaustive.rs','.github/workflows/guest-admission-envelope-exhaustive.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cargo test --release --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_fragment_registry_envelope_succession_exhaustive -- --nocapture | tee evidence/prefix.log
+          cargo build --release --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_fragment_registry_envelope_succession_exhaustive
+          node agents/admission-envelope-succession-fragment.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_registry_envelope_succession_exhaustive | tee evidence/physical.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: envelope-exhaustive-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
