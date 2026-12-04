@@ -1,0 +1,24 @@
+name: Constitutional signed checkpoint issuance
+on:
+  push:
+    paths: ['agents/rust-qualification/triadic-crypto/src/bin/genesis_resource_replay_transaction_fragment_registry_envelope_succession_issuance.rs','agents/admission-envelope-succession-index-issuance.test.cjs','agents/rust-qualification/triadic-crypto/src/bin/genesis_resource_replay_transaction_fragment_registry_envelope_succession_temporal.rs','.github/workflows/guest-admission-envelope-index-issuance.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          mkdir -p evidence
+          node --check agents/admission-envelope-succession-index-issuance.test.cjs
+          cargo build --release --manifest-path agents/rust-qualification/triadic-crypto/Cargo.toml --bin genesis_resource_replay_transaction_fragment_registry_envelope_succession_temporal --bin genesis_resource_replay_transaction_fragment_registry_envelope_succession_persistent_index --bin genesis_resource_replay_transaction_fragment_registry_envelope_succession_issuance
+          node agents/admission-envelope-succession-index-issuance.test.cjs agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_registry_envelope_succession_temporal agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_registry_envelope_succession_persistent_index agents/rust-qualification/triadic-crypto/target/release/genesis_resource_replay_transaction_fragment_registry_envelope_succession_issuance | tee evidence/qualification.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checkpoint-issuance-${{ github.sha }}
+          path: evidence/
