@@ -1,0 +1,17 @@
+name: Ordinal batch native qualification
+on:
+  push:
+    paths:
+      - 'rust/jane-cortex/**'
+      - '.github/workflows/ordinal-batch-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sha256sum --version
+      - run: cargo test --locked --manifest-path rust/jane-cortex/Cargo.toml ordinal_batch -- --nocapture
