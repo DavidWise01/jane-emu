@@ -319,3 +319,6 @@ mod av384_tests{
  AV384_IN.with(|p|unsafe{(*p.get())[0]=4});assert_eq!(av384_execute(1),0);
  }
 }
+
+// Offline ordinal receipt ancestry qualification.
+pub mod ordinal_batch;
