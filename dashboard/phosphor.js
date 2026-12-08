@@ -6,14 +6,23 @@
  const panel=document.createElement('section');
  panel.className='phosphor-observers';
  panel.setAttribute('aria-label','Three observer visual palettes');
- panel.innerHTML='<h2>◉ AGENT OBSERVER VIEWS</h2>'+
+ panel.innerHTML='<h2>◉ AGENT OBSERVER VIEWS <button id="phos-toggle" type="button" aria-pressed="true" style="float:right;background:#112b18;color:#9cff9d;border:1px solid #5aed63;font:700 10px monospace;padding:3px 7px;cursor:pointer">OBSERVERS ON</button></h2>'+
   [['Jane','ORANGE','#ff942f'],['Toph','BLACK ON GREEN','#5cff6b'],['Patricia','BLUE','#4aa6ff']]
   .map(([name,mode,color],i)=>'<article class="phos-card" style="--phos-color:'+color+'"><div class="phos-head"><span>'+name.toUpperCase()+'</span><small>'+mode+' · OBSERVER</small></div><canvas class="phos-view" width="160" height="140" data-phos="'+i+'" aria-label="'+name+' colorized NES observation"></canvas></article>').join('')+
   '<div class="phos-foot" id="phos-status">Awaiting a browser NES canvas. Views are colorized copies, not independent game sessions.</div>';
  host.insertBefore(panel,host.firstChild);
  const outputs=[...panel.querySelectorAll('canvas')],contexts=outputs.map(c=>c.getContext('2d',{willReadFrequently:true}));
  const temp=document.createElement('canvas');temp.width=160;temp.height=140;
- const tc=temp.getContext('2d',{willReadFrequently:true});let source=null,lastFrame=-1;
+ const tc=temp.getContext('2d',{willReadFrequently:true});let source=null,lastFrame=-1,enabled=true;
+ const toggle=panel.querySelector('#phos-toggle');
+ toggle.addEventListener('click',()=>{
+   enabled=!enabled;
+   toggle.setAttribute('aria-pressed',String(enabled));
+   toggle.textContent=enabled?'OBSERVERS ON':'OBSERVERS OFF';
+   panel.querySelectorAll('.phos-view').forEach(canvas=>{canvas.style.opacity=enabled?'1':'.32'});
+   document.getElementById('phos-status').textContent=enabled?'Observer captures resumed · one shared NES':'Observer capture paused · NES remains active';
+   if(enabled){lastFrame=-1;tick()}
+ });
  const palettes=[[255,137,30],[82,255,99],[45,153,255]];
  function findSource(){
   try{
@@ -38,7 +47,7 @@
   }
  }
  function tick(){
-  if(document.hidden)return;
+  if(document.hidden||!enabled)return;
   source=findSource();
   if(!source){document.getElementById('phos-status').textContent='Awaiting original NES canvas · load a locally owned .nes file';return}
   tintMain(source);
