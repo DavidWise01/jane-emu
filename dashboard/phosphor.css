@@ -1,0 +1,36 @@
+/* Jane-EMU AV-PHOSPHOR-01 — presentational only: original NES mechanics preserved. */
+body.phosphor-arcade{
+ --phosphor:#6bff59;--orange:#ff952c;--blue:#42a8ff;
+ background:radial-gradient(ellipse at 50% 0,#0b2d16 0%,#030a08 55%,#070311 100%)!important;
+ color:#d9ffe7;
+}
+body.phosphor-arcade header{background:#06130f!important;border-bottom:2px solid #49fa68!important;box-shadow:0 0 22px #37ff6933!important}
+body.phosphor-arcade .art-brand h1{color:#8bff92!important;text-shadow:0 0 15px #3eff75!important;font-weight:900}
+body.phosphor-arcade .grid{grid-template-columns:minmax(0,3.2fr) minmax(310px,1fr)!important;gap:12px!important;align-items:start!important}
+body.phosphor-arcade .stage-panel{min-width:0!important}
+body.phosphor-arcade .stage-panel .game{height:calc(100dvh - 195px)!important;min-height:540px!important;width:100%!important;border:3px solid #51ef5d!important;border-radius:24px!important;background:#000b02!important;box-shadow:0 0 5px #92ff76,0 0 28px #2dff4170,inset 0 0 40px #38ff392a!important;overflow:hidden!important}
+body.phosphor-arcade .stage-panel .game iframe{width:100%!important;height:100%!important;display:block!important;background:#000c04!important}
+body.phosphor-arcade .stage-panel>.row h2{color:#80ff80!important;font-weight:900!important}
+body.phosphor-arcade #chrome-roster{min-width:0!important;max-height:calc(100dvh - 155px);overflow-y:auto;scrollbar-color:#388f52 #080c09}
+body.phosphor-arcade #chrome-roster>.chrome-learner{background:#080d0e!important}
+body.phosphor-arcade .toolbar{background:#080f13!important;border-color:#265c39!important}
+body.phosphor-arcade #chrome-flight-strip{border-color:#3fbd5c!important;background:#06130e!important;color:#8aff7b!important}
+body.phosphor-arcade .phosphor-observers{background:#030c0b;border:2px solid #3be976;box-shadow:0 0 18px #19ff6338;border-radius:13px;padding:10px;margin-bottom:10px;font-family:ui-monospace,monospace}
+body.phosphor-arcade .phosphor-observers h2{margin:2px 0 10px!important;font-size:13px!important;color:#adffba!important;letter-spacing:.06em}
+body.phosphor-arcade .phos-card{border:1px solid var(--phos-color);border-radius:9px;margin-bottom:9px;padding:7px;background:#070a0d;box-shadow:0 0 12px color-mix(in srgb,var(--phos-color) 28%,transparent)}
+body.phosphor-arcade .phos-card:last-child{margin-bottom:0}
+body.phosphor-arcade .phos-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;font-weight:900;color:var(--phos-color);margin-bottom:5px}
+body.phosphor-arcade .phos-head small{font-size:8px;font-weight:700;letter-spacing:.02em;opacity:.85}
+body.phosphor-arcade .phos-view{display:block;width:100%;aspect-ratio:256/224;max-height:170px;object-fit:contain;border:1px solid var(--phos-color);border-radius:5px;background:#000;image-rendering:pixelated}
+body.phosphor-arcade .phos-note{font-size:9px;color:#a2bbad;margin:6px 0 0}
+body.phosphor-arcade .phos-foot{font-size:9px;color:#9ac7a5;margin-top:8px;line-height:1.4}
+@media(max-width:950px){
+ body.phosphor-arcade .grid{grid-template-columns:1fr!important}
+ body.phosphor-arcade .stage-panel .game{height:64dvh!important;min-height:350px!important}
+ body.phosphor-arcade #chrome-roster{max-height:none;overflow:visible}
+ body.phosphor-arcade .phosphor-observers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ body.phosphor-arcade .phosphor-observers h2,body.phosphor-arcade .phos-foot{grid-column:1/-1}
+ body.phosphor-arcade .phos-card{margin:0;padding:5px}
+ body.phosphor-arcade .phos-head{font-size:10px}.phos-head small{display:none}
+}
+@media(max-width:560px){body.phosphor-arcade .phosphor-observers{grid-template-columns:1fr}.phos-card{max-width:100%}}
