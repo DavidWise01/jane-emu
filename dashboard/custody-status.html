@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jane EMU · Arcade publication & custody boundary</title>
+<style>:root{color-scheme:dark}body{margin:0;background:#05110c;color:#e9ffe8;font:15px/1.6 system-ui}main{max-width:940px;margin:auto;padding:30px 20px}h1{color:#78ff55}h2{color:#a5ffc0}a{color:#75f7ff}.panel{border:1px solid #438d59;border-radius:10px;background:#091d14;padding:18px;margin:14px 0}.hold{color:#ffd88b}code,pre{font-family:ui-monospace,monospace}pre{white-space:pre-wrap}small{color:#a1b9a5}</style></head><body><main>
+<h1>Jane EMU · Custody & Publication Observatory</h1>
+<p><a href="./arena.html">← Return to live NES arcade</a> · <a href="https://github.com/DavidWise01/jane-emu">Git repository</a> · <a href="https://github.com/DavidWise01/jane-emu/actions">GitHub Actions</a></p>
+<section class="panel"><h2>What is actually here</h2><p>This is a static, observation-only Pages panel. It does not emulate a cartridge, mutate the ledger, claim independent custody, or infer a hosted qualification result. Play remains in the original arcade, unchanged.</p><p class="hold">Qualification: HOLD until original-source readback, native Rust parity, independent custody, crash-safe recovery and hosted deployment are observed and verified independently.</p></section>
+<section class="panel"><h2>Succession model</h2><pre>Original evidence → signed receipt → external witness checkpoint
+                              ↓
+                      historical highwater
+                              ↓
+                         next challenge
+                              ↓
+                  consume once + append only</pre><p>Failure of identity, ancestry, authority, source byte parity, challenge freshness or durable highwater must stop admission and preserve the denial.</p></section>
+<section class="panel"><h2>Current protocol boundary</h2><p>RUST-503 specifies historical key-rotation requalification. RUST-504 is a <strong>proposed</strong> historical signature trust-window rechallenge; it is not represented here as compiled, executed or independently attested.</p><p><a href="https://github.com/DavidWise01/jane-emu/commits/main/">Inspect git commits</a> · <a href="https://davidwise01.github.io/jane-emu/">Arcade GitHub Pages</a></p></section>
+<footer><small>Static interface only. No new emulator timers, animation loops, ROM transfer, or background workers.</small></footer>
+</main></body></html>
