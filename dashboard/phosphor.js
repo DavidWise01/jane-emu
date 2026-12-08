@@ -19,8 +19,15 @@
   try{
    const doc=frame.contentDocument;
    if(!doc)return null;
-   const choices=[...doc.querySelectorAll('canvas')].filter(c=>c.width>=200&&c.height>=180);
-   return choices.sort((a,b)=>(b.width*b.height)-(a.width*a.height))[0]||null;
+   // Prefer the actual 256×240/256×224 NES picture over any large diagnostics canvas.
+   const choices=[...doc.querySelectorAll('canvas')].filter(c=>{
+     if(c.width<200||c.height<180||c.width/c.height<0.9||c.width/c.height>1.45)return false;
+     const rect=c.getBoundingClientRect();
+     const style=doc.defaultView.getComputedStyle(c);
+     return rect.width>30&&rect.height>30&&style.display!=='none'&&style.visibility!=='hidden';
+   });
+   const score=c=>Math.abs(c.width-256)+Math.abs(c.height-240)+Math.abs(c.width/c.height-256/240)*150;
+   return choices.sort((a,b)=>score(a)-score(b))[0]||null;
   }catch(_){return null}
  }
  function tintMain(c){
