@@ -1,0 +1,37 @@
+{
+  "phase": "85-R8-R",
+  "start": 4849,
+  "end": 4854,
+  "mutations": 232872,
+  "controls": 6,
+  "unexpected_matches": 0,
+  "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+  "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+  "seconds": 0.8114260299998932,
+  "per_prefix": [
+    {
+      "prefix": 4849,
+      "mutations": 38792
+    },
+    {
+      "prefix": 4850,
+      "mutations": 38800
+    },
+    {
+      "prefix": 4851,
+      "mutations": 38808
+    },
+    {
+      "prefix": 4852,
+      "mutations": 38816
+    },
+    {
+      "prefix": 4853,
+      "mutations": 38824
+    },
+    {
+      "prefix": 4854,
+      "mutations": 38832
+    }
+  ]
+}
