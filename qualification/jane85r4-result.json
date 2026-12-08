@@ -1,0 +1,11 @@
+{
+  "phase": "85-R4",
+  "start": 4825,
+  "end": 4830,
+  "mutations": 231720,
+  "controls": 6,
+  "unexpected_matches": 0,
+  "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+  "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+  "seconds": 0.9009707539998999
+}
