@@ -1,0 +1,64 @@
+/* AV-PHOSPHOR-01: visual-only observer mirrors, one existing NES core. */
+(()=>{'use strict';
+ const host=document.getElementById('chrome-roster'),frame=document.getElementById('game');
+ if(!host||!frame)return;
+ document.body.classList.add('phosphor-arcade');
+ const panel=document.createElement('section');
+ panel.className='phosphor-observers';
+ panel.setAttribute('aria-label','Three observer visual palettes');
+ panel.innerHTML='<h2>◉ AGENT OBSERVER VIEWS</h2>'+
+  [['Jane','ORANGE','#ff942f'],['Toph','BLACK ON GREEN','#5cff6b'],['Patricia','BLUE','#4aa6ff']]
+  .map(([name,mode,color],i)=>'<article class="phos-card" style="--phos-color:'+color+'"><div class="phos-head"><span>'+name.toUpperCase()+'</span><small>'+mode+' · OBSERVER</small></div><canvas class="phos-view" width="160" height="140" data-phos="'+i+'" aria-label="'+name+' colorized NES observation"></canvas></article>').join('')+
+  '<div class="phos-foot" id="phos-status">Awaiting a browser NES canvas. Views are colorized copies, not independent game sessions.</div>';
+ host.insertBefore(panel,host.firstChild);
+ const outputs=[...panel.querySelectorAll('canvas')],contexts=outputs.map(c=>c.getContext('2d',{willReadFrequently:true}));
+ const temp=document.createElement('canvas');temp.width=160;temp.height=140;
+ const tc=temp.getContext('2d',{willReadFrequently:true});let source=null,lastFrame=-1;
+ const palettes=[[255,137,30],[82,255,99],[45,153,255]];
+ function findSource(){
+  try{
+   const doc=frame.contentDocument;
+   if(!doc)return null;
+   const choices=[...doc.querySelectorAll('canvas')].filter(c=>c.width>=200&&c.height>=180);
+   return choices.sort((a,b)=>(b.width*b.height)-(a.width*a.height))[0]||null;
+  }catch(_){return null}
+ }
+ function tintMain(c){
+  if(c&&c.dataset.janePhosphor!=='1'){
+    c.dataset.janePhosphor='1';
+    c.style.setProperty('filter','grayscale(1) sepia(1) saturate(8) hue-rotate(58deg) brightness(1.22)','important');
+    c.style.setProperty('image-rendering','pixelated','important');
+  }
+ }
+ function tick(){
+  if(document.hidden)return;
+  source=findSource();
+  if(!source){document.getElementById('phos-status').textContent='Awaiting original NES canvas · load a locally owned .nes file';return}
+  tintMain(source);
+  const frameNum=Number(document.getElementById('frames')?.textContent);
+  if(Number.isFinite(frameNum)&&frameNum===lastFrame&&lastFrame>0)return;
+  lastFrame=frameNum;
+  try{
+   tc.drawImage(source,0,0,temp.width,temp.height);
+   const base=tc.getImageData(0,0,temp.width,temp.height);
+   for(let k=0;k<3;k++){
+     const ctx=contexts[k];if(!ctx)continue;
+     const img=new ImageData(new Uint8ClampedArray(base.data),temp.width,temp.height);
+     const d=img.data,col=palettes[k];
+     for(let p=0;p<d.length;p+=4){
+       const y=(d[p]*54+d[p+1]*183+d[p+2]*19)>>8;
+       const v=y<19?0:Math.min(255,Math.round((y-12)*1.27));
+       d[p]=col[0]*v/255;d[p+1]=col[1]*v/255;d[p+2]=col[2]*v/255;d[p+3]=255;
+     }
+     ctx.putImageData(img,0,0);
+   }
+   document.getElementById('phos-status').textContent='One shared NES source · 3 palette transforms · observation only';
+  }catch(err){document.getElementById('phos-status').textContent='Observer capture unavailable: '+String(err.message||err)+' · NES gameplay remains unaffected'}
+ }
+ // 2 read-only samples per second. No writes to NES memory or input state.
+ const timer=setInterval(tick,500);
+ frame.addEventListener('load',()=>{source=null;lastFrame=-1;},{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();},{passive:true});
+ addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+ tick();
+})();
