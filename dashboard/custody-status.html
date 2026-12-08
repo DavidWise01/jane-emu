@@ -12,5 +12,32 @@
                               ↓
                   consume once + append only</pre><p>Failure of identity, ancestry, authority, source byte parity, challenge freshness or durable highwater must stop admission and preserve the denial.</p></section>
 <section class="panel"><h2>Current protocol boundary</h2><p>RUST-503 specifies historical key-rotation requalification. RUST-504 is a <strong>proposed</strong> historical signature trust-window rechallenge; it is not represented here as compiled, executed or independently attested.</p><p><a href="https://github.com/DavidWise01/jane-emu/commits/main/">Inspect git commits</a> · <a href="https://davidwise01.github.io/jane-emu/">Arcade GitHub Pages</a></p></section>
+<section class="panel" id="browser-observation"><h2>AV-Arcade · Manual hosted-readback probe</h2>
+<p>This probe runs only when requested. It fetches the published arcade HTML as text, checks whether its original NES iframe marker and the custody link appear, and records the page URL and observation time. It does <strong>not</strong> prove ROM playback, game FPS, independent custody, or the Git commit that Pages served.</p>
+<p><button type="button" id="probe-run" style="background:#153c27;color:#d9ffdc;border:1px solid #71fa85;padding:8px 12px;cursor:pointer">Inspect deployed arcade</button> <button type="button" id="probe-export" disabled style="background:#153c27;color:#d9ffdc;border:1px solid #71fa85;padding:8px 12px;cursor:pointer">Export observation JSON</button></p>
+<pre id="probe-report" aria-live="polite">No readback attempted. Click “Inspect deployed arcade” to observe.</pre>
+</section>
+<script>
+(()=>{'use strict';
+const run=document.getElementById('probe-run'),exp=document.getElementById('probe-export'),out=document.getElementById('probe-report');
+let evidence=null;
+run.addEventListener('click',async()=>{
+  run.disabled=true;exp.disabled=true;out.textContent='Readback requested...';
+  const url=new URL('./arena.html',location.href);
+  const record={schema:'jane-emu/hosted-readback/v1',observation_time:new Date().toISOString(),observer_page:location.href,arcade_url:url.href,scope:'browser HTTP readback only; no ROM, FPS, custody, CI or Git commit verified'};
+  try{
+    const res=await fetch(url,{cache:'no-store',credentials:'same-origin'});
+    record.http_status=res.status;record.ok=res.ok;
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const html=await res.text();record.response_characters=html.length;
+    record.nes_iframe_marker=/<iframe\b/i.test(html);
+    record.custody_link_marker=html.includes('custody-status.html');
+    record.result=record.nes_iframe_marker&&record.custody_link_marker?'MARKERS OBSERVED — LIVE PLAYABILITY UNVERIFIED':'MISSING MARKER — HOLD';
+  }catch(err){record.result='READBACK ERROR — HOLD';record.error=String(err&&err.message||err);}
+  evidence=record;out.textContent=JSON.stringify(record,null,2);exp.disabled=false;run.disabled=false;
+});
+exp.addEventListener('click',()=>{if(!evidence)return;const blob=new Blob([JSON.stringify(evidence,null,2)+'\n'],{type:'application/json'});const link=document.createElement('a');const url=URL.createObjectURL(blob);link.href=url;link.download='jane-hosted-readback-'+evidence.observation_time.replace(/[:.]/g,'-')+'.json';link.click();URL.revokeObjectURL(url);});
+})();
+</script>
 <footer><small>Static interface only. No new emulator timers, animation loops, ROM transfer, or background workers.</small></footer>
 </main></body></html>
