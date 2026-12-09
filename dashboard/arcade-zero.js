@@ -23,13 +23,16 @@ const retained=document.createElement('div');retained.className='z-retained';mai
 [...main.children].filter(c=>c!==toolbar&&c!==grid&&c!==retained).forEach(c=>retained.append(c));
 const panel=document.createElement('div');panel.className='z-controls-title';panel.textContent='03 / REAL GAME CONTROLS';toolbar.prepend(panel);
 const file=document.getElementById('romAll'),engineState=document.getElementById('z-engine-state'),loadMessage=document.getElementById('z-load-message');
+let observedFrameCount=0,lastAdvanceTime=0;
 function reportCartridge(){
  const selected=file?.files?.[0];const frames=Number(document.getElementById('frames')?.textContent||0);
- const playing=Number.isFinite(frames)&&frames>0;
- if(engineState)engineState.textContent=playing?'● NES FRAMES OBSERVED':selected?'◌ CARTRIDGE SELECTED':'○ ROM NOT LOADED';
- if(loadMessage)loadMessage.textContent=playing?'REAL NES FRAMEBUFFER ACTIVE':selected?selected.name:'LOAD A LOCAL .NES CARTRIDGE TO PLAY';
+ if(Number.isFinite(frames)&&frames>observedFrameCount){lastAdvanceTime=performance.now();}
+ observedFrameCount=Number.isFinite(frames)?frames:0;
+ const active=observedFrameCount>0&&performance.now()-lastAdvanceTime<3000;
+ if(engineState)engineState.textContent=active?'● NES FRAMES ADVANCING':selected?'◌ CARTRIDGE SELECTED':observedFrameCount>0?'◌ NES FRAME COUNT IDLE':'○ ROM NOT LOADED';
+ if(loadMessage)loadMessage.textContent=active?'NES FRAME COUNTER ADVANCING':selected?selected.name:observedFrameCount>0?'FRAME COUNTER IDLE':'LOAD A LOCAL .NES CARTRIDGE TO PLAY';
 }
-file?.addEventListener('change',reportCartridge);
+file?.addEventListener('change',()=>{observedFrameCount=0;lastAdvanceTime=0;previous=-1;ctx.forEach(c=>c?.clearRect(0,0,160,140));reportCartridge();});
 const frameCounter=document.getElementById('frames');
 const frameWatcher=frameCounter?new MutationObserver(reportCartridge):null;
 if(frameCounter)frameWatcher.observe(frameCounter,{childList:true,subtree:true,characterData:true});
@@ -37,11 +40,12 @@ reportCartridge();
 const cvs=[...obs.querySelectorAll('canvas')],ctx=cvs.map(c=>c.getContext('2d',{willReadFrequently:true}));const sampler=document.createElement('canvas');sampler.width=160;sampler.height=140;const sc=sampler.getContext('2d',{willReadFrequently:true});const status=document.getElementById('z-observer-status');const toggle=document.getElementById('z-sample');
 let enabled=true,previous=-1;toggle.addEventListener('click',()=>{enabled=!enabled;toggle.textContent=enabled?'PREVIEWS ON':'PREVIEWS OFF';toggle.setAttribute('aria-pressed',String(enabled));status.textContent=enabled?'Preview sampling enabled':'Preview sampling disabled · emulator continues normally';});
 function tick(){if(!enabled||document.hidden)return;try{
+reportCartridge();
 if(!file?.files?.length&&Number(document.getElementById('frames')?.textContent||0)===0){status.textContent='No ROM loaded · no frame sampling';return;}
 const doc=game.contentDocument;if(!doc){status.textContent='Game iframe not yet accessible';return;}
 const frame=doc.getElementById('nesCanvas')||[...doc.querySelectorAll('canvas')].find(c=>c.width>=200&&c.height>=180&&c.width/c.height<1.5);
 if(!frame){status.textContent='Awaiting the NES framebuffer';return;}
-const count=Number(document.getElementById('frames')?.textContent||0);if(count>0&&count===previous)return;previous=count;
+const count=Number(document.getElementById('frames')?.textContent||0);if(count<=0||count===previous)return;previous=count;
 sc.drawImage(frame,0,0,160,140);const src=sc.getImageData(0,0,160,140);const shades=[[255,149,47],[94,255,112],[70,164,255]];
 ctx.forEach((out,i)=>{if(!out)return;const pixels=new Uint8ClampedArray(src.data);for(let j=0;j<pixels.length;j+=4){const l=(pixels[j]*54+pixels[j+1]*183+pixels[j+2]*19)>>8;const k=Math.max(0,Math.min(1,(l-10)/215));pixels[j]=shades[i][0]*k;pixels[j+1]=shades[i][1]*k;pixels[j+2]=shades[i][2]*k;pixels[j+3]=255;}out.putImageData(new ImageData(pixels,160,140),0,0);});
 status.textContent='One NES framebuffer · three color observations · no duplicate emulation';
