@@ -1,0 +1,38 @@
+/* Reference-layout v1: user-supplied neon CRT mockup; one NES emulator, unchanged controller. */
+body.phosphor-arcade{background:#03070b!important;color:#dcffdf!important;font-family:ui-monospace,Consolas,monospace!important}
+body.phosphor-arcade header{min-height:84px!important;padding:8px 22px!important;display:grid!important;grid-template-columns: minmax(210px,1fr) minmax(470px,1.9fr) minmax(145px,.75fr)!important;gap:12px!important;align-items:center!important;border-bottom:2px solid #30ed72!important;background:linear-gradient(105deg,#09080f,#051118 44%,#030d10)!important;box-shadow:0 0 26px #e528b64d,0 3px 14px #41ef8e48!important}
+body.phosphor-arcade header .art-brand{min-width:0;display:flex!important;align-items:center;gap:6px}
+body.phosphor-arcade header .art-brand h1{font-size:clamp(20px,2.6vw,37px)!important;font-weight:1000!important;font-style:italic!important;letter-spacing:-.08em!important;background:linear-gradient(95deg,#ff65dd 0%,#fce0ef 32%,#74ff85 78%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none!important}
+body.phosphor-arcade header .art-brand small{display:none!important}
+body.phosphor-arcade header>a:not(.arcade-nav a){display:none!important}
+body.phosphor-arcade .arcade-nav{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center}
+body.phosphor-arcade .arcade-nav a{color:#cee9e7!important;text-decoration:none!important;letter-spacing:.05em;padding:9px 12px;background:#061017;border:1px solid #215763;border-radius:7px;box-shadow:inset 0 0 9px #04b1ae10;font:800 11px/1.2 ui-monospace,monospace!important}
+body.phosphor-arcade .arcade-nav a.active{color:#caffd0!important;border-color:#41ff76;box-shadow:0 0 14px #3fff5870;background:#08221a}
+body.phosphor-arcade .arcade-top-label{color:#a9f5df;border:1px solid #27dd85;border-radius:8px;padding:8px;text-align:center;letter-spacing:.1em;font:700 10px/1.4 ui-monospace,monospace;white-space:normal}
+body.phosphor-arcade main{max-width:none!important;padding:6px 10px!important}
+body.phosphor-arcade .toolbar{padding:5px 8px!important;min-height:33px!important;margin-bottom:6px!important;background:#071115!important;border:1px solid #195a47!important;box-shadow:none!important;gap:5px!important}
+body.phosphor-arcade .toolbar #status{max-width:340px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.phosphor-arcade .grid{display:grid!important;grid-template-columns:minmax(0,2.1fr) minmax(300px,1fr)!important;gap:12px!important;align-items:start!important}
+body.phosphor-arcade .stage-panel{padding:8px!important;background:linear-gradient(#030f0d,#010409)!important;border:3px solid #193a35!important;border-radius:36px!important;box-shadow:0 0 0 2px #422b59,0 0 19px #fb48da50,inset 0 0 19px #51ff6c55!important;overflow:hidden}
+body.phosphor-arcade .stage-panel>.row{padding:0 12px 4px!important}
+body.phosphor-arcade .stage-panel>.row h2{font-size:12px!important;color:#56ff82!important}
+body.phosphor-arcade .stage-panel>.row .pill{color:#86ff9a!important}
+body.phosphor-arcade .stage-panel .game{height:clamp(430px,67dvh,835px)!important;min-height:430px!important;width:100%!important;background:radial-gradient(ellipse at center,#021605 45%,#000704 85%)!important;border:5px solid #2dff64!important;border-radius:65px / 48px!important;box-shadow:0 0 5px #aaffab,0 0 25px #26ff70b8,inset 0 0 35px #1ffe64b0,0 0 0 8px #071118,0 0 0 10px #1e4a3a!important;overflow:hidden!important}
+body.phosphor-arcade .stage-panel .game iframe{width:100%!important;height:100%!important;border:0!important;background:#001606!important}
+body.phosphor-arcade #chrome-roster{max-height:calc(67dvh + 120px)!important;min-height:470px!important;overflow-y:auto!important;background:#03090b!important;border:2px solid #20a56c!important;border-radius:16px!important;padding:8px!important;box-shadow:0 0 14px #2cff7545!important;scrollbar-color:#28a75d #06100e}
+body.phosphor-arcade .phosphor-observers{border:0!important;background:transparent!important;padding:0!important;box-shadow:none!important;margin:0!important}
+body.phosphor-arcade .phosphor-observers>h2{margin:0 0 8px!important;padding:10px 11px!important;background:#031917!important;color:#c0ffe4!important;border:1px solid #2abb78!important;border-radius:10px!important;font-size:13px!important}
+body.phosphor-arcade .phos-card{padding:0!important;margin-bottom:9px!important;overflow:hidden!important;border:2px solid var(--phos-color)!important;border-radius:15px!important;background:#04070c!important}
+body.phosphor-arcade .phos-head{margin:0!important;background:linear-gradient(90deg,color-mix(in srgb,var(--phos-color) 22%,#080c10),#060a12)!important;padding:6px 12px!important;font-size:clamp(14px,1.5vw,22px)!important;line-height:1.2!important}
+body.phosphor-arcade .phos-head small{font-size:10px!important;color:var(--phos-color)}
+body.phosphor-arcade .phos-card-body{display:grid;grid-template-columns:minmax(0,2fr) minmax(86px,.8fr);align-items:stretch;gap:8px;padding:7px}
+body.phosphor-arcade .phos-view{max-height:170px!important;width:100%!important;height:auto!important;aspect-ratio:256/210!important;border:1px solid var(--phos-color)!important;background:#000!important;box-shadow:0 0 12px color-mix(in srgb,var(--phos-color) 37%,transparent)!important;border-radius:9px!important;image-rendering:pixelated}
+body.phosphor-arcade .phos-info{border-left:1px solid color-mix(in srgb,var(--phos-color) 42%,transparent);padding-left:8px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;color:var(--phos-color);font:800 10px/1.4 ui-monospace,monospace}
+body.phosphor-arcade .phos-info span{display:block;white-space:normal}
+body.phosphor-arcade .phos-meter{height:5px;border:1px solid var(--phos-color);border-radius:8px;background:linear-gradient(90deg,var(--phos-color) 62%,transparent 62%);margin-top:5px}
+body.phosphor-arcade #chrome-roster>.chrome-learner,body.phosphor-arcade #chrome-roster>#chrome-tether{opacity:.94}
+body.phosphor-arcade #chrome-flight-strip{border:1px solid #20d45e!important;border-radius:9px!important;background:#020e0b!important;min-height:35px!important;padding:6px 10px!important;color:#73ff8d!important}
+body.phosphor-arcade #chrome-memory-budget{background:#061017!important;border-radius:6px!important}
+body.phosphor-arcade #chrome-advanced{margin-top:8px!important}
+@media(max-width:1100px){body.phosphor-arcade header{grid-template-columns:1fr!important}body.phosphor-arcade .arcade-top-label{display:none}body.phosphor-arcade .grid{grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr)!important}body.phosphor-arcade .stage-panel .game{height:62dvh!important}}
+@media(max-width:750px){body.phosphor-arcade .grid{grid-template-columns:1fr!important}body.phosphor-arcade #chrome-roster{max-height:none!important}body.phosphor-arcade .stage-panel .game{height:57dvh!important;min-height:300px!important}body.phosphor-arcade .arcade-nav a{padding:8px}}
