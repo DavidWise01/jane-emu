@@ -43,7 +43,7 @@ obs.innerHTML='<div class="z-observer-head"><span>02 / OBSERVERS</span><button i
 roster.prepend(obs);
 const tools=document.getElementById('chrome-advanced');if(tools){tools.open=false;tools.classList.add('z-tools');}
 const retained=document.createElement('div');retained.className='z-retained';main.append(retained);if(tools)retained.append(tools);
-[...main.children].filter(c=>c!==toolbar&&c!==grid&&c!==retained).forEach(c=>retained.append(c));
+[...main.children].filter(c=>c!==toolbar&&c!==grid&&c!==retained&&!c.matches('[data-zero-dock]')).forEach(c=>retained.append(c));
 const panel=document.createElement('div');panel.className='z-controls-title';panel.textContent='03 / REAL GAME CONTROLS';toolbar.prepend(panel);
 const file=document.getElementById('romAll'),engineState=document.getElementById('z-engine-state'),loadMessage=document.getElementById('z-load-message');
 let observedFrameCount=0,lastAdvanceTime=0;
