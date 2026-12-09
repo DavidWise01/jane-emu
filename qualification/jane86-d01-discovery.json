@@ -1,0 +1,189 @@
+{
+  "phase": "86-D01",
+  "source_blob": "e392620e6a648131d5c5a1b80d357226a02e32c2",
+  "discovered": 30,
+  "body_verified": 0,
+  "authority": "HOLD",
+  "records": [
+    {
+      "phase": 1,
+      "path": "qualification/jane85r-prefix-4807-4812.json",
+      "commit": "44a1c4a609aee673918a993a52bcabcc74f354bc",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/44a1c4a609aee673918a993a52bcabcc74f354bc/qualification/jane85r-prefix-4807-4812.json"
+    },
+    {
+      "phase": 2,
+      "path": "qualification/jane85r2-result.json",
+      "commit": "1e7eb4c8b38774dbd2f11115f4cccb1b02d97d60",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/1e7eb4c8b38774dbd2f11115f4cccb1b02d97d60/qualification/jane85r2-result.json"
+    },
+    {
+      "phase": 3,
+      "path": "qualification/jane85r3-result.json",
+      "commit": "5052e378d49ec4944555fa316fd89d479b44a4e8",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/5052e378d49ec4944555fa316fd89d479b44a4e8/qualification/jane85r3-result.json"
+    },
+    {
+      "phase": 4,
+      "path": "qualification/jane85r4-result.json",
+      "commit": "d5063fb89c175d509dc898ca7115aa5c3521d7a1",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/d5063fb89c175d509dc898ca7115aa5c3521d7a1/qualification/jane85r4-result.json"
+    },
+    {
+      "phase": 5,
+      "path": "qualification/jane85r5-result.json",
+      "commit": "c6c721c3fcbbb843d5c753b6b730cafbd036f87c",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/c6c721c3fcbbb843d5c753b6b730cafbd036f87c/qualification/jane85r5-result.json"
+    },
+    {
+      "phase": 6,
+      "path": "qualification/jane85r6-result.json",
+      "commit": "e79bf74d9c595156d2eb24bf460fcc8ea56b6376",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/e79bf74d9c595156d2eb24bf460fcc8ea56b6376/qualification/jane85r6-result.json"
+    },
+    {
+      "phase": 7,
+      "path": "qualification/jane85r7-result.json",
+      "commit": "52caf54b2c7ed15a323d847707712852c37792d8",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/52caf54b2c7ed15a323d847707712852c37792d8/qualification/jane85r7-result.json"
+    },
+    {
+      "phase": 8,
+      "path": "qualification/jane85r8r-result.json",
+      "commit": "be7d6c32231d94046fd281808186c36b9e3abc95",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/be7d6c32231d94046fd281808186c36b9e3abc95/qualification/jane85r8r-result.json"
+    },
+    {
+      "phase": 9,
+      "path": "qualification/jane85r9-result.json",
+      "commit": "b470a25da0f4be958e35cf9ab2a97978feab50c6",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/b470a25da0f4be958e35cf9ab2a97978feab50c6/qualification/jane85r9-result.json"
+    },
+    {
+      "phase": 10,
+      "path": "qualification/jane85r10-result.json",
+      "commit": "8f5be44c166e8dc5117cdfe2f7192cc31fe7ba78",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/8f5be44c166e8dc5117cdfe2f7192cc31fe7ba78/qualification/jane85r10-result.json"
+    },
+    {
+      "phase": 11,
+      "path": "qualification/jane85r11-result.json",
+      "commit": "fb521455c4bacccd87211b43d8786eeddb102914",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/fb521455c4bacccd87211b43d8786eeddb102914/qualification/jane85r11-result.json"
+    },
+    {
+      "phase": 12,
+      "path": "qualification/jane85r12r-result.json",
+      "commit": "cb2ba40130e4651dbb3b2e2436d7f3dd539c23f7",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/cb2ba40130e4651dbb3b2e2436d7f3dd539c23f7/qualification/jane85r12r-result.json"
+    },
+    {
+      "phase": 13,
+      "path": "qualification/jane85r13-result.json",
+      "commit": "cfde7958e40beae68a6e41b89882af51c269b35d",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/cfde7958e40beae68a6e41b89882af51c269b35d/qualification/jane85r13-result.json"
+    },
+    {
+      "phase": 14,
+      "path": "qualification/jane85r14-result.json",
+      "commit": "62bf0539a8ecf789f3a401e29f06ced14fc92e61",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/62bf0539a8ecf789f3a401e29f06ced14fc92e61/qualification/jane85r14-result.json"
+    },
+    {
+      "phase": 15,
+      "path": "qualification/jane85r15-result.json",
+      "commit": "c108c015d2706b9b4feec1078c3db2f306de723a",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/c108c015d2706b9b4feec1078c3db2f306de723a/qualification/jane85r15-result.json"
+    },
+    {
+      "phase": 16,
+      "path": "qualification/jane85r16-result.json",
+      "commit": "49fe8ccee74d280f145dae31b70bda51448195e6",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/49fe8ccee74d280f145dae31b70bda51448195e6/qualification/jane85r16-result.json"
+    },
+    {
+      "phase": 17,
+      "path": "qualification/jane85r17-result.json",
+      "commit": "cc55659ef875ce9ee4d7221f0ff88609e96a7337",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/cc55659ef875ce9ee4d7221f0ff88609e96a7337/qualification/jane85r17-result.json"
+    },
+    {
+      "phase": 18,
+      "path": "qualification/jane85r18-result.json",
+      "commit": "c40dae33bc8a5997e4dcec440a778faeb444185b",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/c40dae33bc8a5997e4dcec440a778faeb444185b/qualification/jane85r18-result.json"
+    },
+    {
+      "phase": 19,
+      "path": "qualification/jane85r19-result.json",
+      "commit": "f022ffe9641ac70cf34a2de249e7a3acafb40a5c",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/f022ffe9641ac70cf34a2de249e7a3acafb40a5c/qualification/jane85r19-result.json"
+    },
+    {
+      "phase": 20,
+      "path": "qualification/jane85r20-result.json",
+      "commit": "b0285709bb8ce6935943dd2c05cb5fa6c76c5742",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/b0285709bb8ce6935943dd2c05cb5fa6c76c5742/qualification/jane85r20-result.json"
+    },
+    {
+      "phase": 21,
+      "path": "qualification/jane85r21-result.json",
+      "commit": "89a86698c75c7a5ff8037c5638a18d7e63986eba",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/89a86698c75c7a5ff8037c5638a18d7e63986eba/qualification/jane85r21-result.json"
+    },
+    {
+      "phase": 22,
+      "path": "qualification/jane85r22-result.json",
+      "commit": "50269fbc8c5a4b8f0bb60fa4fa7c6a382624484f",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/50269fbc8c5a4b8f0bb60fa4fa7c6a382624484f/qualification/jane85r22-result.json"
+    },
+    {
+      "phase": 23,
+      "path": "qualification/jane85r23-result.json",
+      "commit": "86deeb587764137ed5a7fcbe3cf625300dc4ed31",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/86deeb587764137ed5a7fcbe3cf625300dc4ed31/qualification/jane85r23-result.json"
+    },
+    {
+      "phase": 24,
+      "path": "qualification/jane85r24-result.json",
+      "commit": "fe75a08b4973f214d4f7ebe9ceb5043a10f4827e",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/fe75a08b4973f214d4f7ebe9ceb5043a10f4827e/qualification/jane85r24-result.json"
+    },
+    {
+      "phase": 25,
+      "path": "qualification/jane85r25-result.json",
+      "commit": "3be49efc05f486572ce4654b2b771703f829ba07",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/3be49efc05f486572ce4654b2b771703f829ba07/qualification/jane85r25-result.json"
+    },
+    {
+      "phase": 26,
+      "path": "qualification/jane85r26-result.json",
+      "commit": "7deaf6c5626a9b56965e31d6daf14b5feccfbee3",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/7deaf6c5626a9b56965e31d6daf14b5feccfbee3/qualification/jane85r26-result.json"
+    },
+    {
+      "phase": 27,
+      "path": "qualification/jane85r27-result.json",
+      "commit": "70e9b0e3b19f389e629758d147fbc7d38c618c62",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/70e9b0e3b19f389e629758d147fbc7d38c618c62/qualification/jane85r27-result.json"
+    },
+    {
+      "phase": 28,
+      "path": "qualification/jane85r28-result.json",
+      "commit": "e3387d0c21b1d789d33731ca3bcdfd87473ccbc1",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/e3387d0c21b1d789d33731ca3bcdfd87473ccbc1/qualification/jane85r28-result.json"
+    },
+    {
+      "phase": 29,
+      "path": "qualification/jane85r29-result.json",
+      "commit": "7bdb83fbc42cb9f648a3a716e90ac0a065379a1f",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/7bdb83fbc42cb9f648a3a716e90ac0a065379a1f/qualification/jane85r29-result.json"
+    },
+    {
+      "phase": 30,
+      "path": "qualification/jane85r30-result.json",
+      "commit": "643e403ecab731443ed4641d4ceadb34bbc72a36",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/643e403ecab731443ed4641d4ceadb34bbc72a36/qualification/jane85r30-result.json"
+    }
+  ]
+}
