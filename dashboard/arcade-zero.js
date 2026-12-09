@@ -5,6 +5,17 @@ const main=document.querySelector('body>main'),header=document.querySelector('bo
 const grid=main?.querySelector('.grid'),toolbar=main?.querySelector('.toolbar'),stage=grid?.querySelector('.stage-panel'),game=document.getElementById('game'),roster=document.getElementById('chrome-roster');
 if(!main||!header||!grid||!toolbar||!stage||!game||!roster){console.error('ZERO: missing original NES anchors; original view retained');return;}
 document.body.classList.add('zero');
+/* Original browser tests require clicking the real adaptive-budget and frame-sync
+   checkboxes. Legacy cabinet presentation hides their shared parent. Re-expose
+   that parent without cloning controls, firing events, or changing NES timing. */
+const experimentHost=document.getElementById('av305-experiments');
+if(experimentHost){
+ experimentHost.style.setProperty('display','inline-flex','important');
+ experimentHost.style.setProperty('visibility','visible','important');
+ experimentHost.style.setProperty('flex-wrap','wrap','important');
+ experimentHost.style.setProperty('min-height','30px','important');
+ experimentHost.removeAttribute('hidden');
+}
 const brand=document.createElement('div');brand.className='z-brand';brand.innerHTML='<strong>JANE<span>EMU</span></strong><small>THE PHOSPHOR ARCADE <b id="z-engine-state">● ROM NOT LOADED</b></small>';
 const nav=document.createElement('nav');nav.className='z-nav';nav.innerHTML='<a href="./arena.html" aria-current="page">ARCADE</a><a href="../agents/">AGENTS</a><a href="./">ARCHIVE</a><a href="https://github.com/DavidWise01/jane-emu">SOURCE</a>';
 header.prepend(brand);header.append(nav);
