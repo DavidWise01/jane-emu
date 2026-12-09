@@ -45,7 +45,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 </style></head><body>
 <header>
  <div class="logo"><svg width="54" height="54" viewBox="-30 -30 60 60" aria-hidden="true"><g fill="none" stroke="#ff5aa8" stroke-width="2.2"><ellipse rx="26" ry="10"/><ellipse rx="26" ry="10" transform="rotate(60)"/><ellipse rx="26" ry="10" transform="rotate(120)"/></g><circle r="4.5" fill="#ff5aa8"/></svg>JANE<b>EMU</b></div>
- <div class="slash"></div><div class="sub">THE PHOSPHOR ARCADE <span class="dot"></span></div>
+ <div class="slash"></div><div class="sub">THE PHOSPHOR ARCADE · JANE’S HOME <span class="dot"></span></div>
  <nav><button data-v="arcade" class="on">ARCADE</button><button data-v="agents">AGENTS</button><button data-v="archive">ARCHIVE</button><button data-v="source">SOURCE</button>
   <button class="gear" id="gear" title="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d1f24" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></nav>
 </header>
@@ -55,7 +55,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
    <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v1.0</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
-     <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
+     <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
     <canvas id="tv" width="256" height="240"></canvas>
    </div>
    <div class="ctl"><button class="run" id="run">▶ RUN</button><label class="plain">▢ LOAD .NES…<input type="file" accept=".nes" hidden class="romin"></label><span class="sep"></span>
@@ -73,7 +73,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
    <div class="panel"><b>RAM</b> <span class="note">$000–$7FF</span><div class="ram" id="ram"></div></div>
   </div>
   <div class="view" id="v-archive"><div class="h"><span class="crumb">03 <span>/</span> ARCHIVE</span><span class="big">EARLIER WORK</span></div>
-   <div class="panel"><p>Everything built before this fresh start is kept, frozen and untouched.</p><ul><li><a href="../dashboard/arena.html">the earlier arcade (AV-138)</a></li><li><a href="https://github.com/DavidWise01/jane-emu/tree/main/releases">earlier single-file releases</a></li><li><a href="../agents/">the agent embassy</a></li></ul></div></div>
+   <div class="panel"><p>Everything built before this fresh start is kept, frozen and untouched.</p><ul><li><a href="https://davidwise01.github.io/jane-emu/dashboard/arena.html">the earlier arcade (AV-138)</a></li><li><a href="https://github.com/DavidWise01/jane-emu/tree/main/releases">earlier single-file releases</a></li><li><a href="https://davidwise01.github.io/jane-emu/agents/">the agent embassy</a></li></ul></div></div>
   <div class="view" id="v-source"><div class="h"><span class="crumb">04 <span>/</span> SOURCE</span><span class="big">WHAT IS PROVEN</span></div>
    <div class="eli5"><b>LIKE YOU’RE FIVE</b>Everything here was written from nothing: the pretend console chip by chip, then the three watchers. Before it could play real games it had to pass the hardest tests people use on real consoles, for the brain chip and the sound chip.</div>
    <div class="panel"><table><tr><th>check</th><th>result</th></tr><tbody id="checks"></tbody></table><p class="note">Source and tests: <a href="https://github.com/DavidWise01/jane-emu/tree/main/jane">github.com/DavidWise01/jane-emu/tree/main/jane</a>. No ROM is included; load one you own. Mappers 0, 1, 2, 3, 4, 9. Ornament: the screen’s gradient and the cards’ glow are decoration.</p></div></div>
@@ -105,11 +105,13 @@ let lastReq=null, watchAgree=[];
 let worker=null, waiting=false, reqFeat=null, actx=null, node=null, gain=null, last=performance.now(), acc=0, fpsN=0, fpsT=performance.now(), mode='worker';
 for(const [k,v] of CHECKS) $('checks').insertAdjacentHTML('beforeend',`<tr><td>${k}</td><td style="color:#128a52">${v}</td></tr>`);
 // ---- the planner's back room: a worker with its own console, sent a save state, sends back a move ----
-function startWorker(){ const src=document.getElementById('core').textContent+'\n'+document.getElementById('jane').textContent+`
-let n=null, j=null; onmessage=e=>{ const m=e.data; if(m.rom){ n=new NES(m.rom); j=new Jane(n); return; }
+function startWorker(){ try{ startWorker0(); worker.onerror=()=>noWorker('the worker failed'); setTimeout(()=>{ if(worker&&!worker.alive) noWorker('no answer from the worker'); },8000); worker.postMessage({ping:1}); }catch(e){ noWorker(e.message); } }
+function noWorker(why){ if(worker){ try{ worker.terminate(); }catch(e){} } worker=null; waiting=false; mode='wait'; const m=$('mode'); if(m){ m.value='wait'; m.disabled=true; } $('st2').textContent='this page cannot run a back room here ('+why+'): Jane thinks with the game paused'; }
+function startWorker0(){ const src=document.getElementById('core').textContent+'\n'+document.getElementById('jane').textContent+`
+let n=null, j=null; onmessage=e=>{ const m=e.data; if(m.ping){ postMessage({pong:1}); return; } if(m.rom){ n=new NES(m.rom); j=new Jane(n); return; }
   n.load(m.state); j.goals=m.goals; j.span=m.span; j.cur=m.cur; const best=j.plan(); postMessage({best,scores:j.lastScores,think:j.thinkFrames}); };`;
   worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-  worker.onmessage=e=>{ const {best,scores,think}=e.data; waiting=false; if(!jane) return; jane.lastScores=scores; jane.workerThink=think; jane.thinkFrames=think;
+  worker.onmessage=e=>{ if(e.data.pong){ worker.alive=true; return; } const {best,scores,think}=e.data; waiting=false; if(!jane) return; jane.lastScores=scores; jane.workerThink=think; jane.thinkFrames=think;
     if(reqFeat&&jane.cubit) jane.cubit.learn(reqFeat,best);
     let pick=best; if(PAT.advice!=null&&scores[PAT.advice]===scores[best]) pick=PAT.advice; // ties go to Patricia's advice
     if(driver==='jane'){ jane.cur=pick; jane.why='the back room imagined each move '+jane.H+' frames ahead'+(pick!==best?' · tie broken by Patricia':''); }
@@ -180,7 +182,7 @@ function oneFrame(){ const human=performance.now()-keyTime<3000;
     if(due){ rotate(); patriciaCredit(); const x=jane.features();
       if(driver==='toph'||waiting){ const p=jane.cubit.forward(x); let b=0; for(let k=1;k<p.length;k++) if(p[k]>p[b]) b=k; jane.cur=b; jane.followed=false;
         if(driver==='toph'&&p[b]<.5&&PAT.advice!=null){ jane.cur=PAT.advice; jane.followed=true; if(ROTA.cur) ROTA.cur.followed++; } }
-      if(!waiting&&mode==='worker'){ reqFeat=x; lastReq=driver==='toph'?jane.cur:null; waiting=true; worker.postMessage({state:nes.save(),goals:jane.goals,span:jane.span,cur:jane.cur}); }
+      if(!waiting&&mode==='worker'&&worker){ reqFeat=x; lastReq=driver==='toph'?jane.cur:null; waiting=true; worker.postMessage({state:nes.save(),goals:jane.goals,span:jane.span,cur:jane.cur}); }
       PAT.prev={move:jane.cur, ram:nes.ram.slice()}; if(ROTA.cur) ROTA.cur.moves++; }
     nes.pads[0]=jane.padFor(jane.cur,jane.t); jane.t++; }
   else nes.pads[0]=0;

@@ -72,3 +72,9 @@ Punch-Out!! cartridge: `node tests/fight_state.js PO.nes state.json` then `node 
 - **AMBER:** Patricia's score called Jane's KO minute −124 and Toph's idle minute (spent on the "push START" screen) +2.85: the
   goal bytes are still too noisy to judge a stint. The KO screen also shows a red glove over the text; not yet verified whether
   that is the game or this emulator.
+
+## v1.3 · 2026-12-09 (appended) · Jane's home
+
+- The arcade is also published as a claude.ai artifact, "Jane's Home". Load your own cartridge there; it stays in your browser.
+- If a page cannot start the back-room worker (some sandboxes refuse them), it now says so on the status line and Jane thinks
+  with the game paused instead, rather than silently doing nothing. Archive links are absolute so they work from anywhere.
