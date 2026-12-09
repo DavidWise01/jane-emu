@@ -1,0 +1,86 @@
+{
+  "phase": "92-B07",
+  "manifest_commit": "23896f218f72ce5b95b6fc7ce03b671059fa20a0",
+  "method": "Executed JavaScript SHA-1 over exact retrieved ASCII text with Git blob header",
+  "known_answer_tests": 2,
+  "records": [
+    {
+      "id": "b01r",
+      "path": "qualification/jane86-b01r-result.json",
+      "commit": "b67c0a3ab369204e35175df15a99b87e52137b09",
+      "bytes": 4146,
+      "expected": "969c557f467a6b54d535fc0dbd9c62a7735071fe",
+      "returned": "969c557f467a6b54d535fc0dbd9c62a7735071fe",
+      "computed": "969c557f467a6b54d535fc0dbd9c62a7735071fe",
+      "match": true,
+      "represented_mutations": 1157160,
+      "represented_controls": 30
+    },
+    {
+      "id": "b02",
+      "path": "qualification/jane86-b02-result.json",
+      "commit": "eafd67b5d9d18014548429899bdfcba8f4ce89e5",
+      "bytes": 5643,
+      "expected": "383b42d7e715e0ce3a65aed1353b293ebb9cfba0",
+      "returned": "383b42d7e715e0ce3a65aed1353b293ebb9cfba0",
+      "computed": "383b42d7e715e0ce3a65aed1353b293ebb9cfba0",
+      "match": true,
+      "represented_mutations": 1164360,
+      "represented_controls": 30
+    },
+    {
+      "id": "b03",
+      "path": "qualification/jane86-b03-result.json",
+      "commit": "b4ef88a7c2ad0c00c94ad2b8209be947f1173454",
+      "bytes": 6736,
+      "expected": "bf4330bb80afb05046d0e8ebee892ef93f496a89",
+      "returned": "bf4330bb80afb05046d0e8ebee892ef93f496a89",
+      "computed": "bf4330bb80afb05046d0e8ebee892ef93f496a89",
+      "match": true,
+      "represented_mutations": 1171560,
+      "represented_controls": 30
+    },
+    {
+      "id": "b04",
+      "path": "qualification/jane86-b04-result.json",
+      "commit": "f96548be4c62738734df8c3ac8c76322b252f08c",
+      "bytes": 6732,
+      "expected": "9c4f78c07e94c0a52d3d364cacc0e5b68ee9eaf1",
+      "returned": "9c4f78c07e94c0a52d3d364cacc0e5b68ee9eaf1",
+      "computed": "9c4f78c07e94c0a52d3d364cacc0e5b68ee9eaf1",
+      "match": true,
+      "represented_mutations": 1178760,
+      "represented_controls": 30
+    },
+    {
+      "id": "b05",
+      "path": "qualification/jane86-b05-result.json",
+      "commit": "896d0c2ce57a0050d5de5fee1a900881c9b0906a",
+      "bytes": 6732,
+      "expected": "a2b92295d8000f4327849c00ec166a28713c3155",
+      "returned": "a2b92295d8000f4327849c00ec166a28713c3155",
+      "computed": "a2b92295d8000f4327849c00ec166a28713c3155",
+      "match": true,
+      "represented_mutations": 1185960,
+      "represented_controls": 30
+    },
+    {
+      "id": "b06",
+      "path": "qualification/jane86-b06-result.json",
+      "commit": "fe841cf5292c9f0be01b27f763f51e79ad4dcd01",
+      "bytes": 6564,
+      "expected": "68598e0cb2839d41b2e01732484bb97558e00161",
+      "returned": "68598e0cb2839d41b2e01732484bb97558e00161",
+      "computed": "68598e0cb2839d41b2e01732484bb97558e00161",
+      "match": true,
+      "represented_mutations": 1113392,
+      "represented_controls": 28
+    }
+  ],
+  "total_bytes": 36553,
+  "matches": 6,
+  "mismatches": 0,
+  "execution_replayed": false,
+  "independent_custody": false,
+  "authority": "HOLD"
+}
