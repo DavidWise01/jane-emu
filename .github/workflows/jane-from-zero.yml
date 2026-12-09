@@ -1,0 +1,17 @@
+name: jane-from-zero
+on:
+  push:
+    paths: ['jane/**', '.github/workflows/jane-from-zero.yml']
+  pull_request:
+    paths: ['jane/**', '.github/workflows/jane-from-zero.yml']
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - run: git clone --depth 1 https://github.com/christopherpow/nes-test-roms /tmp/ntr
+      - run: NTR=/tmp/ntr node jane/tests/t_nestest.js
+      - run: NTR=/tmp/ntr node jane/tests/t_blargg.js | tee /tmp/b.txt && grep -q '^17/17 blargg ROMs pass' /tmp/b.txt
+      - run: cd jane/src && python3 build.py && cmp index.html ../index.html
