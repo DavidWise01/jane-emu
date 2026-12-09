@@ -1,0 +1,31 @@
+{
+  "phase": "93-B08",
+  "method": "SHA-1 over exact ASCII Git blob bytes; corroborated against original creation commit patch",
+  "known_answer_tests": 2,
+  "records": [
+    {
+      "commit": "63002a6b7be38cc5570aafc2e63d5b8065aab4fc",
+      "path": "qualification/jane86-d01-discovery.json",
+      "bytes": 8624,
+      "returned": "4865a5aa5a26060292662488e63ee0214828d9c4",
+      "computed": "4865a5aa5a26060292662488e63ee0214828d9c4",
+      "commit_patch_exact": true,
+      "match": true
+    },
+    {
+      "commit": "23896f218f72ce5b95b6fc7ce03b671059fa20a0",
+      "path": "qualification/jane87-terminal-manifest.json",
+      "bytes": 11329,
+      "returned": "a06d0b7e16e67aacd2c62da86ca40022ac14ccfd",
+      "computed": "a06d0b7e16e67aacd2c62da86ca40022ac14ccfd",
+      "commit_patch_exact": true,
+      "match": true
+    }
+  ],
+  "total_bytes": 19953,
+  "matches": 2,
+  "mismatches": 0,
+  "execution_replayed": false,
+  "independent_custody": false,
+  "authority": "HOLD"
+}
