@@ -1,0 +1,64 @@
+{
+  "phase": "89-B04",
+  "manifest_commit": "23896f218f72ce5b95b6fc7ce03b671059fa20a0",
+  "method": "Executed JavaScript SHA-1 over exact retrieved ASCII text with Git blob header",
+  "known_answer_tests": 2,
+  "records": [
+    {
+      "phase": 16,
+      "path": "qualification/jane85r16-result.json",
+      "commit": "49fe8ccee74d280f145dae31b70bda51448195e6",
+      "bytes": 559,
+      "expected": "98b1488a3aca55dd1f9f429ece6486b5bcf97394",
+      "returned": "98b1488a3aca55dd1f9f429ece6486b5bcf97394",
+      "computed": "98b1488a3aca55dd1f9f429ece6486b5bcf97394",
+      "match": true
+    },
+    {
+      "phase": 17,
+      "path": "qualification/jane85r17-result.json",
+      "commit": "cc55659ef875ce9ee4d7221f0ff88609e96a7337",
+      "bytes": 559,
+      "expected": "954864788554688a4b93e893a7ab3c294f7835eb",
+      "returned": "954864788554688a4b93e893a7ab3c294f7835eb",
+      "computed": "954864788554688a4b93e893a7ab3c294f7835eb",
+      "match": true
+    },
+    {
+      "phase": 18,
+      "path": "qualification/jane85r18-result.json",
+      "commit": "c40dae33bc8a5997e4dcec440a778faeb444185b",
+      "bytes": 559,
+      "expected": "0f3794e56fdb09ce137cf3983732061d2ccc0b0f",
+      "returned": "0f3794e56fdb09ce137cf3983732061d2ccc0b0f",
+      "computed": "0f3794e56fdb09ce137cf3983732061d2ccc0b0f",
+      "match": true
+    },
+    {
+      "phase": 19,
+      "path": "qualification/jane85r19-result.json",
+      "commit": "f022ffe9641ac70cf34a2de249e7a3acafb40a5c",
+      "bytes": 559,
+      "expected": "6c4e0bfd42954d650b637d610fedb6a10f3b51d5",
+      "returned": "6c4e0bfd42954d650b637d610fedb6a10f3b51d5",
+      "computed": "6c4e0bfd42954d650b637d610fedb6a10f3b51d5",
+      "match": true
+    },
+    {
+      "phase": 20,
+      "path": "qualification/jane85r20-result.json",
+      "commit": "b0285709bb8ce6935943dd2c05cb5fa6c76c5742",
+      "bytes": 559,
+      "expected": "d0a45df7827806db5cfbe7b02337fcfbab0ea43a",
+      "returned": "d0a45df7827806db5cfbe7b02337fcfbab0ea43a",
+      "computed": "d0a45df7827806db5cfbe7b02337fcfbab0ea43a",
+      "match": true
+    }
+  ],
+  "total_bytes": 2795,
+  "matches": 5,
+  "mismatches": 0,
+  "execution_replayed": false,
+  "independent_custody": false,
+  "authority": "HOLD"
+}
