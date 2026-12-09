@@ -1,0 +1,64 @@
+{
+  "phase": "94-B03",
+  "manifest_commit": "23896f218f72ce5b95b6fc7ce03b671059fa20a0",
+  "known_answer_tests": 4,
+  "records": [
+    {
+      "path": "qualification/jane85r17-result.json",
+      "commit": "cc55659ef875ce9ee4d7221f0ff88609e96a7337",
+      "bytes": 559,
+      "git_sha1": "954864788554688a4b93e893a7ab3c294f7835eb",
+      "raw_sha256": "541c2bec2319afe57df581169fbc1911896bce86c1d2ca9331b18ad428918d37"
+    },
+    {
+      "path": "qualification/jane85r18-result.json",
+      "commit": "c40dae33bc8a5997e4dcec440a778faeb444185b",
+      "bytes": 559,
+      "git_sha1": "0f3794e56fdb09ce137cf3983732061d2ccc0b0f",
+      "raw_sha256": "07a2d98af15cfd72d10502f410c4011adc601238932cfeeac667d2c4f5bc0dd2"
+    },
+    {
+      "path": "qualification/jane85r19-result.json",
+      "commit": "f022ffe9641ac70cf34a2de249e7a3acafb40a5c",
+      "bytes": 559,
+      "git_sha1": "6c4e0bfd42954d650b637d610fedb6a10f3b51d5",
+      "raw_sha256": "884e20861de20010b0f541079eebad71da096aff139fc9473c30dbccb40b8ec9"
+    },
+    {
+      "path": "qualification/jane85r20-result.json",
+      "commit": "b0285709bb8ce6935943dd2c05cb5fa6c76c5742",
+      "bytes": 559,
+      "git_sha1": "d0a45df7827806db5cfbe7b02337fcfbab0ea43a",
+      "raw_sha256": "e834b9de68c7334ee752a86ea1f79e146435f664447a635512758e6d3b0f4bf9"
+    },
+    {
+      "path": "qualification/jane85r21-result.json",
+      "commit": "89a86698c75c7a5ff8037c5638a18d7e63986eba",
+      "bytes": 559,
+      "git_sha1": "08bfaa9681fd8b83a5265f351ded5dfbf7459851",
+      "raw_sha256": "676b64c454c7f2538e5e604936a25a4e727f2ba83228ba590a6c4c8836f6733b"
+    },
+    {
+      "path": "qualification/jane85r22-result.json",
+      "commit": "50269fbc8c5a4b8f0bb60fa4fa7c6a382624484f",
+      "bytes": 559,
+      "git_sha1": "51606eb04a9a36b8bf96e38157659aad3f5e9fb5",
+      "raw_sha256": "2ce4d1a92c65d18d7510f06d72642fd287f0f59276e8646c4e0f0da9ac1d3043"
+    },
+    {
+      "path": "qualification/jane85r23-result.json",
+      "commit": "86deeb587764137ed5a7fcbe3cf625300dc4ed31",
+      "bytes": 559,
+      "git_sha1": "b4e5708942b8ba508ef2a5839aedd880c9678daa",
+      "raw_sha256": "45888ea80c309e41ce1774de8c440a39eb019a511ae5376de5cf7d6c2f6afa2d"
+    },
+    {
+      "path": "qualification/jane85r24-result.json",
+      "commit": "fe75a08b4973f214d4f7ebe9ceb5043a10f4827e",
+      "bytes": 559,
+      "git_sha1": "7d4ce99d2793070b05890d5109b5b4cff850101e",
+      "raw_sha256": "eee86b2e0636b2627b801c96b534939b420765f340ac1dcc37640653a065f38f"
+    }
+  ],
+  "authority": "HOLD"
+}
