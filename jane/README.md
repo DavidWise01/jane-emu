@@ -59,3 +59,16 @@ Punch-Out!! cartridge: `node tests/fight_state.js PO.nes state.json` then `node 
   Flip it by hand: AGENTS → Patricia → click the row.
 - **Not done this round:** anticipating Joe's tells and getting up off the canvas. Glass Joe never attacks a man who stands
   still (3000 idle frames, no damage), so there was no knockdown to learn from.
+
+## v1.2 · 2026-12-09 (appended) · the rotation
+
+- **One minute each** (3600 frames of play): Jane plays while Toph watches and learns from her; then they swap and Jane watches,
+  still imagining every move in the back room and recording whether she would have done what Toph did. Patricia advises both
+  the whole time from **real** play: after every move she credits it with what the goal bytes actually did next, and her advice is
+  the move with the best record. Toph follows it when he is under 50% sure; Jane uses it to break ties. AGENTS → THE ROTATION
+  tallies every stint. Settings has a switch to turn the rotation off.
+- **Browser test (7/7):** two full stints, exactly 3600 frames each; Patricia advised; Toph took her advice 6 times; Jane, watching,
+  agreed with Toph 90% of the time. **Jane won the fight by KO in her first minute** (Glass Joe, 0:43.25, round 1).
+- **AMBER:** Patricia's score called Jane's KO minute −124 and Toph's idle minute (spent on the "push START" screen) +2.85: the
+  goal bytes are still too noisy to judge a stint. The KO screen also shows a red glove over the text; not yet verified whether
+  that is the game or this emulator.
