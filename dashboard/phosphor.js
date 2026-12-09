@@ -9,7 +9,7 @@
  panel.innerHTML='<h2>◉ AGENT OBSERVER VIEWS <button id="phos-toggle" type="button" aria-pressed="true" style="float:right;background:#112b18;color:#9cff9d;border:1px solid #5aed63;font:700 10px monospace;padding:3px 7px;cursor:pointer">OBSERVERS ON</button></h2>'+
   [['Jane','ORANGE','#ff942f'],['Toph','BLACK ON GREEN','#5cff6b'],['Patricia','BLUE','#4aa6ff']]
   .map(([name,mode,color],i)=>'<article class="phos-card" style="--phos-color:'+color+'"><div class="phos-head"><span>'+name.toUpperCase()+'</span><small>'+mode+' · OBSERVER</small></div><canvas class="phos-view" width="160" height="140" data-phos="'+i+'" aria-label="'+name+' colorized NES observation"></canvas></article>').join('')+
-  '<div class="phos-foot" id="phos-status">Awaiting a browser NES canvas. Views are colorized copies, not independent game sessions.</div>';
+  '<div class="phos-foot"><label for="phos-rate">Observer sampling: </label><select id="phos-rate" aria-label="Observer sampling rate" style="background:#081c10;color:#b7ffbf;border:1px solid #4ccf69"><option value="2000">0.5/s</option><option value="1000">1/s</option><option value="500" selected>2/s</option></select></div><div class="phos-foot" id="phos-status">Awaiting a browser NES canvas. Views are colorized copies, not independent game sessions.</div>';
  host.insertBefore(panel,host.firstChild);
  const outputs=[...panel.querySelectorAll('canvas')],contexts=outputs.map(c=>c.getContext('2d',{willReadFrequently:true}));
  const temp=document.createElement('canvas');temp.width=160;temp.height=140;
@@ -71,10 +71,14 @@
    document.getElementById('phos-status').textContent='One shared NES source · 3 palette transforms · observation only';
   }catch(err){document.getElementById('phos-status').textContent='Observer capture unavailable: '+String(err.message||err)+' · NES gameplay remains unaffected'}
  }
- // 2 read-only samples per second. No writes to NES memory or input state.
- const timer=setInterval(tick,500);
+ // Operator-selected bounded read-only sampling. No writes to NES RAM, input or clock.
+ let timer=null;
+ const rate=panel.querySelector('#phos-rate');
+ function schedule(){if(timer!==null)clearInterval(timer);timer=setInterval(tick,Number(rate.value));}
+ rate.addEventListener('change',()=>{schedule();lastFrame=-1;if(enabled)tick();});
+ schedule();
  frame.addEventListener('load',()=>{source=null;lastFrame=-1;},{passive:true});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();},{passive:true});
- addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+ addEventListener('pagehide',()=>{if(timer!==null)clearInterval(timer);},{once:true});
  tick();
 })();
