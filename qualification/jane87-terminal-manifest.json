@@ -1,0 +1,397 @@
+{
+  "phase": "87",
+  "discovery_commit": "63002a6b7be38cc5570aafc2e63d5b8065aab4fc",
+  "batches": [
+    {
+      "id": "b01r",
+      "path": "qualification/jane86-b01r-result.json",
+      "commit": "b67c0a3ab369204e35175df15a99b87e52137b09",
+      "blob": "969c557f467a6b54d535fc0dbd9c62a7735071fe",
+      "mutations": 1157160,
+      "controls": 30
+    },
+    {
+      "id": "b02",
+      "path": "qualification/jane86-b02-result.json",
+      "commit": "eafd67b5d9d18014548429899bdfcba8f4ce89e5",
+      "blob": "383b42d7e715e0ce3a65aed1353b293ebb9cfba0",
+      "mutations": 1164360,
+      "controls": 30
+    },
+    {
+      "id": "b03",
+      "path": "qualification/jane86-b03-result.json",
+      "commit": "b4ef88a7c2ad0c00c94ad2b8209be947f1173454",
+      "blob": "bf4330bb80afb05046d0e8ebee892ef93f496a89",
+      "mutations": 1171560,
+      "controls": 30
+    },
+    {
+      "id": "b04",
+      "path": "qualification/jane86-b04-result.json",
+      "commit": "f96548be4c62738734df8c3ac8c76322b252f08c",
+      "blob": "9c4f78c07e94c0a52d3d364cacc0e5b68ee9eaf1",
+      "mutations": 1178760,
+      "controls": 30
+    },
+    {
+      "id": "b05",
+      "path": "qualification/jane86-b05-result.json",
+      "commit": "896d0c2ce57a0050d5de5fee1a900881c9b0906a",
+      "blob": "a2b92295d8000f4327849c00ec166a28713c3155",
+      "mutations": 1185960,
+      "controls": 30
+    },
+    {
+      "id": "b06",
+      "path": "qualification/jane86-b06-result.json",
+      "commit": "fe841cf5292c9f0be01b27f763f51e79ad4dcd01",
+      "blob": "68598e0cb2839d41b2e01732484bb97558e00161",
+      "mutations": 1113392,
+      "controls": 28
+    }
+  ],
+  "receipts": [
+    {
+      "phase": 1,
+      "path": "qualification/jane85r-prefix-4807-4812.json",
+      "commit": "44a1c4a609aee673918a993a52bcabcc74f354bc",
+      "blob": "07d0c6e80afc901aa26f3f2a8bd04d4f12503bc6",
+      "start": 4807,
+      "end": 4812,
+      "mutations": 230856,
+      "controls": 6,
+      "explicit": false
+    },
+    {
+      "phase": 2,
+      "path": "qualification/jane85r2-result.json",
+      "commit": "1e7eb4c8b38774dbd2f11115f4cccb1b02d97d60",
+      "blob": "0b4e997cc908d3629b183dbb21c65a43a88297d0",
+      "start": 4813,
+      "end": 4818,
+      "mutations": 231144,
+      "controls": 6,
+      "explicit": false
+    },
+    {
+      "phase": 3,
+      "path": "qualification/jane85r3-result.json",
+      "commit": "5052e378d49ec4944555fa316fd89d479b44a4e8",
+      "blob": "f2877024b16e3d88758d058d633e7be3e93275c6",
+      "start": 4819,
+      "end": 4824,
+      "mutations": 231432,
+      "controls": 6,
+      "explicit": false
+    },
+    {
+      "phase": 4,
+      "path": "qualification/jane85r4-result.json",
+      "commit": "d5063fb89c175d509dc898ca7115aa5c3521d7a1",
+      "blob": "55e9095db2749954723b7e1012e1409d561e884d",
+      "start": 4825,
+      "end": 4830,
+      "mutations": 231720,
+      "controls": 6,
+      "explicit": false
+    },
+    {
+      "phase": 5,
+      "path": "qualification/jane85r5-result.json",
+      "commit": "c6c721c3fcbbb843d5c753b6b730cafbd036f87c",
+      "blob": "f8574ef2c04654269fe6407a26516387f67ed030",
+      "start": 4831,
+      "end": 4836,
+      "mutations": 232008,
+      "controls": 6,
+      "explicit": false
+    },
+    {
+      "phase": 6,
+      "path": "qualification/jane85r6-result.json",
+      "commit": "e79bf74d9c595156d2eb24bf460fcc8ea56b6376",
+      "blob": "e041d1a76404dc652ee026432f58f0975b31530b",
+      "start": 4837,
+      "end": 4842,
+      "mutations": 232296,
+      "controls": 6,
+      "explicit": false
+    },
+    {
+      "phase": 7,
+      "path": "qualification/jane85r7-result.json",
+      "commit": "52caf54b2c7ed15a323d847707712852c37792d8",
+      "blob": "97a9618108d190ec24b4f0c9f2c03466b38870b5",
+      "start": 4843,
+      "end": 4848,
+      "mutations": 232584,
+      "controls": 6,
+      "explicit": false
+    },
+    {
+      "phase": 8,
+      "path": "qualification/jane85r8r-result.json",
+      "commit": "be7d6c32231d94046fd281808186c36b9e3abc95",
+      "blob": "138c5412dfdf5fa34b7e54a618f2dfa6019e1cd9",
+      "start": 4849,
+      "end": 4854,
+      "mutations": 232872,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 9,
+      "path": "qualification/jane85r9-result.json",
+      "commit": "b470a25da0f4be958e35cf9ab2a97978feab50c6",
+      "blob": "6cc4fd5b34c0118e61a0e5d3fc14913cf37d1a0f",
+      "start": 4855,
+      "end": 4860,
+      "mutations": 233160,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 10,
+      "path": "qualification/jane85r10-result.json",
+      "commit": "8f5be44c166e8dc5117cdfe2f7192cc31fe7ba78",
+      "blob": "0bc8c886f0b670f0eee8af36e39de5d59ed377c2",
+      "start": 4861,
+      "end": 4866,
+      "mutations": 233448,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 11,
+      "path": "qualification/jane85r11-result.json",
+      "commit": "fb521455c4bacccd87211b43d8786eeddb102914",
+      "blob": "97b2eb207316d4dd6e39f31185db95766bd95555",
+      "start": 4867,
+      "end": 4872,
+      "mutations": 233736,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 12,
+      "path": "qualification/jane85r12r-result.json",
+      "commit": "cb2ba40130e4651dbb3b2e2436d7f3dd539c23f7",
+      "blob": "c38e774d74ad3645aa24158047b12570eb1f7730",
+      "start": 4873,
+      "end": 4878,
+      "mutations": 234024,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 13,
+      "path": "qualification/jane85r13-result.json",
+      "commit": "cfde7958e40beae68a6e41b89882af51c269b35d",
+      "blob": "6bdebb85185a46452f648422f706ee27bb150635",
+      "start": 4879,
+      "end": 4884,
+      "mutations": 234312,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 14,
+      "path": "qualification/jane85r14-result.json",
+      "commit": "62bf0539a8ecf789f3a401e29f06ced14fc92e61",
+      "blob": "4bb8b56db0ec25f239956ea7e49d6e163963d8fd",
+      "start": 4885,
+      "end": 4890,
+      "mutations": 234600,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 15,
+      "path": "qualification/jane85r15-result.json",
+      "commit": "c108c015d2706b9b4feec1078c3db2f306de723a",
+      "blob": "72f4d908f8257c689669960a508244621a69bfeb",
+      "start": 4891,
+      "end": 4896,
+      "mutations": 234888,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 16,
+      "path": "qualification/jane85r16-result.json",
+      "commit": "49fe8ccee74d280f145dae31b70bda51448195e6",
+      "blob": "98b1488a3aca55dd1f9f429ece6486b5bcf97394",
+      "start": 4897,
+      "end": 4902,
+      "mutations": 235176,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 17,
+      "path": "qualification/jane85r17-result.json",
+      "commit": "cc55659ef875ce9ee4d7221f0ff88609e96a7337",
+      "blob": "954864788554688a4b93e893a7ab3c294f7835eb",
+      "start": 4903,
+      "end": 4908,
+      "mutations": 235464,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 18,
+      "path": "qualification/jane85r18-result.json",
+      "commit": "c40dae33bc8a5997e4dcec440a778faeb444185b",
+      "blob": "0f3794e56fdb09ce137cf3983732061d2ccc0b0f",
+      "start": 4909,
+      "end": 4914,
+      "mutations": 235752,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 19,
+      "path": "qualification/jane85r19-result.json",
+      "commit": "f022ffe9641ac70cf34a2de249e7a3acafb40a5c",
+      "blob": "6c4e0bfd42954d650b637d610fedb6a10f3b51d5",
+      "start": 4915,
+      "end": 4920,
+      "mutations": 236040,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 20,
+      "path": "qualification/jane85r20-result.json",
+      "commit": "b0285709bb8ce6935943dd2c05cb5fa6c76c5742",
+      "blob": "d0a45df7827806db5cfbe7b02337fcfbab0ea43a",
+      "start": 4921,
+      "end": 4926,
+      "mutations": 236328,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 21,
+      "path": "qualification/jane85r21-result.json",
+      "commit": "89a86698c75c7a5ff8037c5638a18d7e63986eba",
+      "blob": "08bfaa9681fd8b83a5265f351ded5dfbf7459851",
+      "start": 4927,
+      "end": 4932,
+      "mutations": 236616,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 22,
+      "path": "qualification/jane85r22-result.json",
+      "commit": "50269fbc8c5a4b8f0bb60fa4fa7c6a382624484f",
+      "blob": "51606eb04a9a36b8bf96e38157659aad3f5e9fb5",
+      "start": 4933,
+      "end": 4938,
+      "mutations": 236904,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 23,
+      "path": "qualification/jane85r23-result.json",
+      "commit": "86deeb587764137ed5a7fcbe3cf625300dc4ed31",
+      "blob": "b4e5708942b8ba508ef2a5839aedd880c9678daa",
+      "start": 4939,
+      "end": 4944,
+      "mutations": 237192,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 24,
+      "path": "qualification/jane85r24-result.json",
+      "commit": "fe75a08b4973f214d4f7ebe9ceb5043a10f4827e",
+      "blob": "7d4ce99d2793070b05890d5109b5b4cff850101e",
+      "start": 4945,
+      "end": 4950,
+      "mutations": 237480,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 25,
+      "path": "qualification/jane85r25-result.json",
+      "commit": "3be49efc05f486572ce4654b2b771703f829ba07",
+      "blob": "bcfe3d8f36939c14f45fab22463225b3ca02359c",
+      "start": 4951,
+      "end": 4956,
+      "mutations": 237768,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 26,
+      "path": "qualification/jane85r26-result.json",
+      "commit": "7deaf6c5626a9b56965e31d6daf14b5feccfbee3",
+      "blob": "bd5991a4d910c5edbec3c2762ea372d503e073b8",
+      "start": 4957,
+      "end": 4962,
+      "mutations": 238056,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 27,
+      "path": "qualification/jane85r27-result.json",
+      "commit": "70e9b0e3b19f389e629758d147fbc7d38c618c62",
+      "blob": "a58fbdf7a4582fda0db1d9acab9c68ad82b764a4",
+      "start": 4963,
+      "end": 4968,
+      "mutations": 238344,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 28,
+      "path": "qualification/jane85r28-result.json",
+      "commit": "e3387d0c21b1d789d33731ca3bcdfd87473ccbc1",
+      "blob": "a00151b92118a4d7c991d0b9b59ac5c37df94fde",
+      "start": 4969,
+      "end": 4974,
+      "mutations": 238632,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 29,
+      "path": "qualification/jane85r29-result.json",
+      "commit": "7bdb83fbc42cb9f648a3a716e90ac0a065379a1f",
+      "blob": "2f5341cd702f28c2814283e813e9bb61172f319d",
+      "start": 4975,
+      "end": 4980,
+      "mutations": 238920,
+      "controls": 6,
+      "explicit": true
+    },
+    {
+      "phase": 30,
+      "path": "qualification/jane85r30-result.json",
+      "commit": "643e403ecab731443ed4641d4ceadb34bbc72a36",
+      "blob": "d6459661e4592caf1e1e3b37ab9deb5e41a06999",
+      "start": 4981,
+      "end": 4984,
+      "mutations": 159440,
+      "controls": 4,
+      "explicit": true
+    }
+  ],
+  "total": 6971192,
+  "controls": 178,
+  "explicit": 136,
+  "aggregate_only": 42,
+  "cross_batch_boundaries": 5,
+  "gaps": 0,
+  "overlaps": 0,
+  "execution_replayed": false,
+  "blob_hashes_recomputed": false,
+  "independent_custody": false,
+  "authority": "HOLD"
+}
