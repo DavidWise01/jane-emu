@@ -95,3 +95,17 @@ Punch-Out!! cartridge: `node tests/fight_state.js PO.nes state.json` then `node 
 - **Fix 5 (LIT).** Every START press by the eye logs whether the ring was on screen (ground truth for tests only; Jane never reads it). Tests check that none landed in the ring.
 - **RETRACTED (v1.4).** "Power-on to the ring unaided in 42.5 s" was LIT. With no input at all, the game's own attract demo shows the ring from about 39 s. The one-sample ring check could not tell them apart. New truth (tests only): ring on screen for 480 game frames, and it survives a START press behind a rewind (a demo quits to the title; a real fight doesn't). Under that truth: worker mode reaches a real fight unaided in 22 s with 5 presses (LIT).
 - **Fix 3, the eye in "wait" mode: DEAD, unresolved.** The code is there, but with every move emptied the game still reaches a state that passes the fight test, and the eye never fires. Wait mode runs at about 17 game frames/s. Suspect: planner rollouts leaking into the real game. Next: run wait mode headless with a frame-by-frame pad log.
+
+## v1.6-wip · 2026-12-09 · DO NOT MERGE: a regression is open
+
+**Measured and solid**
+- **Wait mode has no leak (LIT).** `tests/probes/wait_headless.js` runs Jane's wait-mode loop in Node with every move emptied. Over 120 s of game time, the only button on any real frame was 0, and no real fight was reached. The v1.5 "reaches a fight with no buttons" came from the page's flat-score START rule, which never wrote to the log.
+- **One door for START (LIT).** All four START sources (empty discovery, the eye, flat scores, flat scores in wait mode) go through `pressStart(why)` and are logged with their reason.
+- **Wait mode twice as fast (LIT).** Plans every 32 frames (64 once flat twice): 17 → 34–37 game frames/s.
+- **Demo vs real fight (LIT, one demo opponent).** `$4B0` is 0 on every frame of 3 real-fight timelines (~13k frames) and never 0 on a ring frame of the attract demo (1,702 frames). Used only as test ground truth.
+- **START does not pause a fight (LIT).** Screen movement is unchanged after one or two presses.
+- **Learned eye bar (LIT).** 0.059–0.070 across runs; the quietest real-fight window measured independently is 0.104.
+- **Ring floor hidden (finding).** The ring-floor pixel row shows on only 38–252 of every 600 fight frames, so the v1.5 "ring 480 frames in a row" truth was luck, not a test.
+
+**Open: DEAD**
+- With truth = ring visible AND `$4B0`=0, neither the room test nor the wait-mode test reaches a real fight in 200 s. The room test logged 0 START presses, where at the start of this work it logged 5 and reached the fight in 22 s. Cause not found. Candidates: the 600-frame spacing between presses, or the flat rule moved behind `pressStart`. Next step: a headless Node run of the exact page START logic from power-on.
