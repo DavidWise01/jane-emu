@@ -15,6 +15,19 @@ if(experimentHost){
  experimentHost.style.setProperty('flex-wrap','wrap','important');
  experimentHost.style.setProperty('min-height','30px','important');
  experimentHost.removeAttribute('hidden');
+ /* Move the same node (not a clone) outside the legacy toolbar selector that
+    hides it. Its original checkbox listeners and test labels remain intact. */
+ const dock=document.createElement('section');
+ dock.className='z-experiment-dock';
+ dock.setAttribute('aria-label','NES experimental controls');
+ dock.setAttribute('data-zero-dock','original-controls');
+ dock.style.cssText='display:block!important;visibility:visible!important;padding:10px!important;background:#071a12!important;border:1px solid #398359!important;border-radius:9px!important;';
+ const heading=document.createElement('strong');
+ heading.textContent='04 / EXPERIMENTAL NES CONTROLS';
+ heading.style.cssText='display:block;color:#a8ffc0;margin-bottom:7px;';
+ dock.append(heading,experimentHost);
+ main.append(dock);
+}
 }
 const brand=document.createElement('div');brand.className='z-brand';brand.innerHTML='<strong>JANE<span>EMU</span></strong><small>THE PHOSPHOR ARCADE <b id="z-engine-state">● ROM NOT LOADED</b></small>';
 const nav=document.createElement('nav');nav.className='z-nav';nav.innerHTML='<a href="./arena.html" aria-current="page">ARCADE</a><a href="../agents/">AGENTS</a><a href="./">ARCHIVE</a><a href="https://github.com/DavidWise01/jane-emu">SOURCE</a>';
