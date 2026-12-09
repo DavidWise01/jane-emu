@@ -1,0 +1,48 @@
+{
+  "phase": "88-B01",
+  "manifest_commit": "23896f218f72ce5b95b6fc7ce03b671059fa20a0",
+  "method": "Local Python SHA-1 over reconstructed retrieved JSON text with Git blob header",
+  "records": [
+    {
+      "phase": 1,
+      "bytes": 421,
+      "expected": "07d0c6e80afc901aa26f3f2a8bd04d4f12503bc6",
+      "recomputed": "07d0c6e80afc901aa26f3f2a8bd04d4f12503bc6",
+      "match": true
+    },
+    {
+      "phase": 2,
+      "bytes": 334,
+      "expected": "0b4e997cc908d3629b183dbb21c65a43a88297d0",
+      "recomputed": "0b4e997cc908d3629b183dbb21c65a43a88297d0",
+      "match": true
+    },
+    {
+      "phase": 3,
+      "bytes": 334,
+      "expected": "f2877024b16e3d88758d058d633e7be3e93275c6",
+      "recomputed": "f2877024b16e3d88758d058d633e7be3e93275c6",
+      "match": true
+    },
+    {
+      "phase": 4,
+      "bytes": 334,
+      "expected": "55e9095db2749954723b7e1012e1409d561e884d",
+      "recomputed": "55e9095db2749954723b7e1012e1409d561e884d",
+      "match": true
+    },
+    {
+      "phase": 5,
+      "bytes": 334,
+      "expected": "f8574ef2c04654269fe6407a26516387f67ed030",
+      "recomputed": "f8574ef2c04654269fe6407a26516387f67ed030",
+      "match": true
+    }
+  ],
+  "total_bytes": 1757,
+  "matches": 5,
+  "mismatches": 0,
+  "execution_replayed": false,
+  "independent_custody": false,
+  "authority": "HOLD"
+}
