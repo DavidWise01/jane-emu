@@ -1,0 +1,312 @@
+{
+  "phase": "94",
+  "manifest_commit": "23896f218f72ce5b95b6fc7ce03b671059fa20a0",
+  "method": "Five bounded batches; Git-framed SHA-1 and raw-byte SHA-256 over fresh pinned ASCII readbacks",
+  "batches": [
+    {
+      "path": "qualification/jane94-b01-dual-digest.json",
+      "commit": "c4e2cd2ef7e6667d4a7ef13d3e1e29a57d4a6e21",
+      "blob": "b71068a81f510f3d7f0da883ed6f468ec0f407a6",
+      "count": 8
+    },
+    {
+      "path": "qualification/jane94-b02-dual-digest.json",
+      "commit": "cdd94ff7e496274c4131610ce6f571393710a847",
+      "blob": "bd7a903a94963f1f565f53ba55683ccb968d5121",
+      "count": 8
+    },
+    {
+      "path": "qualification/jane94-b03-dual-digest.json",
+      "commit": "67c38bdcf907d863545b3233f4f59a8318206a47",
+      "blob": "a5c67a6771b352ab9ce1eb38c671f426a4f372dd",
+      "count": 8
+    },
+    {
+      "path": "qualification/jane94-b04-dual-digest.json",
+      "commit": "9900f916111b34ea6ebb0cc76130842b3b132ce2",
+      "blob": "04718eef28d386d7f18152df61bd312450534c9b",
+      "count": 8
+    },
+    {
+      "path": "qualification/jane94-b05-dual-digest.json",
+      "commit": "3b5862db2620b7d3d8b8629369f5782d9f769ccd",
+      "blob": "ba9a10f7b7ce664ac527b466c2ecbfdd4aec29c6",
+      "count": 6
+    }
+  ],
+  "records": [
+    {
+      "path": "qualification/jane85r-prefix-4807-4812.json",
+      "commit": "44a1c4a609aee673918a993a52bcabcc74f354bc",
+      "bytes": 421,
+      "git_sha1": "07d0c6e80afc901aa26f3f2a8bd04d4f12503bc6",
+      "raw_sha256": "f905a4bdd5d1f8f1420bf1b87e42ae3bef7d6f15c9760feb80202eae3f890ba4"
+    },
+    {
+      "path": "qualification/jane85r2-result.json",
+      "commit": "1e7eb4c8b38774dbd2f11115f4cccb1b02d97d60",
+      "bytes": 334,
+      "git_sha1": "0b4e997cc908d3629b183dbb21c65a43a88297d0",
+      "raw_sha256": "1692744c16973fce756b5b073006634f5d5d5bd4faa430e1ed6294ced0737c7c"
+    },
+    {
+      "path": "qualification/jane85r3-result.json",
+      "commit": "5052e378d49ec4944555fa316fd89d479b44a4e8",
+      "bytes": 334,
+      "git_sha1": "f2877024b16e3d88758d058d633e7be3e93275c6",
+      "raw_sha256": "c64015ec64ca0ec2d6b5e3acff2400693b6ffa863fe04a2bc27e7187ad19200c"
+    },
+    {
+      "path": "qualification/jane85r4-result.json",
+      "commit": "d5063fb89c175d509dc898ca7115aa5c3521d7a1",
+      "bytes": 334,
+      "git_sha1": "55e9095db2749954723b7e1012e1409d561e884d",
+      "raw_sha256": "8fa0997c1c02e8ab7160aff5d4f130cfc1d03a58d826ac309d2ff76a1fe87e65"
+    },
+    {
+      "path": "qualification/jane85r5-result.json",
+      "commit": "c6c721c3fcbbb843d5c753b6b730cafbd036f87c",
+      "bytes": 334,
+      "git_sha1": "f8574ef2c04654269fe6407a26516387f67ed030",
+      "raw_sha256": "676663cf6be11c12e0000ed7be357d795069973f29dfd39c94cc63365422a267"
+    },
+    {
+      "path": "qualification/jane85r6-result.json",
+      "commit": "e79bf74d9c595156d2eb24bf460fcc8ea56b6376",
+      "bytes": 313,
+      "git_sha1": "e041d1a76404dc652ee026432f58f0975b31530b",
+      "raw_sha256": "fe5d4c624ea23c28a79283884c9f1c1916c3f6cd549674c3e2226812ade3c2a4"
+    },
+    {
+      "path": "qualification/jane85r7-result.json",
+      "commit": "52caf54b2c7ed15a323d847707712852c37792d8",
+      "bytes": 314,
+      "git_sha1": "97a9618108d190ec24b4f0c9f2c03466b38870b5",
+      "raw_sha256": "403ef2c7be290a7db171feba86614227f818a7ab600257aebaf7580e4b515059"
+    },
+    {
+      "path": "qualification/jane85r8r-result.json",
+      "commit": "be7d6c32231d94046fd281808186c36b9e3abc95",
+      "bytes": 718,
+      "git_sha1": "138c5412dfdf5fa34b7e54a618f2dfa6019e1cd9",
+      "raw_sha256": "fe11efb5757359782024cb053710c49d753926fc82906e567c9551cd76c1eb39"
+    },
+    {
+      "path": "qualification/jane85r9-result.json",
+      "commit": "b470a25da0f4be958e35cf9ab2a97978feab50c6",
+      "bytes": 558,
+      "git_sha1": "6cc4fd5b34c0118e61a0e5d3fc14913cf37d1a0f",
+      "raw_sha256": "723f50ef704e48c67c334416eccadae1beacbda2d5e6e4a567c1281449d485e7"
+    },
+    {
+      "path": "qualification/jane85r10-result.json",
+      "commit": "8f5be44c166e8dc5117cdfe2f7192cc31fe7ba78",
+      "bytes": 559,
+      "git_sha1": "0bc8c886f0b670f0eee8af36e39de5d59ed377c2",
+      "raw_sha256": "1424c16c5d646f9df7683cebf79b2301a596ab001e178ab10fc7cdae2a012616"
+    },
+    {
+      "path": "qualification/jane85r11-result.json",
+      "commit": "fb521455c4bacccd87211b43d8786eeddb102914",
+      "bytes": 559,
+      "git_sha1": "97b2eb207316d4dd6e39f31185db95766bd95555",
+      "raw_sha256": "26dfc75dfa3796d92fcda3e475efe0a81306fc4b1bff64dd462b9424a0a905d3"
+    },
+    {
+      "path": "qualification/jane85r12r-result.json",
+      "commit": "cb2ba40130e4651dbb3b2e2436d7f3dd539c23f7",
+      "bytes": 561,
+      "git_sha1": "c38e774d74ad3645aa24158047b12570eb1f7730",
+      "raw_sha256": "38c91fcab1a08630eec31fa69c8a16d268c1c544c561ef3683a4e81326895e35"
+    },
+    {
+      "path": "qualification/jane85r13-result.json",
+      "commit": "cfde7958e40beae68a6e41b89882af51c269b35d",
+      "bytes": 559,
+      "git_sha1": "6bdebb85185a46452f648422f706ee27bb150635",
+      "raw_sha256": "247634a3aded97277f89898e3aea7a0240576d4ddfdcf4b4c05267a2202ee9b7"
+    },
+    {
+      "path": "qualification/jane85r14-result.json",
+      "commit": "62bf0539a8ecf789f3a401e29f06ced14fc92e61",
+      "bytes": 559,
+      "git_sha1": "4bb8b56db0ec25f239956ea7e49d6e163963d8fd",
+      "raw_sha256": "852f1eba4d7fcd838455f81e9d9082bd34143231b17c9c14313e931e9e2a89ef"
+    },
+    {
+      "path": "qualification/jane85r15-result.json",
+      "commit": "c108c015d2706b9b4feec1078c3db2f306de723a",
+      "bytes": 559,
+      "git_sha1": "72f4d908f8257c689669960a508244621a69bfeb",
+      "raw_sha256": "5c83a090f70116aea9d2f2afed75e9f3a2b6f57e4c1716d9874cdb65ffb179c3"
+    },
+    {
+      "path": "qualification/jane85r16-result.json",
+      "commit": "49fe8ccee74d280f145dae31b70bda51448195e6",
+      "bytes": 559,
+      "git_sha1": "98b1488a3aca55dd1f9f429ece6486b5bcf97394",
+      "raw_sha256": "de2f0c8488a0432be3ae0dbddd21c7f9960ecc857b75a582d18b62afb05ffb05"
+    },
+    {
+      "path": "qualification/jane85r17-result.json",
+      "commit": "cc55659ef875ce9ee4d7221f0ff88609e96a7337",
+      "bytes": 559,
+      "git_sha1": "954864788554688a4b93e893a7ab3c294f7835eb",
+      "raw_sha256": "541c2bec2319afe57df581169fbc1911896bce86c1d2ca9331b18ad428918d37"
+    },
+    {
+      "path": "qualification/jane85r18-result.json",
+      "commit": "c40dae33bc8a5997e4dcec440a778faeb444185b",
+      "bytes": 559,
+      "git_sha1": "0f3794e56fdb09ce137cf3983732061d2ccc0b0f",
+      "raw_sha256": "07a2d98af15cfd72d10502f410c4011adc601238932cfeeac667d2c4f5bc0dd2"
+    },
+    {
+      "path": "qualification/jane85r19-result.json",
+      "commit": "f022ffe9641ac70cf34a2de249e7a3acafb40a5c",
+      "bytes": 559,
+      "git_sha1": "6c4e0bfd42954d650b637d610fedb6a10f3b51d5",
+      "raw_sha256": "884e20861de20010b0f541079eebad71da096aff139fc9473c30dbccb40b8ec9"
+    },
+    {
+      "path": "qualification/jane85r20-result.json",
+      "commit": "b0285709bb8ce6935943dd2c05cb5fa6c76c5742",
+      "bytes": 559,
+      "git_sha1": "d0a45df7827806db5cfbe7b02337fcfbab0ea43a",
+      "raw_sha256": "e834b9de68c7334ee752a86ea1f79e146435f664447a635512758e6d3b0f4bf9"
+    },
+    {
+      "path": "qualification/jane85r21-result.json",
+      "commit": "89a86698c75c7a5ff8037c5638a18d7e63986eba",
+      "bytes": 559,
+      "git_sha1": "08bfaa9681fd8b83a5265f351ded5dfbf7459851",
+      "raw_sha256": "676b64c454c7f2538e5e604936a25a4e727f2ba83228ba590a6c4c8836f6733b"
+    },
+    {
+      "path": "qualification/jane85r22-result.json",
+      "commit": "50269fbc8c5a4b8f0bb60fa4fa7c6a382624484f",
+      "bytes": 559,
+      "git_sha1": "51606eb04a9a36b8bf96e38157659aad3f5e9fb5",
+      "raw_sha256": "2ce4d1a92c65d18d7510f06d72642fd287f0f59276e8646c4e0f0da9ac1d3043"
+    },
+    {
+      "path": "qualification/jane85r23-result.json",
+      "commit": "86deeb587764137ed5a7fcbe3cf625300dc4ed31",
+      "bytes": 559,
+      "git_sha1": "b4e5708942b8ba508ef2a5839aedd880c9678daa",
+      "raw_sha256": "45888ea80c309e41ce1774de8c440a39eb019a511ae5376de5cf7d6c2f6afa2d"
+    },
+    {
+      "path": "qualification/jane85r24-result.json",
+      "commit": "fe75a08b4973f214d4f7ebe9ceb5043a10f4827e",
+      "bytes": 559,
+      "git_sha1": "7d4ce99d2793070b05890d5109b5b4cff850101e",
+      "raw_sha256": "eee86b2e0636b2627b801c96b534939b420765f340ac1dcc37640653a065f38f"
+    },
+    {
+      "path": "qualification/jane85r25-result.json",
+      "commit": "3be49efc05f486572ce4654b2b771703f829ba07",
+      "bytes": 559,
+      "git_sha1": "bcfe3d8f36939c14f45fab22463225b3ca02359c",
+      "raw_sha256": "165124ad0fed2d639ce859719efab11951b9d6f61924198ade29dca7d0297e5c"
+    },
+    {
+      "path": "qualification/jane85r26-result.json",
+      "commit": "7deaf6c5626a9b56965e31d6daf14b5feccfbee3",
+      "bytes": 559,
+      "git_sha1": "bd5991a4d910c5edbec3c2762ea372d503e073b8",
+      "raw_sha256": "43ba96ea38a035aaf2848dcb84c12376bed7f375142e56022704178a348cb0a5"
+    },
+    {
+      "path": "qualification/jane85r27-result.json",
+      "commit": "70e9b0e3b19f389e629758d147fbc7d38c618c62",
+      "bytes": 559,
+      "git_sha1": "a58fbdf7a4582fda0db1d9acab9c68ad82b764a4",
+      "raw_sha256": "674a6d75804567406f31d3566ccdfb1abef574632efa3855513f069a449ebf13"
+    },
+    {
+      "path": "qualification/jane85r28-result.json",
+      "commit": "e3387d0c21b1d789d33731ca3bcdfd87473ccbc1",
+      "bytes": 559,
+      "git_sha1": "a00151b92118a4d7c991d0b9b59ac5c37df94fde",
+      "raw_sha256": "47ae8ea8af4b686d38591ba8562d280cfbe7e08cb11b994134ad97ee6205749f"
+    },
+    {
+      "path": "qualification/jane85r29-result.json",
+      "commit": "7bdb83fbc42cb9f648a3a716e90ac0a065379a1f",
+      "bytes": 559,
+      "git_sha1": "2f5341cd702f28c2814283e813e9bb61172f319d",
+      "raw_sha256": "84325e9873cffb534d2ad20ac0a74843c3bbbe04cefacff9aff38cf3722816e7"
+    },
+    {
+      "path": "qualification/jane85r30-result.json",
+      "commit": "643e403ecab731443ed4641d4ceadb34bbc72a36",
+      "bytes": 483,
+      "git_sha1": "d6459661e4592caf1e1e3b37ab9deb5e41a06999",
+      "raw_sha256": "0bf55c74f61bc2cff2eccde4a0c97dce927bf7b470293877c10dd3a338a9f432"
+    },
+    {
+      "path": "qualification/jane86-b01r-result.json",
+      "commit": "b67c0a3ab369204e35175df15a99b87e52137b09",
+      "bytes": 4146,
+      "git_sha1": "969c557f467a6b54d535fc0dbd9c62a7735071fe",
+      "raw_sha256": "611f40a1b6fc52257a5eadc0e4a05a4b8937823278391ca9fe2eec01a7fc794e"
+    },
+    {
+      "path": "qualification/jane86-b02-result.json",
+      "commit": "eafd67b5d9d18014548429899bdfcba8f4ce89e5",
+      "bytes": 5643,
+      "git_sha1": "383b42d7e715e0ce3a65aed1353b293ebb9cfba0",
+      "raw_sha256": "11a95b338f2321426a70e05553abd7f0d76a1578ac1aa80574e74c7a8842f2b5"
+    },
+    {
+      "path": "qualification/jane86-b03-result.json",
+      "commit": "b4ef88a7c2ad0c00c94ad2b8209be947f1173454",
+      "bytes": 6736,
+      "git_sha1": "bf4330bb80afb05046d0e8ebee892ef93f496a89",
+      "raw_sha256": "c394ba7533b3d2d0bc2de31b7a5a0ffbd551af0fb5de738e3e5a7d0512b1c237"
+    },
+    {
+      "path": "qualification/jane86-b04-result.json",
+      "commit": "f96548be4c62738734df8c3ac8c76322b252f08c",
+      "bytes": 6732,
+      "git_sha1": "9c4f78c07e94c0a52d3d364cacc0e5b68ee9eaf1",
+      "raw_sha256": "a9a9ccd69aeff08eb2c94026385b9545e878bb60a284cc0f37b36c094b920f07"
+    },
+    {
+      "path": "qualification/jane86-b05-result.json",
+      "commit": "896d0c2ce57a0050d5de5fee1a900881c9b0906a",
+      "bytes": 6732,
+      "git_sha1": "a2b92295d8000f4327849c00ec166a28713c3155",
+      "raw_sha256": "af93bbccf11f6eb07f1f5067b5dd4f67688124a709061361cffced05549a581a"
+    },
+    {
+      "path": "qualification/jane86-b06-result.json",
+      "commit": "fe841cf5292c9f0be01b27f763f51e79ad4dcd01",
+      "bytes": 6564,
+      "git_sha1": "68598e0cb2839d41b2e01732484bb97558e00161",
+      "raw_sha256": "32690e19941eed2b79c786617756d7308d03dda59294879db06dab4d3edbd5c4"
+    },
+    {
+      "path": "qualification/jane86-d01-discovery.json",
+      "commit": "63002a6b7be38cc5570aafc2e63d5b8065aab4fc",
+      "bytes": 8624,
+      "git_sha1": "4865a5aa5a26060292662488e63ee0214828d9c4",
+      "raw_sha256": "1a3e0d8e5e11e22b2a66439a6eb81023f82ad33ecde6ae7fc4ca3449d02b84bd"
+    },
+    {
+      "path": "qualification/jane87-terminal-manifest.json",
+      "commit": "23896f218f72ce5b95b6fc7ce03b671059fa20a0",
+      "bytes": 11329,
+      "git_sha1": "a06d0b7e16e67aacd2c62da86ca40022ac14ccfd",
+      "raw_sha256": "3a34841b89257df7ade5e9fe8b384ed1541691dd77895adc97d4be50f7621867"
+    }
+  ],
+  "total_bytes": 71831,
+  "git_sha1_matches": 38,
+  "secondary_digests": 38,
+  "digest_binary_bytes": 1976,
+  "execution_replayed": false,
+  "independent_custody": false,
+  "authority": "HOLD"
+}
