@@ -28,7 +28,6 @@ if(experimentHost){
  dock.append(heading,experimentHost);
  main.append(dock);
 }
-}
 const brand=document.createElement('div');brand.className='z-brand';brand.innerHTML='<strong>JANE<span>EMU</span></strong><small>THE PHOSPHOR ARCADE <b id="z-engine-state">● ROM NOT LOADED</b></small>';
 const nav=document.createElement('nav');nav.className='z-nav';nav.innerHTML='<a href="./arena.html" aria-current="page">ARCADE</a><a href="../agents/">AGENTS</a><a href="./">ARCHIVE</a><a href="https://github.com/DavidWise01/jane-emu">SOURCE</a>';
 header.prepend(brand);header.append(nav);
