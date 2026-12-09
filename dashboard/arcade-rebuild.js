@@ -10,6 +10,8 @@
  head.appendChild(nav);
  const label=document.createElement('div');label.className='jr-top';label.textContent='NES · MULTI-AGENT ANALYSIS';head.appendChild(label);
  const overlay=document.createElement('div');overlay.className='jr-empty';overlay.textContent='LOAD A .NES CARTRIDGE';stage.appendChild(overlay);
+ const frameCounter=document.getElementById('frames');
+ if(frameCounter){const syncOverlay=()=>{if(Number(frameCounter.textContent)>0)overlay.hidden=true};const observer=new MutationObserver(syncOverlay);observer.observe(frameCounter,{childList:true,characterData:true,subtree:true});addEventListener('pagehide',()=>observer.disconnect(),{once:true});syncOverlay();}
  const section=document.createElement('section');section.className='jr-observer-stack';section.setAttribute('aria-label','Color-coded observer previews');
  section.innerHTML='<div class="jr-observer-title"><span>◉ AGENT OBSERVER VIEWS</span><button type="button" id="jr-on" aria-pressed="true">OBSERVERS ON</button></div>'+
  [['JANE','ORANGE VISION','#ff962c'],['TOPH','BLACK ON GREEN','#56ff72'],['PATRICIA','BLUE VISION','#439fff']]
