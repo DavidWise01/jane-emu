@@ -78,3 +78,12 @@ Punch-Out!! cartridge: `node tests/fight_state.js PO.nes state.json` then `node 
 - The arcade is also published as a claude.ai artifact, "Jane's Home". Load your own cartridge there; it stays in your browser.
 - If a page cannot start the back-room worker (some sandboxes refuse them), it now says so on the status line and Jane thinks
   with the game paused instead, rather than silently doing nothing. Archive links are absolute so they work from anywhere.
+
+## v1.4 · 2026-12-09 · the room remembers, and Jane finds her own way to the ring
+
+- **Room memory.** Patricia's goals, Toph's cubit weights and the stint table are kept in your browser (localStorage), keyed to a hash of the cartridge. Reload the same cartridge: "welcome back". Settings → forget wipes it. Nothing leaves the browser.
+- **Patricia starts on her own.** With no goals, she runs discovery herself every 5 s. A discovery that finds none of "their" numbers counts as nothing found.
+- **The eye (START when stuck).** Every 60 frames Jane marks which pixels changed; every 10 s, if under 8% of the screen moved at all, she presses START. Measured in the ring: 11.6%–13.8% moves (thin margin, AMBER). From power-on she reached the ring alone in 42.5 s with 4 presses, and found her way back into the next fight after one ended.
+- **What a knockdown looks like.** One of "their" numbers falls to 0 after at least 3 drops and stays at 0 for 48 frames. A refill no longer counts as negative damage; the knockdown is credited to the minute in which the damage streak began.
+- **Honest stamps.** Room memory LIT. Title → ring unaided LIT (once via A presses, once via the eye). Knockdown detection AMBER: across 4 runs, Joe was never truly knocked down while the test watched; one false knockdown on byte 236 was logged before the 48-frame rule, and 0 after it.
+- Test: `tests/t_room.py` (Playwright, needs your own cartridge path; no ROM bytes are in this repo).
