@@ -50,7 +50,14 @@ class Jane{
     for(const [b,e] of ev){ this.span[b]=e.span; this.evidence[b]=e;
       if(e.up>=need&&e.idleMoved===0) G.gain.push(b); else if(e.dn>=need&&e.idleMoved===0) G.theirs.push(b); else if(e.guardUp>=need-1&&e.idleDn>=need-1) G.mine.push(b); }
     if(!attack.length) return this.goals={gain:[],theirs:[],mine:[]};
-    this.goals=G; return G; }
+    this.goals=G; this.pokeTest(attack,len); n.load(S0); return this.goals; }
+  // POKE: zero a "theirs" byte in an imagined copy; if Jane's own attacks then stop scoring, the byte was her fuel, not their health
+  pokeTest(attack,len){ const n=this.nes, S=n.save(), G=this.goals; if(!G.gain.length) return; this.pokes={};
+    const gainOf=r=>G.gain.reduce((a,b)=>a+Math.max(0,r[b]-S.ram[b]),0);
+    const base=attack.map(p=>gainOf(this.rollout(S,p,len))), best=attack[base.indexOf(Math.max(...base))], b0=Math.max(...base); if(b0<=0) return;
+    for(const b of [...G.theirs]){ n.load(S); n.ram[b]=0; const P=n.save(); const g=gainOf(this.rollout(P,best,len)); this.pokes[b]=g/b0;
+      if(g<=0.25*b0){ G.theirs=G.theirs.filter(x=>x!==b); G.mine.push(b); } }
+    n.load(S); }
   score(r0,r){ if(this.blind) return 0; const g=this.goals; if(!g) return 0; let s=0; const sp=this.span||{}, d=b=>(r[b]-r0[b])/(sp[b]||1);
     for(const b of g.gain) s+=d(b); for(const b of g.theirs) s-=d(b); for(const b of g.mine) s+=d(b); return s; }
   features(){ const r=this.nes.ram; if(!this.feat){ const all=[...(this.goals?Object.values(this.goals).flat():[])]; for(let b=0;all.length<48&&b<0x100;b++) if(!all.includes(b)) all.push(b); this.feat=all.slice(0,48); }

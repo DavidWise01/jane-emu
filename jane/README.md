@@ -42,3 +42,20 @@ Punch-Out!! cartridge: `node tests/fight_state.js PO.nes state.json` then `node 
 - Button presses are **held** (8 frames): Punch-Out ignores one-frame taps, which was the first thing that went wrong.
 
 `src/` holds the sources; `src/build.py` inlines them into `index.html` and checks the inlined copies byte for byte.
+
+## v1.1 · 2026-12-09 (appended)
+
+- **Sound.** The sound chip (APU) is built: two pulse channels, triangle, noise and the sample (DMC) channel, with the frame
+  sequencer and its IRQ. blargg `apu_test`: **8 / 8**, including the jitter and timing ROMs. It starts on RUN (browsers need a click).
+- **The arcade, redrawn to the "Phosphor Arcade" mockup:** header, NES EMULATOR panel, RUN / LOAD / FPS / CLOCK / SYNC / RESET,
+  and three OBSERVERS sharing one framebuffer: **Jane** (the planner), **Toph** (the cubit), **Patricia** (the goals; click her
+  card to discover). Click Jane or Toph to hand them the controller; any arrow key and you have it. AGENTS, ARCHIVE and SOURCE
+  views; settings behind the gear.
+- **Jane thinks in a back room.** A Web Worker with its own console plans from a save state while the game keeps 60 fps and
+  Toph covers the gap. Browser test, same moment, 45 s each: back room **60 fps, 9 punches**; paused thinking 16 fps, 9 punches.
+- **Goals: a poke test** zeroes each "theirs" byte in an imagined copy; if Jane's attacks then stop scoring, the byte was her fuel.
+  It moved one byte ($09D). **AMBER, not solved:** Little Mac's hearts ($347) are still labelled "theirs", so Jane spends them.
+  Poking hearts to 0 or 1 does not stop her punches in the imagined copy, and the "gain" set she measures against is noisy.
+  Flip it by hand: AGENTS → Patricia → click the row.
+- **Not done this round:** anticipating Joe's tells and getting up off the canvas. Glass Joe never attacks a man who stands
+  still (3000 idle frames, no damage), so there was no knockdown to learn from.
