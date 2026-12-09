@@ -5,7 +5,7 @@ const main=document.querySelector('body>main'),header=document.querySelector('bo
 const grid=main?.querySelector('.grid'),toolbar=main?.querySelector('.toolbar'),stage=grid?.querySelector('.stage-panel'),game=document.getElementById('game'),roster=document.getElementById('chrome-roster');
 if(!main||!header||!grid||!toolbar||!stage||!game||!roster){console.error('ZERO: missing original NES anchors; original view retained');return;}
 document.body.classList.add('zero');
-const brand=document.createElement('div');brand.className='z-brand';brand.innerHTML='<strong>JANE<span>EMU</span></strong><small>THE PHOSPHOR ARCADE <b>● LIVE ENGINE</b></small>';
+const brand=document.createElement('div');brand.className='z-brand';brand.innerHTML='<strong>JANE<span>EMU</span></strong><small>THE PHOSPHOR ARCADE <b id="z-engine-state">● ROM NOT LOADED</b></small>';
 const nav=document.createElement('nav');nav.className='z-nav';nav.innerHTML='<a href="./arena.html" aria-current="page">ARCADE</a><a href="../agents/">AGENTS</a><a href="./">ARCHIVE</a><a href="https://github.com/DavidWise01/jane-emu">SOURCE</a>';
 header.prepend(brand);header.append(nav);
 const title=stage.querySelector('.row');if(title){title.querySelector('h2').textContent='01 / LIVE NES · PHOSPHOR DISPLAY'}
@@ -22,10 +22,22 @@ const tools=document.getElementById('chrome-advanced');if(tools){tools.open=fals
 const retained=document.createElement('div');retained.className='z-retained';main.append(retained);if(tools)retained.append(tools);
 [...main.children].filter(c=>c!==toolbar&&c!==grid&&c!==retained).forEach(c=>retained.append(c));
 const panel=document.createElement('div');panel.className='z-controls-title';panel.textContent='03 / REAL GAME CONTROLS';toolbar.prepend(panel);
-const file=document.getElementById('romAll');file?.addEventListener('change',()=>{const t=document.getElementById('z-load-message');if(t)t.textContent=file.files?.[0]?.name||'NO CARTRIDGE SELECTED';});
+const file=document.getElementById('romAll'),engineState=document.getElementById('z-engine-state'),loadMessage=document.getElementById('z-load-message');
+function reportCartridge(){
+ const selected=file?.files?.[0];const frames=Number(document.getElementById('frames')?.textContent||0);
+ const playing=Number.isFinite(frames)&&frames>0;
+ if(engineState)engineState.textContent=playing?'● NES FRAMES OBSERVED':selected?'◌ CARTRIDGE SELECTED':'○ ROM NOT LOADED';
+ if(loadMessage)loadMessage.textContent=playing?'REAL NES FRAMEBUFFER ACTIVE':selected?selected.name:'LOAD A LOCAL .NES CARTRIDGE TO PLAY';
+}
+file?.addEventListener('change',reportCartridge);
+const frameCounter=document.getElementById('frames');
+const frameWatcher=frameCounter?new MutationObserver(reportCartridge):null;
+if(frameCounter)frameWatcher.observe(frameCounter,{childList:true,subtree:true,characterData:true});
+reportCartridge();
 const cvs=[...obs.querySelectorAll('canvas')],ctx=cvs.map(c=>c.getContext('2d',{willReadFrequently:true}));const sampler=document.createElement('canvas');sampler.width=160;sampler.height=140;const sc=sampler.getContext('2d',{willReadFrequently:true});const status=document.getElementById('z-observer-status');const toggle=document.getElementById('z-sample');
 let enabled=true,previous=-1;toggle.addEventListener('click',()=>{enabled=!enabled;toggle.textContent=enabled?'PREVIEWS ON':'PREVIEWS OFF';toggle.setAttribute('aria-pressed',String(enabled));status.textContent=enabled?'Preview sampling enabled':'Preview sampling disabled · emulator continues normally';});
 function tick(){if(!enabled||document.hidden)return;try{
+if(!file?.files?.length&&Number(document.getElementById('frames')?.textContent||0)===0){status.textContent='No ROM loaded · no frame sampling';return;}
 const doc=game.contentDocument;if(!doc){status.textContent='Game iframe not yet accessible';return;}
 const frame=doc.getElementById('nesCanvas')||[...doc.querySelectorAll('canvas')].find(c=>c.width>=200&&c.height>=180&&c.width/c.height<1.5);
 if(!frame){status.textContent='Awaiting the NES framebuffer';return;}
@@ -34,7 +46,7 @@ sc.drawImage(frame,0,0,160,140);const src=sc.getImageData(0,0,160,140);const sha
 ctx.forEach((out,i)=>{if(!out)return;const pixels=new Uint8ClampedArray(src.data);for(let j=0;j<pixels.length;j+=4){const l=(pixels[j]*54+pixels[j+1]*183+pixels[j+2]*19)>>8;const k=Math.max(0,Math.min(1,(l-10)/215));pixels[j]=shades[i][0]*k;pixels[j+1]=shades[i][1]*k;pixels[j+2]=shades[i][2]*k;pixels[j+3]=255;}out.putImageData(new ImageData(pixels,160,140),0,0);});
 status.textContent='One NES framebuffer · three color observations · no duplicate emulation';
 }catch(e){status.textContent='Preview unavailable: '+String(e.message||e)+' · main emulator unaffected';}}
-const timer=setInterval(tick,750);window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});tick();
+const timer=setInterval(tick,750);window.addEventListener('pagehide',()=>{clearInterval(timer);frameWatcher?.disconnect();},{once:true});tick();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
