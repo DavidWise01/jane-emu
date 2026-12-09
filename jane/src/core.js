@@ -1,5 +1,5 @@
 // JANE CORE · an NES written from zero: 6502 CPU, 2C02 picture chip, controller, mappers 0 1 2 3 4 9.
-// No borrowed emulator code. Sound registers are accepted and ignored (silent).
+// No borrowed emulator code. Sound: two pulse channels, triangle, noise and the sample (DMC) channel.
 'use strict';
 const NES_PALETTE=['7C7C7C','0000FC','0000BC','4428BC','940084','A80020','A81000','881400','503000','007800','006800','005800','004058','000000','000000','000000',
 'BCBCBC','0078F8','0058F8','6844FC','D800CC','E40058','F83800','E45C10','AC7C00','00B800','00A800','00A844','008888','000000','000000','000000',
@@ -58,13 +58,77 @@ function makeMapper(cart,nes){
   return m;
 }
 
+// ---------------- the sound chip (2A03 APU) ----------------
+const LEN=[10,254,20,2,40,4,80,6,160,8,60,10,14,12,26,14,12,16,24,18,48,20,96,22,192,24,72,26,16,28,32,30];
+const DUTY=[[0,1,0,0,0,0,0,0],[0,1,1,0,0,0,0,0],[0,1,1,1,1,0,0,0],[1,0,0,1,1,1,1,1]];
+const TRI=[15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
+const NOISE=[4,8,16,32,64,96,128,160,202,254,380,508,762,1016,2034,4068];
+const DMCR=[428,380,340,320,286,254,226,214,190,160,142,128,106,84,72,54];
+class APU{
+  constructor(nes){ this.nes=nes; this.synth=false; this.rate=44100; this.buf=null; this.acc=0;
+    this.p=[0,1].map(i=>({i,en:0,len:0,halt:0,cv:0,vol:0,duty:0,seq:0,timer:0,per:0,start:0,dec:0,div:0,sw:0,swEn:0,swP:0,swNeg:0,swSh:0,swDiv:0,swRel:0}));
+    this.t={en:0,len:0,halt:0,lin:0,linLoad:0,linRel:0,timer:0,per:0,seq:0};
+    this.n={en:0,len:0,halt:0,cv:0,vol:0,start:0,dec:0,div:0,timer:0,per:4,mode:0,sr:1};
+    this.d={en:0,irqEn:0,loop:0,rate:428,timer:428,out:0,addr0:0xc000,len0:1,addr:0xc000,rem:0,buf:0,empty:1,shift:0,bits:8,silent:1,irq:false};
+    this.mode=0; this.irqInhibit=0; this.frameIrq=false; this.fc=0; this.cyc=0; this.pend=-1; this.pendVal=0; }
+  irq(){ return this.frameIrq||this.d.irq; }
+  catchUp(to){ while(this.cyc<to){ this.tick(); this.cyc++; } }
+  // ---- registers ----
+  write(a,v){ const r=a-0x4000;
+    if(r<8){ const c=this.p[r>>2]; switch(r&3){
+      case 0: c.duty=v>>6; c.halt=(v>>5)&1; c.cv=(v>>4)&1; c.vol=v&15; break;
+      case 1: c.swEn=v>>7; c.swP=(v>>4)&7; c.swNeg=(v>>3)&1; c.swSh=v&7; c.swRel=1; break;
+      case 2: c.per=(c.per&0x700)|v; break;
+      case 3: c.per=(c.per&0xff)|((v&7)<<8); if(c.en) c.len=LEN[v>>3]; c.seq=0; c.start=1; break; } return; }
+    const t=this.t, n=this.n, d=this.d;
+    switch(a){
+      case 0x4008: t.halt=v>>7; t.linLoad=v&0x7f; break; case 0x400a: t.per=(t.per&0x700)|v; break;
+      case 0x400b: t.per=(t.per&0xff)|((v&7)<<8); if(t.en) t.len=LEN[v>>3]; t.linRel=1; break;
+      case 0x400c: n.halt=(v>>5)&1; n.cv=(v>>4)&1; n.vol=v&15; break; case 0x400e: n.mode=v>>7; n.per=NOISE[v&15]; break;
+      case 0x400f: if(n.en) n.len=LEN[v>>3]; n.start=1; break;
+      case 0x4010: d.irqEn=v>>7; d.loop=(v>>6)&1; d.rate=DMCR[v&15]; if(!d.irqEn) d.irq=false; break;
+      case 0x4011: d.out=v&0x7f; break; case 0x4012: d.addr0=0xc000+v*64; break; case 0x4013: d.len0=v*16+1; break;
+      case 0x4015: this.p[0].en=v&1; this.p[1].en=(v>>1)&1; t.en=(v>>2)&1; n.en=(v>>3)&1;
+        for(const c of [this.p[0],this.p[1],t,n]) if(!c.en) c.len=0;
+        d.irq=false; if(v&16){ if(!d.rem){ d.addr=d.addr0; d.rem=d.len0; this.dmcFetch(); } } else d.rem=0; break;
+      case 0x4017: this.mode=v>>7; this.irqInhibit=(v>>6)&1; if(this.irqInhibit) this.frameIrq=false; this.pend=(this.cyc&1)?4:3; this.pendVal=v; break; } }
+  status(){ const v=(this.p[0].len?1:0)|(this.p[1].len?2:0)|(this.t.len?4:0)|(this.n.len?8:0)|(this.d.rem?16:0)|(this.frameIrq?64:0)|(this.d.irq?128:0); this.frameIrq=false; return v; }
+  // ---- clocks ----
+  quarter(){ for(const c of [this.p[0],this.p[1],this.n]){ if(c.start){ c.start=0; c.dec=15; c.div=c.vol; } else if(c.div===0){ c.div=c.vol; if(c.dec) c.dec--; else if(c.halt) c.dec=15; } else c.div--; }
+    const t=this.t; if(t.linRel) t.lin=t.linLoad; else if(t.lin) t.lin--; if(!t.halt) t.linRel=0; }
+  half(){ for(const c of [this.p[0],this.p[1],this.t,this.n]) if(c.len&&!c.halt) c.len--;
+    for(const c of this.p){ const tgt=this.target(c); if(c.swDiv===0&&c.swEn&&c.swSh&&c.per>=8&&tgt<=0x7ff) c.per=tgt; if(c.swDiv===0||c.swRel){ c.swDiv=c.swP; c.swRel=0; } else c.swDiv--; } }
+  target(c){ const ch=c.per>>c.swSh; return c.swNeg?c.per-ch-(c.i===0?1:0):c.per+ch; }
+  tick(){ // one CPU cycle
+    if(this.pend>=0&&--this.pend<0){ this.fc=0; if(this.pendVal&0x80){ this.quarter(); this.half(); } }
+    const f=++this.fc;
+    if(this.mode===0){ if(f===7457||f===22371) this.quarter(); else if(f===14913){ this.quarter(); this.half(); }
+      else if(f===29828){ if(!this.irqInhibit) this.frameIrq=true; } else if(f===29829){ this.quarter(); this.half(); if(!this.irqInhibit) this.frameIrq=true; }
+      else if(f===29830){ if(!this.irqInhibit) this.frameIrq=true; this.fc=0; } }
+    else { if(f===7457||f===22371) this.quarter(); else if(f===14913||f===37281){ this.quarter(); this.half(); } else if(f===37282) this.fc=0; }
+    const d=this.d; if(--d.timer<=0){ d.timer=d.rate; this.dmcClock(); }
+    if(!this.synth) return;
+    const t=this.t; if(--t.timer<0){ t.timer=t.per; if(t.len&&t.lin&&t.per>1) t.seq=(t.seq+1)&31; }
+    if(this.cyc&1){ for(const c of this.p){ if(--c.timer<0){ c.timer=c.per; c.seq=(c.seq+1)&7; } }
+      const n=this.n; if(--n.timer<0){ n.timer=n.per; const fb=(n.sr&1)^((n.sr>>(n.mode?6:1))&1); n.sr=(n.sr>>1)|(fb<<14); } }
+    this.acc+=this.rate; if(this.acc>=1789773){ this.acc-=1789773; if(this.buf) this.buf.push(this.sample()); } }
+  dmcFetch(){ const d=this.d; if(d.empty&&d.rem){ d.buf=this.nes.rd(d.addr); d.empty=0; d.addr=d.addr===0xffff?0x8000:d.addr+1; if(--d.rem===0){ if(d.loop){ d.addr=d.addr0; d.rem=d.len0; } else if(d.irqEn) d.irq=true; } } }
+  dmcClock(){ const d=this.d; if(!d.silent){ if(d.shift&1){ if(d.out<=125) d.out+=2; } else if(d.out>=2) d.out-=2; } d.shift>>=1;
+    if(--d.bits<=0){ d.bits=8; if(d.empty) d.silent=1; else { d.silent=0; d.shift=d.buf; d.empty=1; this.dmcFetch(); } } }
+  sample(){ const pv=c=>(c.len&&c.per>=8&&this.target(c)<=0x7ff&&DUTY[c.duty][c.seq])?(c.cv?c.vol:c.dec):0;
+    const p=pv(this.p[0])+pv(this.p[1]), n=this.n, nv=(n.len&&!(n.sr&1))?(n.cv?n.vol:n.dec):0, tv=TRI[this.t.seq];
+    const po=p?95.88/(8128/p+100):0, tn=(tv||nv||this.d.out)?159.79/(1/(tv/8227+nv/12241+this.d.out/22638)+100):0; return po+tn; }
+  state(){ return JSON.parse(JSON.stringify({p:this.p,t:this.t,n:this.n,d:this.d,mode:this.mode,irqInhibit:this.irqInhibit,frameIrq:this.frameIrq,fc:this.fc,cyc:this.cyc,pend:this.pend,pendVal:this.pendVal})); }
+  load(s){ const c=JSON.parse(JSON.stringify(s)); this.p=c.p; this.t=c.t; this.n=c.n; this.d=c.d; ({mode:this.mode,irqInhibit:this.irqInhibit,frameIrq:this.frameIrq,fc:this.fc,cyc:this.cyc,pend:this.pend,pendVal:this.pendVal}=c); }
+}
+
 // ---------------- the console ----------------
 class NES{
   constructor(romBytes){
     this.cart=parseINES(romBytes); this.map=makeMapper(this.cart,this);
     this.ram=new Uint8Array(2048); this.vram=new Uint8Array(4096); this.pal=new Uint8Array(32); this.oam=new Uint8Array(256);
     this.frame=new Uint32Array(256*240); this.pads=[0,0]; this.padShift=[0,0]; this.strobe=0;
-    this.cyc=0; this.frames=0; this.trace=null; this.hooks={};
+    this.cyc=0; this.frames=0; this.trace=null; this.hooks={}; this.apu=new APU(this); this.opc=0;
     this.reset();
   }
   reset(){ const c=this; c.A=0; c.X=0; c.Y=0; c.S=0xfd; c.P=0x24; c.PC=c.rd(0xfffc)|(c.rd(0xfffd)<<8); c.cyc=7; c.nmiPend=false; c.stall=0;
@@ -82,6 +146,7 @@ class NES{
       if(r===7){ let v; const ad=this.v&0x3fff; if(ad<0x3f00){ v=this.buf; this.buf=this.ppuRead(ad); } else { v=this.ppuRead(ad); this.buf=this.vram[this.ntIndex(ad)]; } this.v=(this.v+((this.ctrl&4)?32:1))&0x7fff; return v; }
       return 0; }
     if(a===0x4016||a===0x4017){ const p=a-0x4016; if(this.strobe) return 0x40|(this.pads[p]&1); const v=0x40|(this.padShift[p]&1); this.padShift[p]=(this.padShift[p]>>1)|0x80; return v; }
+    if(a===0x4015){ this.apu.catchUp(this.cyc+this.opc); return this.apu.status(); }
     if(a<0x4020) return 0;
     if(a<0x8000) return a>=0x6000?this.map.prgRam[a-0x6000]:0;
     return this.map.prgRead(a); }
@@ -96,13 +161,14 @@ class NES{
       return; }
     if(a===0x4014){ const base=v<<8; for(let i=0;i<256;i++){ this.oam[(this.oamAddr+i)&0xff]=this.rd(base+i); } this.stall+=513+(this.cyc&1); return; }
     if(a===0x4016){ this.strobe=v&1; if(this.strobe){ this.padShift[0]=this.pads[0]; this.padShift[1]=this.pads[1]; } return; }
+    if(a<0x4018){ this.apu.catchUp(this.cyc+this.opc); this.apu.write(a,v); return; }
     if(a<0x4020) return;
     if(a<0x8000){ if(a>=0x6000) this.map.prgRam[a-0x6000]=v; return; }
     this.map.prgWrite(a,v); }
   // ---- CPU ----
   push(v){ this.wr(0x100|this.S,v); this.S=(this.S-1)&0xff; } pull(){ this.S=(this.S+1)&0xff; return this.rd(0x100|this.S); }
   nz(v){ this.P=(this.P&0x7d)|(v&0x80)|((v&0xff)?0:2); return v&0xff; }
-  irqLine(){ return this.map.irq; }
+  irqLine(){ return this.map.irq||this.apu.irq(); }
   interrupt(vec,brk){ this.push(this.PC>>8); this.push(this.PC&0xff); this.push((this.P|0x20|(brk?0x10:0))&0xff&(brk?0xff:0xef)); this.P|=4; this.PC=this.rd(vec)|(this.rd(vec+1)<<8); return 7; }
   step(){ // one instruction (or interrupt); returns CPU cycles
     if(this.stall>0){ const s=this.stall; this.stall=0; return s; }
@@ -110,7 +176,7 @@ class NES{
     if(this.irqLine()&&!(this.P&4)) return this.interrupt(0xfffe,false);
     const pc=this.PC, op=this.rd(pc); if(this.trace) this.trace(this,pc,op);
     const e=OPS[op]; if(!e) throw Error('opcode '+op.toString(16)+' at '+pc.toString(16)+' is not a 6502 instruction this core runs');
-    this.PC=(pc+1)&0xffff; this.extra=0; const ad=MODES[e[1]](this); e[0](this,ad,e[1]); return e[2]+this.extra; }
+    this.PC=(pc+1)&0xffff; this.extra=0; this.opc=e[2]-1; const ad=MODES[e[1]](this); this.opc=e[2]-1+this.extra; e[0](this,ad,e[1]); return e[2]+this.extra; }
   // ---- PPU, one dot ----
   ppuDot(){
     const on=(this.mask&0x18)!==0, s=this.scan, d=this.dot;
@@ -143,16 +209,16 @@ class NES{
       if(s&&(!c||!spPri[x])) c=s; line[base+x]=this.pal[c?this.palIdx(0x3f00|c):0]; }
   }
   // ---- run ----
-  runFrame(){ const f=this.frames; let guard=0; while(this.frames===f&&guard++<200000){ const c=this.step(); this.cyc+=c; for(let i=0;i<c*3;i++) this.ppuDot(); } return this.frame; }
+  runFrame(){ const f=this.frames; let guard=0; while(this.frames===f&&guard++<200000){ const c=this.step(); this.cyc+=c; this.apu.catchUp(this.cyc); for(let i=0;i<c*3;i++) this.ppuDot(); } return this.frame; }
   rgba(out){ for(let i=0;i<61440;i++){ const p=NES_PALETTE[this.frame[i]&63], o=i*4; out[o]=p[0]; out[o+1]=p[1]; out[o+2]=p[2]; out[o+3]=255; } return out; }
   save(){ return {cpu:[this.A,this.X,this.Y,this.S,this.P,this.PC,this.cyc,this.nmiPend?1:0,this.stall],
     ppu:[this.ctrl,this.mask,this.status,this.oamAddr,this.v,this.t,this.fx,this.w,this.buf,this.scan,this.dot,this.odd?1:0,this.hitDot,this.frames],
     ram:this.ram.slice(), vram:this.vram.slice(), pal:this.pal.slice(), oam:this.oam.slice(), prgRam:this.map.prgRam.slice(),
-    chr:this.cart.chrRam?this.cart.chr.slice():null, map:JSON.parse(JSON.stringify(this.map.state())), irq:this.map.irq, pads:this.pads.slice(), shift:this.padShift.slice(), strobe:this.strobe}; }
+    chr:this.cart.chrRam?this.cart.chr.slice():null, map:JSON.parse(JSON.stringify(this.map.state())), irq:this.map.irq, pads:this.pads.slice(), shift:this.padShift.slice(), strobe:this.strobe, apu:this.apu.state()}; }
   load(s){ [this.A,this.X,this.Y,this.S,this.P,this.PC,this.cyc,this.nmiPend,this.stall]=s.cpu; this.nmiPend=!!this.nmiPend;
     [this.ctrl,this.mask,this.status,this.oamAddr,this.v,this.t,this.fx,this.w,this.buf,this.scan,this.dot,this.odd,this.hitDot,this.frames]=s.ppu; this.odd=!!this.odd;
     this.ram.set(s.ram); this.vram.set(s.vram); this.pal.set(s.pal); this.oam.set(s.oam); this.map.prgRam.set(s.prgRam); if(s.chr) this.cart.chr.set(s.chr);
-    this.map.load(s.map); this.map.irq=s.irq; this.pads=s.pads.slice(); this.padShift=s.shift.slice(); this.strobe=s.strobe; }
+    this.map.load(s.map); this.map.irq=s.irq; this.pads=s.pads.slice(); this.padShift=s.shift.slice(); this.strobe=s.strobe; if(s.apu) this.apu.load(s.apu); }
 }
 
 // ---------------- addressing modes ----------------
