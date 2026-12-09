@@ -1,0 +1,225 @@
+{
+  "phase": "86-B06",
+  "discovery_commit": "63002a6b7be38cc5570aafc2e63d5b8065aab4fc",
+  "receipts": [
+    {
+      "phase": 26,
+      "path": "qualification/jane85r26-result.json",
+      "commit": "7deaf6c5626a9b56965e31d6daf14b5feccfbee3",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/7deaf6c5626a9b56965e31d6daf14b5feccfbee3/qualification/jane85r26-result.json",
+      "blob": "bd5991a4d910c5edbec3c2762ea372d503e073b8",
+      "receipt": {
+        "phase": "85-R26",
+        "start": 4957,
+        "end": 4962,
+        "mutations": 238056,
+        "controls": 6,
+        "unexpected_matches": 0,
+        "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+        "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+        "seconds": 0.8467279910000798,
+        "per_prefix": [
+          {
+            "prefix": 4957,
+            "mutations": 39656
+          },
+          {
+            "prefix": 4958,
+            "mutations": 39664
+          },
+          {
+            "prefix": 4959,
+            "mutations": 39672
+          },
+          {
+            "prefix": 4960,
+            "mutations": 39680
+          },
+          {
+            "prefix": 4961,
+            "mutations": 39688
+          },
+          {
+            "prefix": 4962,
+            "mutations": 39696
+          }
+        ]
+      }
+    },
+    {
+      "phase": 27,
+      "path": "qualification/jane85r27-result.json",
+      "commit": "70e9b0e3b19f389e629758d147fbc7d38c618c62",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/70e9b0e3b19f389e629758d147fbc7d38c618c62/qualification/jane85r27-result.json",
+      "blob": "a58fbdf7a4582fda0db1d9acab9c68ad82b764a4",
+      "receipt": {
+        "phase": "85-R27",
+        "start": 4963,
+        "end": 4968,
+        "mutations": 238344,
+        "controls": 6,
+        "unexpected_matches": 0,
+        "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+        "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+        "seconds": 0.8711917910000011,
+        "per_prefix": [
+          {
+            "prefix": 4963,
+            "mutations": 39704
+          },
+          {
+            "prefix": 4964,
+            "mutations": 39712
+          },
+          {
+            "prefix": 4965,
+            "mutations": 39720
+          },
+          {
+            "prefix": 4966,
+            "mutations": 39728
+          },
+          {
+            "prefix": 4967,
+            "mutations": 39736
+          },
+          {
+            "prefix": 4968,
+            "mutations": 39744
+          }
+        ]
+      }
+    },
+    {
+      "phase": 28,
+      "path": "qualification/jane85r28-result.json",
+      "commit": "e3387d0c21b1d789d33731ca3bcdfd87473ccbc1",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/e3387d0c21b1d789d33731ca3bcdfd87473ccbc1/qualification/jane85r28-result.json",
+      "blob": "a00151b92118a4d7c991d0b9b59ac5c37df94fde",
+      "receipt": {
+        "phase": "85-R28",
+        "start": 4969,
+        "end": 4974,
+        "mutations": 238632,
+        "controls": 6,
+        "unexpected_matches": 0,
+        "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+        "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+        "seconds": 0.8869722089999996,
+        "per_prefix": [
+          {
+            "prefix": 4969,
+            "mutations": 39752
+          },
+          {
+            "prefix": 4970,
+            "mutations": 39760
+          },
+          {
+            "prefix": 4971,
+            "mutations": 39768
+          },
+          {
+            "prefix": 4972,
+            "mutations": 39776
+          },
+          {
+            "prefix": 4973,
+            "mutations": 39784
+          },
+          {
+            "prefix": 4974,
+            "mutations": 39792
+          }
+        ]
+      }
+    },
+    {
+      "phase": 29,
+      "path": "qualification/jane85r29-result.json",
+      "commit": "7bdb83fbc42cb9f648a3a716e90ac0a065379a1f",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/7bdb83fbc42cb9f648a3a716e90ac0a065379a1f/qualification/jane85r29-result.json",
+      "blob": "2f5341cd702f28c2814283e813e9bb61172f319d",
+      "receipt": {
+        "phase": "85-R29",
+        "start": 4975,
+        "end": 4980,
+        "mutations": 238920,
+        "controls": 6,
+        "unexpected_matches": 0,
+        "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+        "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+        "seconds": 0.8457624060000057,
+        "per_prefix": [
+          {
+            "prefix": 4975,
+            "mutations": 39800
+          },
+          {
+            "prefix": 4976,
+            "mutations": 39808
+          },
+          {
+            "prefix": 4977,
+            "mutations": 39816
+          },
+          {
+            "prefix": 4978,
+            "mutations": 39824
+          },
+          {
+            "prefix": 4979,
+            "mutations": 39832
+          },
+          {
+            "prefix": 4980,
+            "mutations": 39840
+          }
+        ]
+      }
+    },
+    {
+      "phase": 30,
+      "path": "qualification/jane85r30-result.json",
+      "commit": "643e403ecab731443ed4641d4ceadb34bbc72a36",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/643e403ecab731443ed4641d4ceadb34bbc72a36/qualification/jane85r30-result.json",
+      "blob": "d6459661e4592caf1e1e3b37ab9deb5e41a06999",
+      "receipt": {
+        "phase": "85-R30",
+        "start": 4981,
+        "end": 4984,
+        "mutations": 159440,
+        "controls": 4,
+        "unexpected_matches": 0,
+        "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+        "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+        "seconds": 0.5787800330000437,
+        "per_prefix": [
+          {
+            "prefix": 4981,
+            "mutations": 39848
+          },
+          {
+            "prefix": 4982,
+            "mutations": 39856
+          },
+          {
+            "prefix": 4983,
+            "mutations": 39864
+          },
+          {
+            "prefix": 4984,
+            "mutations": 39872
+          }
+        ]
+      }
+    }
+  ],
+  "recorded_mutations": 1113392,
+  "controls": 28,
+  "gaps": 0,
+  "overlaps": 0,
+  "execution_replayed": false,
+  "independent_custody": false,
+  "authority": "HOLD"
+}
