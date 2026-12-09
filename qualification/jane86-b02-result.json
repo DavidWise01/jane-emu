@@ -1,0 +1,181 @@
+{
+  "phase": "86-B02",
+  "discovery_commit": "63002a6b7be38cc5570aafc2e63d5b8065aab4fc",
+  "receipts": [
+    {
+      "phase": 6,
+      "path": "qualification/jane85r6-result.json",
+      "commit": "e79bf74d9c595156d2eb24bf460fcc8ea56b6376",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/e79bf74d9c595156d2eb24bf460fcc8ea56b6376/qualification/jane85r6-result.json",
+      "blob": "e041d1a76404dc652ee026432f58f0975b31530b",
+      "receipt": {
+        "phase": "85-R6",
+        "start": 4837,
+        "end": 4842,
+        "mutations": 232296,
+        "controls": 6,
+        "unexpected_matches": 0,
+        "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+        "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+        "seconds": 0.886044443000003
+      }
+    },
+    {
+      "phase": 7,
+      "path": "qualification/jane85r7-result.json",
+      "commit": "52caf54b2c7ed15a323d847707712852c37792d8",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/52caf54b2c7ed15a323d847707712852c37792d8/qualification/jane85r7-result.json",
+      "blob": "97a9618108d190ec24b4f0c9f2c03466b38870b5",
+      "receipt": {
+        "phase": "85-R7",
+        "start": 4843,
+        "end": 4848,
+        "mutations": 232584,
+        "controls": 6,
+        "unexpected_matches": 0,
+        "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+        "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+        "seconds": 0.7928095350000604
+      }
+    },
+    {
+      "phase": 8,
+      "path": "qualification/jane85r8r-result.json",
+      "commit": "be7d6c32231d94046fd281808186c36b9e3abc95",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/be7d6c32231d94046fd281808186c36b9e3abc95/qualification/jane85r8r-result.json",
+      "blob": "138c5412dfdf5fa34b7e54a618f2dfa6019e1cd9",
+      "receipt": {
+        "phase": "85-R8-R",
+        "start": 4849,
+        "end": 4854,
+        "mutations": 232872,
+        "controls": 6,
+        "unexpected_matches": 0,
+        "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+        "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+        "seconds": 0.8114260299998932,
+        "per_prefix": [
+          {
+            "prefix": 4849,
+            "mutations": 38792
+          },
+          {
+            "prefix": 4850,
+            "mutations": 38800
+          },
+          {
+            "prefix": 4851,
+            "mutations": 38808
+          },
+          {
+            "prefix": 4852,
+            "mutations": 38816
+          },
+          {
+            "prefix": 4853,
+            "mutations": 38824
+          },
+          {
+            "prefix": 4854,
+            "mutations": 38832
+          }
+        ]
+      }
+    },
+    {
+      "phase": 9,
+      "path": "qualification/jane85r9-result.json",
+      "commit": "b470a25da0f4be958e35cf9ab2a97978feab50c6",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/b470a25da0f4be958e35cf9ab2a97978feab50c6/qualification/jane85r9-result.json",
+      "blob": "6cc4fd5b34c0118e61a0e5d3fc14913cf37d1a0f",
+      "receipt": {
+        "phase": "85-R9",
+        "start": 4855,
+        "end": 4860,
+        "mutations": 233160,
+        "controls": 6,
+        "unexpected_matches": 0,
+        "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+        "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+        "seconds": 0.9066583529993295,
+        "per_prefix": [
+          {
+            "prefix": 4855,
+            "mutations": 38840
+          },
+          {
+            "prefix": 4856,
+            "mutations": 38848
+          },
+          {
+            "prefix": 4857,
+            "mutations": 38856
+          },
+          {
+            "prefix": 4858,
+            "mutations": 38864
+          },
+          {
+            "prefix": 4859,
+            "mutations": 38872
+          },
+          {
+            "prefix": 4860,
+            "mutations": 38880
+          }
+        ]
+      }
+    },
+    {
+      "phase": 10,
+      "path": "qualification/jane85r10-result.json",
+      "commit": "8f5be44c166e8dc5117cdfe2f7192cc31fe7ba78",
+      "url": "https://github.com/DavidWise01/jane-emu/blob/8f5be44c166e8dc5117cdfe2f7192cc31fe7ba78/qualification/jane85r10-result.json",
+      "blob": "0bc8c886f0b670f0eee8af36e39de5d59ed377c2",
+      "receipt": {
+        "phase": "85-R10",
+        "start": 4861,
+        "end": 4866,
+        "mutations": 233448,
+        "controls": 6,
+        "unexpected_matches": 0,
+        "registry_sha256": "a0755bb577adf22e0374dcea39fd30b8e74744742411eee2dbf3681c6d6f065c",
+        "inventory_sha256": "934d8dd95eb9df5ad3a7af87f20cd64da3e550d74eb88fcb028bdbb829822d29",
+        "seconds": 0.8126466930000049,
+        "per_prefix": [
+          {
+            "prefix": 4861,
+            "mutations": 38888
+          },
+          {
+            "prefix": 4862,
+            "mutations": 38896
+          },
+          {
+            "prefix": 4863,
+            "mutations": 38904
+          },
+          {
+            "prefix": 4864,
+            "mutations": 38912
+          },
+          {
+            "prefix": 4865,
+            "mutations": 38920
+          },
+          {
+            "prefix": 4866,
+            "mutations": 38928
+          }
+        ]
+      }
+    }
+  ],
+  "recorded_mutations": 1164360,
+  "controls": 30,
+  "gaps": 0,
+  "overlaps": 0,
+  "execution_replayed": false,
+  "independent_custody": false,
+  "authority": "HOLD"
+}
