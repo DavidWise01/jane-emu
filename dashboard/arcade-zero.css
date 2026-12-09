@@ -43,3 +43,9 @@ body.zero button:focus-visible,body.zero a:focus-visible,body.zero input:focus-v
 @media(max-width:900px){body.zero>main>.grid{grid-template-columns:1fr!important}body.zero .stage-panel>.game{aspect-ratio:256/230!important}body.zero .z-observers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}body.zero .z-observer-head,body.zero #z-observer-status{grid-column:1/-1}.z-observer-label{display:block}.z-observer-label small{display:block}.z-observer canvas{height:100px}}
 @media(max-width:520px){body.zero>header{padding:12px!important}body.zero>main{padding:10px!important}body.zero .z-observers{grid-template-columns:1fr}.z-observer canvas{height:130px}body.zero .stage-panel>.game{border-width:4px!important;border-radius:15px!important}}
 @media(prefers-reduced-motion:reduce){body.zero *,body.zero *::before,body.zero *::after{animation:none!important;transition:none!important}}
+
+/* ZERO visibility recovery: the old chrome-minimal stylesheet explicitly hides the
+   original experimental checkbox panel. Restore the real controls, no proxies. */
+body.zero.chrome-minimal>main>.toolbar #av305-experiments{display:inline-flex!important;flex:1 1 100%!important;flex-wrap:wrap!important;align-items:center!important;gap:10px!important;visibility:visible!important;min-height:30px!important}
+body.zero.chrome-minimal>main>.toolbar #av305-experiments label{display:inline-flex!important;align-items:center!important;gap:4px!important;cursor:pointer!important;color:#a8ffd0!important}
+body.zero.chrome-minimal>main>.toolbar #av305-experiments input[type=checkbox]{width:16px!important;height:16px!important;accent-color:#64ff8b!important}
