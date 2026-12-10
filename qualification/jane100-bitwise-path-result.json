@@ -1,0 +1,366 @@
+{
+  "phase": "100",
+  "source_commit": "e987ba336c1d64dde59804674c2dbed6db4631f2",
+  "source_blob": "cc5c22f23deb7d9d0170834dd45dd8200351482f",
+  "inventory_commit": "8f5740d0116018fb64e7228a6eec7bf0ee0f283b",
+  "inventory_blob": "4062d873c12c039e0afcbbf733f8051a89b4c3be",
+  "root": "abbb82138a2fa7d3793dd7f0eee02ad8c220e2f55b06385aa012611523463a14",
+  "method": "Flip each raw path byte bit and each encoded u32 path length bit separately; retain all other encoded bytes and original proof orientation; reconstruct leaf and six parent hashes against fixed root. Mutations are raw encoding tests, not parser tests.",
+  "known_answer_tests": 2,
+  "authentic_controls": 38,
+  "path_bytes": 1351,
+  "path_input_rejections": 10808,
+  "length_prefix_rejections": 1216,
+  "mutation_rejections": 12024,
+  "unexpected_acceptances": 0,
+  "total_checks": 12062,
+  "leaf_hashes": 12062,
+  "parent_hashes": 72372,
+  "results": [
+    {
+      "ordinal": 0,
+      "path": "qualification/jane85r-prefix-4807-4812.json",
+      "path_bytes": 43,
+      "authentic": 1,
+      "path_rejected": 344,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 1,
+      "path": "qualification/jane85r2-result.json",
+      "path_bytes": 34,
+      "authentic": 1,
+      "path_rejected": 272,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 2,
+      "path": "qualification/jane85r3-result.json",
+      "path_bytes": 34,
+      "authentic": 1,
+      "path_rejected": 272,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 3,
+      "path": "qualification/jane85r4-result.json",
+      "path_bytes": 34,
+      "authentic": 1,
+      "path_rejected": 272,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 4,
+      "path": "qualification/jane85r5-result.json",
+      "path_bytes": 34,
+      "authentic": 1,
+      "path_rejected": 272,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 5,
+      "path": "qualification/jane85r6-result.json",
+      "path_bytes": 34,
+      "authentic": 1,
+      "path_rejected": 272,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 6,
+      "path": "qualification/jane85r7-result.json",
+      "path_bytes": 34,
+      "authentic": 1,
+      "path_rejected": 272,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 7,
+      "path": "qualification/jane85r8r-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 8,
+      "path": "qualification/jane85r9-result.json",
+      "path_bytes": 34,
+      "authentic": 1,
+      "path_rejected": 272,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 9,
+      "path": "qualification/jane85r10-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 10,
+      "path": "qualification/jane85r11-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 11,
+      "path": "qualification/jane85r12r-result.json",
+      "path_bytes": 36,
+      "authentic": 1,
+      "path_rejected": 288,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 12,
+      "path": "qualification/jane85r13-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 13,
+      "path": "qualification/jane85r14-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 14,
+      "path": "qualification/jane85r15-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 15,
+      "path": "qualification/jane85r16-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 16,
+      "path": "qualification/jane85r17-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 17,
+      "path": "qualification/jane85r18-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 18,
+      "path": "qualification/jane85r19-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 19,
+      "path": "qualification/jane85r20-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 20,
+      "path": "qualification/jane85r21-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 21,
+      "path": "qualification/jane85r22-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 22,
+      "path": "qualification/jane85r23-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 23,
+      "path": "qualification/jane85r24-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 24,
+      "path": "qualification/jane85r25-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 25,
+      "path": "qualification/jane85r26-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 26,
+      "path": "qualification/jane85r27-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 27,
+      "path": "qualification/jane85r28-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 28,
+      "path": "qualification/jane85r29-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 29,
+      "path": "qualification/jane85r30-result.json",
+      "path_bytes": 35,
+      "authentic": 1,
+      "path_rejected": 280,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 30,
+      "path": "qualification/jane86-b01r-result.json",
+      "path_bytes": 37,
+      "authentic": 1,
+      "path_rejected": 296,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 31,
+      "path": "qualification/jane86-b02-result.json",
+      "path_bytes": 36,
+      "authentic": 1,
+      "path_rejected": 288,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 32,
+      "path": "qualification/jane86-b03-result.json",
+      "path_bytes": 36,
+      "authentic": 1,
+      "path_rejected": 288,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 33,
+      "path": "qualification/jane86-b04-result.json",
+      "path_bytes": 36,
+      "authentic": 1,
+      "path_rejected": 288,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 34,
+      "path": "qualification/jane86-b05-result.json",
+      "path_bytes": 36,
+      "authentic": 1,
+      "path_rejected": 288,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 35,
+      "path": "qualification/jane86-b06-result.json",
+      "path_bytes": 36,
+      "authentic": 1,
+      "path_rejected": 288,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 36,
+      "path": "qualification/jane86-d01-discovery.json",
+      "path_bytes": 39,
+      "authentic": 1,
+      "path_rejected": 312,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 37,
+      "path": "qualification/jane87-terminal-manifest.json",
+      "path_bytes": 43,
+      "authentic": 1,
+      "path_rejected": 344,
+      "length_prefix_rejected": 32,
+      "unexpected": 0
+    }
+  ],
+  "source_bytes_rehashed": false,
+  "independent_custody": false,
+  "authority": "HOLD"
+}
