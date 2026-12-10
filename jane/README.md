@@ -237,3 +237,13 @@ Asked: "now you play it and redo it".
   - Toph's net learns to copy the eye from Jane's numbers alone. AMBER: untested.
   - ▶ CLAUDE'S TAPE replays my game.
   - Live, cold start: real fight in 15 s, 222 damage and 9 star uppercuts in 105 s, then **beat Glass Joe and advanced to the second opponent**. No errors.
+
+## v3.1 — phosphor screen, Jane's sight in red / orange / blue (2026-12-10)
+- Asked: "make the screen phosphor green and have jane see in orange, red, blue".
+- Screen: each colour is drawn as its brightness on a green tube, with faint scanlines and glow. **Ornament**: Jane's eye still reads the console's real colours.
+- Jane's sight, drawn only while the eye is boxing (body / face / star / dodge):
+  - **red**: Joe's gloves, the exact pixels her eye counts;
+  - **orange**: the hairline-to-gloves gap she measures, with the px value and BODY/FACE beside it;
+  - **blue**: Little Mac, whom she watches for "tired" and "down".
+- During walk-ins, counts and menus the overlay stays off: the first build drew a −50 px nonsense gap there and tinted the ref's cap and the HUD heart red. Fixed.
+- Browser check: 61 fps, no errors; screenshots in a close-up fight show a 24 px gap → BODY.
