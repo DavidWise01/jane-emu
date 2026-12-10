@@ -1,0 +1,283 @@
+{
+  "phase": "96",
+  "source_commit": "e987ba336c1d64dde59804674c2dbed6db4631f2",
+  "source_blob": "cc5c22f23deb7d9d0170834dd45dd8200351482f",
+  "root": "abbb82138a2fa7d3793dd7f0eee02ad8c220e2f55b06385aa012611523463a14",
+  "method": "Reconstruct authentic leaf from pinned Phase 94 fields; flip each of 256 bits in each of six sibling digests separately; recompute all six parent hashes against fixed root",
+  "known_answer_tests": 2,
+  "authentic_controls": 38,
+  "mutation_rejections": 58368,
+  "unexpected_acceptances": 0,
+  "total_checks": 58406,
+  "results": [
+    {
+      "ordinal": 0,
+      "path": "qualification/jane85r-prefix-4807-4812.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 1,
+      "path": "qualification/jane85r2-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 2,
+      "path": "qualification/jane85r3-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 3,
+      "path": "qualification/jane85r4-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 4,
+      "path": "qualification/jane85r5-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 5,
+      "path": "qualification/jane85r6-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 6,
+      "path": "qualification/jane85r7-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 7,
+      "path": "qualification/jane85r8r-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 8,
+      "path": "qualification/jane85r9-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 9,
+      "path": "qualification/jane85r10-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 10,
+      "path": "qualification/jane85r11-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 11,
+      "path": "qualification/jane85r12r-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 12,
+      "path": "qualification/jane85r13-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 13,
+      "path": "qualification/jane85r14-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 14,
+      "path": "qualification/jane85r15-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 15,
+      "path": "qualification/jane85r16-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 16,
+      "path": "qualification/jane85r17-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 17,
+      "path": "qualification/jane85r18-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 18,
+      "path": "qualification/jane85r19-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 19,
+      "path": "qualification/jane85r20-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 20,
+      "path": "qualification/jane85r21-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 21,
+      "path": "qualification/jane85r22-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 22,
+      "path": "qualification/jane85r23-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 23,
+      "path": "qualification/jane85r24-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 24,
+      "path": "qualification/jane85r25-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 25,
+      "path": "qualification/jane85r26-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 26,
+      "path": "qualification/jane85r27-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 27,
+      "path": "qualification/jane85r28-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 28,
+      "path": "qualification/jane85r29-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 29,
+      "path": "qualification/jane85r30-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 30,
+      "path": "qualification/jane86-b01r-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 31,
+      "path": "qualification/jane86-b02-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 32,
+      "path": "qualification/jane86-b03-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 33,
+      "path": "qualification/jane86-b04-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 34,
+      "path": "qualification/jane86-b05-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 35,
+      "path": "qualification/jane86-b06-result.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 36,
+      "path": "qualification/jane86-d01-discovery.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 37,
+      "path": "qualification/jane87-terminal-manifest.json",
+      "authentic": 1,
+      "rejected": 1536,
+      "unexpected": 0
+    }
+  ],
+  "source_bytes_rehashed": false,
+  "independent_custody": false,
+  "authority": "HOLD"
+}
