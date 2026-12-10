@@ -264,3 +264,8 @@ Asked: "now you play it and redo it".
 - ✦ Seen screens (up to 3,000 fingerprints) are saved in each cartridge's room and handed to both thinking rooms on return.
 - Tests: first visit → real fight 16 s. Eye off → real fight 15 s with 2 door presses and no password screen. 67 screens seen → saved → 67 restored after reload. No errors.
 - Still AMBER: no other game has been tested.
+
+## v3.3+1 — recheck after the merge (2026-12-10)
+- main had PR #10 (v1.8) and PR #11 (up to v2.0+1). v3.0–v3.3 were pushed after PR #11's snapshot and are **not on main yet**.
+- The live page equals main's index.html byte for byte (md5 3ed0a034…). Real browser on https://davidwise01.github.io/jane-emu/jane/: no freeze, 60.1 fps, real fight 15 s, two WASM thinking rooms, no errors. **The freeze is fixed on the live site.**
+- Bug found live: the late guard widened on every answer while old late decisions were still counted, and ratcheted to 128 frames (13% late). Fix: clear its record after each widening. Retest with the planner fighting (eye off): 131 on time, 3 late, window 32, no ratchet.
