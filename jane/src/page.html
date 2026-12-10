@@ -118,10 +118,10 @@ for(const [k,v] of CHECKS) $('checks').insertAdjacentHTML('beforeend',`<tr><td>$
 function startWorker(){ try{ startWorker0(); worker.onerror=()=>noWorker('the worker failed'); setTimeout(()=>{ if(worker&&!worker.alive) noWorker('no answer from the worker'); },8000); worker.postMessage({ping:1}); }catch(e){ noWorker(e.message); } }
 function noWorker(why){ if(worker){ try{ worker.terminate(); }catch(e){} } worker=null; waiting=false; mode='wait'; const m=$('mode'); if(m){ m.value='wait'; m.disabled=true; } $('st2').textContent='this page cannot run a back room here ('+why+'): Jane thinks with the game paused'; }
 function startWorker0(){ const src=document.getElementById('core').textContent+'\n'+document.getElementById('jane').textContent+`
-let n=null, j=null; onmessage=e=>{ const m=e.data; if(m.ping){ postMessage({pong:1}); return; } if(m.rom){ n=new NES(m.rom); j=new Jane(n); return; }
+let n=null, j=null; onmessage=e=>{ const m=e.data; if(m.ping){ postMessage({pong:1}); return; } if(m.rom){ n=new NES(m.rom); j=new Jane(n); return; } if(m.discover){ n.load(m.state); const t=Date.now(); j.discover(); postMessage({disc:1,goals:j.goals,span:j.span,evidence:j.evidence,ms:Date.now()-t,manual:m.manual}); return; }
   n.load(m.state); j.goals=m.goals; j.span=m.span; j.cur=m.cur; const best=j.plan(); postMessage({best,scores:j.lastScores,think:j.thinkFrames}); };`;
   worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-  worker.onmessage=e=>{ if(e.data.pong){ worker.alive=true; return; } const {best,scores,think}=e.data; const flat=isFlat(scores); if(flat){ if(PAT.flatSince==null) PAT.flatSince=nes.frames; } else PAT.flatSince=null; waiting=false; if(!jane) return; jane.lastScores=scores; jane.workerThink=think; jane.thinkFrames=think;
+  worker.onmessage=e=>{ if(e.data.pong){ worker.alive=true; return; } if(e.data.disc){ discovered(e.data); return; } const {best,scores,think}=e.data; const flat=isFlat(scores); if(flat){ if(PAT.flatSince==null) PAT.flatSince=nes.frames; } else PAT.flatSince=null; waiting=false; if(!jane) return; jane.lastScores=scores; jane.workerThink=think; jane.thinkFrames=think;
     if(reqFeat&&jane.cubit) jane.cubit.learn(reqFeat,best);
     let pick=best; if(PAT.advice!=null&&scores[PAT.advice]===scores[best]) pick=PAT.advice; // ties go to Patricia's advice
     if(driver==='jane'){ jane.cur=pick; jane.why='the back room imagined each move '+jane.H+' frames ahead'+(pick!==best?' · tie broken by Patricia':''); }
@@ -143,12 +143,17 @@ $('run').onclick=()=>{ if(!nes) return; running=!running; audioOn(); setSynth();
 $('reset').onclick=()=>{ if(nes){ nes.reset(); $('st2').textContent='reset'; } };
 $('gear').onclick=()=>$('settings').classList.toggle('on'); $('forget').onclick=()=>{ try{ if(romKey) localStorage.removeItem(romKey); }catch(e){} $('st2').textContent='this room is forgotten; reload the cartridge to start fresh'; }; $('rot').onchange=e=>{ ROTA.on=e.target.checked; ROTA.cur=null; }; $('mode').onchange=e=>{ mode=e.target.value; if(jane) jane.pl=null; };
 $('save').onclick=()=>{ if(nes){ saved=nes.save(); $('st2').textContent='saved at frame '+nes.frames; } }; $('load').onclick=()=>{ if(nes&&saved){ nes.load(saved); if(jane) jane.pl=null; $('st2').textContent='restored frame '+nes.frames; } };
-function autoDiscover(){ const synth=nes.apu.synth; nes.apu.synth=false; const S=nes.save(); jane.discover(); nes.load(S); nes.apu.synth=synth; jane.feat=null; jane.cubit=null;
-  const n=jane.goals.theirs.length?Object.values(jane.goals).flat().length:0; PAT.autos=(PAT.autos||0)+1;   // no 'their' number found = nothing to fight yet
+function discoverAsk(manual){ /* the worker plays every move and rewinds on its own copy; the game here keeps running */
+  if(worker&&worker.alive){ if(PAT.discovering) return; PAT.discovering=true; worker.postMessage({discover:1,state:nes.save(),manual}); if(manual){ $('st1').textContent='DISCOVERING'; $('st2').textContent='Patricia plays every move and rewinds, in the back room…'; } return; }
+  const t=performance.now(), synth=nes.apu.synth; nes.apu.synth=false; const S=nes.save(); jane.discover(); nes.load(S); nes.apu.synth=synth;   /* no worker: the old way, which blocks the page */
+  discovered({goals:jane.goals,span:jane.span,evidence:jane.evidence,ms:performance.now()-t,manual}); }
+function discovered(d){ PAT.discovering=false; if(!jane) return; jane.goals=d.goals; jane.span=d.span; jane.evidence=d.evidence; jane.feat=null; jane.cubit=null; jane.pl=null; PAT.discoverMs=d.ms;
+  const n=jane.goals.theirs.length?Object.values(jane.goals).flat().length:0; PAT.autos=(PAT.autos||0)+1;
+  if(d.manual){ $('st1').textContent=running?'RUNNING':'READY'; $('st2').textContent='Patricia found '+Object.values(jane.goals).flat().length+' goal bytes in '+(d.ms/1000).toFixed(1)+' s'; renderGoals(); saveRoom(); return; }
   if(!n){ jane.goals=null; pressStart('empty discovery'); PAT.said='no move changes anything here: pressing START'; }
   else { renderGoals(); saveRoom(); PAT.said='Patricia found '+n+' goal bytes on her own'; } }
-function discover(){ if(!jane) return; $('st1').textContent='DISCOVERING'; $('st2').textContent='Patricia plays every move and rewinds…'; setTimeout(()=>{ const t=performance.now(), synth=nes.apu.synth; nes.apu.synth=false; const S=nes.save(); jane.discover(); nes.load(S); nes.apu.synth=synth; jane.feat=null; jane.cubit=null; renderGoals(); saveRoom();
-  $('st1').textContent=running?'RUNNING':'READY'; $('st2').textContent='Patricia found '+Object.values(jane.goals).flat().length+' goal bytes in '+((performance.now()-t)/1000).toFixed(1)+' s'; },30); }
+function autoDiscover(){ discoverAsk(false); }
+function discover(){ if(!jane) return; discoverAsk(true); }
 $('discover').onclick=discover; $('discover2').onclick=discover;
 document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button[data-v]').forEach(x=>x.classList.toggle('on',x===b)); document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v)); });
 document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{ if(c.dataset.who==='patricia'){ discover(); return; } setDriver(c.dataset.who); ROTA.cur=null; });

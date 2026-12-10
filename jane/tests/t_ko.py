@@ -29,7 +29,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1672,'height':945}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto('file://'+page_path); pg.evaluate('localStorage.clear()'); pg.reload()
     pg.set_input_files('.romin >> nth=0',rom); pg.wait_for_function('window.__jane.nes',timeout=20000); pg.click('#run')
-    pg.evaluate(LOAD); pg.wait_for_function("__jane.jane&&__jane.jane.goals&&__jane.jane.goals.theirs.length>0",timeout=180000,polling=1000)   # she discovers on her own
+    pg.evaluate(LOAD); pg.wait_for_function("__jane.jane&&__jane.jane.goals&&__jane.jane.goals.theirs.length>0",timeout=400000,polling=1000)   # she discovers on her own
     has=pg.evaluate("__jane.jane.goals.theirs.includes(0x398)"); print('    Joe health byte among "theirs":',has, ' theirs:',pg.evaluate("__jane.jane.goals.theirs.length"))
     goals=pg.evaluate("JSON.stringify(__jane.jane.goals)")
     held,ev=fight(pg,False); print(f'    truth: Joe at 0 for {held*0.25:.2f} s · knockdowns logged on bytes {ev}')

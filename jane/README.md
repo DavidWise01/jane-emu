@@ -110,3 +110,10 @@ Punch-Out!! cartridge: `node tests/fight_state.js PO.nes state.json` then `node 
 - **Results with the fix.** From the title to a real fight, nobody at the keys (truth: ring visible and `$4B0`=0): 9–42 s with 1–2 presses. Wait mode: real fight in 33 s at 35 game frames/s. t_ko 6/6: known knockdown logged on Joe's byte, hidden-byte known-bad, learned bar 0.066 under the quietest fight (0.104), no START from the eye in the ring.
 - **Carried from the draft:** all START presses go through `pressStart(why)` and are logged with a reason; wait mode plans every 32 frames (64 while flat), 17 → 35 frames/s; `$4B0` as test-only truth for demo vs real fight; START measured harmless in a fight; the headless probes are in `tests/probes/`.
 - **Carried from v1.5.1:** the avatars and SYNC IDLE.
+
+### v1.6.1 · "mapper 9 freezes"
+
+- **Measured: the freeze was the page, not the chip.** About 5 s after RUN, the page blocked for **30,041 ms**: Patricia's automatic discovery, run on the same thread that draws the screen (`tests/probes/stalls.py`, browser long-task timer).
+- **Mapper 9 is fine in two cores.** `tests/probes/freeze_hunt.mjs` drives this core and JSNES 3.1.0 (Apache-2.0, its own mapper 9) into a real fight (12 s), then about 12 minutes of punching. Hard freezes (a frame that never ends) 0/0; soft freezes (picture unchanged 20 s while buttons are pressed) 0/0.
+- **Fix:** discovery runs in the worker, on its own copy of the machine. The game keeps playing while Patricia thinks (about 50 s for a discovery there). Worst main-thread stall over 2 minutes: **82 ms**, at a steady 61 fps. Without a worker, the old blocking path remains as a fallback.
+- Tests after the fix: title → real fight 42 s; t_ko 6/6.
