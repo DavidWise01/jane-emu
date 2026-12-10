@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JANE EMU · Arcade</title>
+<title>JANE EMU · Arcade · v3.4</title>
 <style>
 :root{--bg:#fbf8f3;--card:#fffdf9;--ink:#1d1f24;--dim:#6b6f76;--line:#e8e3da;--green:#1fbf75;--green-d:#128a52;--green-l:#dcf6e8;--pink:#ff5aa8;--orange:#ff8a5c;--blue:#5ac8e8;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--mono)}
@@ -647,7 +647,7 @@ function askPlan(o){ const sg=screenSig(realF); o.sig=sg; o.dark=screenOne(realF
 function planAnswer(d){ const e={data:d}; const {best,scores,think}=e.data; if(e.data.ms!=null){ PAT.planMs=e.data.ms; (PAT.planLog=PAT.planLog||[]).push(e.data.ms); if(PAT.planLog.length>200) PAT.planLog.shift(); } const flat=isFlat(scores); if(flat){ if(PAT.flatSince==null) PAT.flatSince=nes.frames; } else PAT.flatSince=null; waiting=false; if(!jane) return; jane.lastScores=scores; jane.workerThink=think; jane.thinkFrames=think;
     if(reqFeat&&jane.cubit) jane.cubit.learn(reqFeat,best);
     let pick=best; if(PAT.advice!=null&&scores[PAT.advice]===scores[best]) pick=PAT.advice; // ties go to Patricia's advice
-    if(e.data.forT!=null){ if(driver==='jane') PAT.next={best:pick,forT:e.data.forT}; const L=(PAT.planLog||[]).slice().sort((a,b)=>a-b), med=L.length?L[L.length>>1]:900; jane.every=Math.min(128,Math.max(16,Math.ceil(med*60/1000*1.15/16)*16)); { const LT=PAT.late||[], lr=LT.length>=20?LT.reduce((a,b)=>a+b,0)/LT.length:0; PAT.lateRate=lr; if(lr>.1){ PAT.widen=Math.min(128,(PAT.widen||jane.every)+16); PAT.late=[]; }   /* v3.3+1: judge the new width on fresh decisions; before, it widened on every answer and ratcheted to 128 (found live on the merged page) */ else if(LT.length>=30&&lr<.03&&PAT.widen) PAT.widen=PAT.widen>jane.every+16?PAT.widen-16:0; if(PAT.widen) jane.every=Math.max(jane.every,PAT.widen); }   /* ✦ late guard: more than 1 in 10 recent decisions late → widen 16 frames; under 3 in 100 → narrow again */   /* fair test: deciding every 16 frames is what wins; widen only when thinking can't keep up */ }
+    if(e.data.forT!=null){ if(driver==='jane') PAT.next={best:pick,forT:e.data.forT}; const L=(PAT.planLog||[]).slice().sort((a,b)=>a-b), med=L.length?L[L.length>>1]:900; jane.every=Math.min(128,Math.max(16,Math.ceil(med*60*SPEED/1000*1.15/16)*16));   /* v3.4: game frames per second = 60 × SPEED */ { const LT=PAT.late||[], lr=LT.length>=20?LT.reduce((a,b)=>a+b,0)/LT.length:0; PAT.lateRate=lr; if(lr>.1){ PAT.widen=Math.min(128,(PAT.widen||jane.every)+16); PAT.late=[]; }   /* v3.3+1: judge the new width on fresh decisions; before, it widened on every answer and ratcheted to 128 (found live on the merged page) */ else if(LT.length>=30&&lr<.03&&PAT.widen) PAT.widen=PAT.widen>jane.every+16?PAT.widen-16:0; if(PAT.widen) jane.every=Math.max(jane.every,PAT.widen); }   /* ✦ late guard: more than 1 in 10 recent decisions late → widen 16 frames; under 3 in 100 → narrow again */   /* fair test: deciding every 16 frames is what wins; widen only when thinking can't keep up */ }
     else if(driver==='jane'){ jane.cur=pick; jane.why='the back room imagined each move '+jane.H+' frames ahead'+(pick!==best?' · tie broken by Patricia':''); }
     else if(lastReq!=null){ watchAgree.push(lastReq===best?1:0); if(watchAgree.length>100) watchAgree.shift(); if(ROTA.cur) ROTA.cur.agree.push(lastReq===best?1:0); } }
 function boot(bytes,name){ try{ romBytes=new Uint8Array(bytes); nes=new NES(romBytes.slice()); jane=new Jane(nes); jane.every=16; if(worker) worker.terminate(); startWorker();
@@ -660,7 +660,10 @@ addEventListener('drop',e=>{ e.preventDefault(); $('drop').style.display='none';
 function audioOn(){ if(SAFE.nosound) return; if(actx||!nes) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); gain=actx.createGain(); gain.gain.value=$('vol').value/100*.8; gain.connect(actx.destination);
   node=actx.createScriptProcessor(2048,0,1); node.onaudioprocess=e=>{ const o=e.outputBuffer.getChannelData(0), b=nes&&nes.apu.buf||[]; let mean=0; for(const v of b) mean+=v; mean=b.length?mean/b.length:0;
     for(let i=0;i<o.length;i++) o[i]=i<b.length&&$('snd').checked?(b[i]-mean)*1.6:0; if(nes) nes.apu.buf=b.slice(o.length).slice(-8192); }; node.connect(gain); } catch(e){} }
-function setSynth(){ if(nes){ nes.apu.synth=true; nes.apu.rate=actx?actx.sampleRate:44100; if(!nes.apu.buf) nes.apu.buf=[]; } }
+/* ✦ v3.4 speed: the console makes 60 frames a second; 2× runs its clock twice as fast (120 fps). The sound engine is told half the sample rate, so it stays in step with the game, pitched up like a fast-forwarded tape. */
+let SPEED=(()=>{ try{ return +localStorage.getItem('jane-speed')||2; }catch(e){ return 2; } })();
+function setSpeed(v){ SPEED=v; try{ localStorage.setItem('jane-speed',String(v)); }catch(e){} if(nes&&nes.apu&&nes.apu.synth) nes.apu.rate=(actx?actx.sampleRate:44100)/SPEED; }
+function setSynth(){ if(nes){ nes.apu.synth=true; nes.apu.rate=(actx?actx.sampleRate:44100)/SPEED; if(!nes.apu.buf) nes.apu.buf=[]; } }
 $('vol').oninput=()=>{ if(gain) gain.gain.value=$('vol').value/100*.8; };
 $('run').onclick=()=>{ if(!nes) return; running=!running; audioOn(); setSynth(); $('run').textContent=running?'❚❚ PAUSE':'▶ RUN'; $('st1').textContent=running?'RUNNING':'PAUSED'; };
 $('reset').onclick=()=>{ if(nes){ nes.reset(); $('st2').textContent='reset'; } };
@@ -876,7 +879,7 @@ function loop(now){ requestAnimationFrame(loop);
       else if(jane.due()&&(jane.t-(jane.t0||0))>=((PAT.flatRun||0)>=2?64:32)&&!jane.t2){   // wait mode plans every 32 frames, every 64 while nothing matters
         if(!jane.cubit){ const x=jane.features(); jane.cubit=new Cubit(x.length,jane.P.length); } const synth=nes.apu.synth; nes.apu.synth=false; jane.planBegin(); nes.apu.synth=synth; jane.t2=1; }
       else { if(PAT.tap>0){ nes.pads[0]=PAT.tap>4?8:0; PAT.tap--; } else nes.pads[0]=padMask(jane.pad()); jane.t++; jane.t2=0; eye(false); nes.runFrame(); realF.set(nes.frame); fpsN++; } }
-    else { acc+=Math.min(50,now-last); while(acc>=16.64){ acc-=16.64; oneFrame(); } } }
+    else { acc+=Math.min(50,now-last); const step=16.64/SPEED; while(acc>=step){ acc-=step; oneFrame(); } } }   /* ✦ v3.4: SPEED 2 = 120 game frames a second */
   last=now; drawPhosphor();
   if(now-fpsT>1000){ $('fps').textContent=fpsN; fpsN=0; fpsT=now; }
   if((tick++&7)===0){ if(nes){ const s=Math.floor(nes.frames/60); $('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
@@ -976,6 +979,7 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     else plain(); }; })();
 // ---- Claude's ideas, listed in the app (each marked ✦ where it lives) ----
 (function(){ const IDEAS=[
+  ["120 fps (v3.4)",'LIT',"You asked for 120 fps. The console's own clock makes 60 frames a second, so 120 means running it twice as fast; a 120 Hz screen alone would only show each frame twice. ⏩ 120 FPS is the default, ▶ 60 FPS is the real speed, and the page remembers your choice. Sound stays in step with the game (pitched up). Jane's thinking is timed in game frames, so at 2× her plans arrive later in game time, and her late guard widens her window to keep her on time."],
   ["Direction pad on every screen but doors (v3.3)",'AMBER',"Before, Jane could only use the direction pad when her 'in a fight' test said yes. That's a Punch-Out idea, and it would cripple exploring in a game with no fights. Now the pad is kept off only on door screens (menus where START was just found to matter), which is exactly where the old CONTINUE trap lived."],
   ["Remembered screens (v3.3)",'AMBER',"The screens she has seen (up to 3,000 fingerprints) are saved in each cartridge's room and handed to both thinking rooms on return, so curiosity keeps going where it left off instead of starting over."],
   ["Curiosity, for any cartridge (v3.2)",'AMBER',"So Jane can explore any game you load: each future she imagines is scored by Patricia's goals AND by how rarely she has seen the screen it leads to (a 16×15 fingerprint of the picture). A future that fades to one colour (often a death or a reset) is marked down. When the goals are silent (every move scores the same), curiosity decides; when they speak, it stays out. A first version also nudged when goals spoke; one run with it scored 35 damage vs 55 without. RETRACTED as a cause: a rerun where curiosity never acted (0 overrules) also scored 35. The gap was run-to-run noise (120 vs 161 plans). The silence-only version is kept because it's the safe one. Claude's eye now wakes only for the cartridge he played. Tested on Punch-Out only: no other games could be built here. Your cartridges are the real test."],
@@ -1004,7 +1008,8 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     e.title="Jane boxes with the rules Claude played by (on), or with her own planner (off)"; e.onclick=()=>{ CE.on=!CE.on; CE.q.length=0; lab(); };
     t.textContent="▶ CLAUDE'S TAPE"; t.title="Watch Claude's own game from power-on: a loss, a rematch, a TKO"; t.onclick=()=>{ if(driver==='tape'){ setDriver('jane'); t.textContent="▶ CLAUDE'S TAPE"; } else { playTape(); t.textContent='■ STOP TAPE'; } };
     const cu=document.createElement('button'); const lc=()=>{ cu.textContent='✦ CURIOSITY: '+(EXPLORE.on?'ON':'OFF'); cu.classList.toggle('on',EXPLORE.on); }; lc(); cu.title='Jane prefers moves that lead to screens she has rarely seen (any cartridge)'; cu.onclick=()=>{ EXPLORE.on=!EXPLORE.on; lc(); };
-    bar.append(e,t,cu); document.body.appendChild(bar); }
+    const sp=document.createElement('button'); const ls=()=>{ sp.textContent=SPEED===2?'⏩ 120 FPS':'▶ 60 FPS'; sp.classList.toggle('on',SPEED===2); }; ls(); sp.title='120 fps runs the console twice as fast; 60 fps is the real speed'; sp.onclick=()=>{ setSpeed(SPEED===2?1:2); ls(); };
+    bar.append(e,t,cu,sp); document.body.appendChild(bar); }
   const b=document.createElement('button'); b.id='ideasBtn'; b.textContent='✦ CLAUDE\'S IDEAS ('+IDEAS.length+')'; document.body.appendChild(b);
   const box=document.createElement('div'); box.id='ideas'; document.body.appendChild(box);
   box.innerHTML='<h4>✦ CLAUDE\'S IDEAS IN THIS APP</h4><div style="font-size:12px;color:#666">Everything marked ✦ was Claude\'s idea, not yours. Status: LIT = measured and holds · AMBER = built, not yet proven · ORN = decoration.</div>'+

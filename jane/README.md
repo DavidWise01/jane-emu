@@ -272,3 +272,10 @@ Asked: "now you play it and redo it".
 
 ## v3.3+2 — screens explored, in Patricia's window (2026-12-10)
 - Patricia's marquee and footer show how many different screens Jane has seen. Counted every half second from the main loop, whoever is playing: counting only at plan requests showed 1 screen while the eye boxed. Test: 48 screens in 40 s, 61 fps, no errors.
+
+## v3.4 — 120 fps (2026-12-10)
+- Asked: "make it run at 120 fps". The console's clock makes 60 frames a second, so 120 fps means running it twice as fast; a 120 Hz screen alone would only show each frame twice.
+- ✦ ⏩ 120 FPS (default) / ▶ 60 FPS switch, remembered between visits. Sound is told half the sample rate, so it stays in step with the game, pitched up. The version is in the title bar.
+- Measured (planner alone, eye off): 118.7 game fps; real fight 8 s (16 s at 1×).
+- Bug found and fixed: the window rule assumed 60 frames a second. At 2× that gave 30 late of 151 decisions (20%); with 60 × SPEED it gives 9 of 156 (6%), window 48 frames.
+- With the eye on: 120.1 fps, no errors.
