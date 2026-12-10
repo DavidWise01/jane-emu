@@ -136,3 +136,15 @@ Punch-Out!! cartridge: `node tests/fight_state.js PO.nes state.json` then `node 
 LIT for Glass Joe, round 1, two starting moments. Neither Jane got tired (hearts at 0).
 
 **Why it's not in the page yet (DEAD when wired in):** in the page, the game keeps running while the back room thinks. 13 moves × 64 frames = 832 imagined frames per decision, 3× the old cost, so her dodges arrive after the punch. Toph's net was also trained for 9 moves. In the page: the known knockdown was missed, and the title → fight test failed. Next: plan from where the game *will be* (predict ahead by the expected thinking time), or imagine fewer frames per move, then wire it in.
+
+## v1.7 · 2026-12-10 · the back room thinks in WebAssembly
+
+**Why:** on the JS core, one of Jane's decisions (9 moves imagined 32 frames ahead) took **3.9 s**, so every decision arrived about 230 frames after the moment it was about. That, more than anything, is why she boxed badly in the page.
+
+**What:** `src/nes.c` is a line-for-line C port of `core.js`: 6502, picture chip, mappers 0 1 2 3 4 9, and the timing half of the sound chip (no synthesis; imagination needs no sound). It compiles with plain `clang --target=wasm32` (no Emscripten) to `src/nes.wasm`, 23.7 KB. All machine state is one struct, so a save or rewind is one copy. Two exact fast-forwards: the picture chip jumps to the next dot where something happens, and the sound chip's clock jumps to its next event. Sizes that are powers of two wrap with a mask instead of a division. `src/wnes.js` is the glue; `src/wasm_adapter.js` makes it look like the JS core to Jane (save/load/ram/pads/runFrame). The worker starts on JS and switches to WASM when it loads. If WASM can't load, it stays on JS.
+
+**The real game still runs on the JS core, with sound.** Only Jane's imagination moved.
+
+**Exactness gate (LIT):** `tests/t_wasm.js` runs WASM and JS side by side from power-on, comparing RAM, every pixel and the CPU registers every frame for 1,800 frames: 7/7 identical (instr_test-v5, cpu_interrupts, apu_test, vram_access, MMC3 scanline timing, nmi_sync, Punch-Out). Known-bad: one RAM byte changed → caught. It runs in CI on the public test ROMs.
+
+**Speed (same work, same answers):** one plan **3,853 ms → 282 ms (13.7×)**; one discovery **44.4 s → 12.1 s**; identical picks and goals. Raw core: ~340–440 → ~1,050–1,240 frames/s (2.4–3.7×). In the browser: discovery 14 s, decisions 306 ms typical, 576 ms worst, 61 fps, no errors. Page tests: title → real fight 18 s; t_ko 6/6.

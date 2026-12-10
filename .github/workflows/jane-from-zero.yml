@@ -15,4 +15,5 @@ jobs:
       - run: NTR=/tmp/ntr node jane/tests/t_nestest.js
       - run: NTR=/tmp/ntr node jane/tests/t_blargg.js | tee /tmp/b.txt && grep -q '^17/17 blargg ROMs pass' /tmp/b.txt
       - run: NTR=/tmp/ntr node jane/tests/t_apu.js | tee /tmp/a.txt && grep -q "^8/8 blargg APU ROMs pass" /tmp/a.txt
+      - run: NTR=/tmp/ntr node jane/tests/t_wasm.js | tee /tmp/w.txt && grep -q 'ROMs identical, WASM vs JS' /tmp/w.txt
       - run: cd jane/src && python3 build.py && cmp index.html ../index.html

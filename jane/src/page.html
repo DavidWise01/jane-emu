@@ -102,6 +102,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <div class="drop" id="drop">DROP A .NES CARTRIDGE</div>
 <script id="core">/*CORE*/</script>
 <script id="jane">/*JANE*/</script>
+<script id="wnes" type="text/plain">/*WNES*/</script>
 <script>
 'use strict';
 const CHECKS=/*CHECKS*/;
@@ -117,11 +118,11 @@ for(const [k,v] of CHECKS) $('checks').insertAdjacentHTML('beforeend',`<tr><td>$
 // ---- the planner's back room: a worker with its own console, sent a save state, sends back a move ----
 function startWorker(){ try{ startWorker0(); worker.onerror=()=>noWorker('the worker failed'); setTimeout(()=>{ if(worker&&!worker.alive) noWorker('no answer from the worker'); },8000); worker.postMessage({ping:1}); }catch(e){ noWorker(e.message); } }
 function noWorker(why){ if(worker){ try{ worker.terminate(); }catch(e){} } worker=null; waiting=false; mode='wait'; const m=$('mode'); if(m){ m.value='wait'; m.disabled=true; } $('st2').textContent='this page cannot run a back room here ('+why+'): Jane thinks with the game paused'; }
-function startWorker0(){ const src=document.getElementById('core').textContent+'\n'+document.getElementById('jane').textContent+`
-let n=null, j=null; onmessage=e=>{ const m=e.data; if(m.ping){ postMessage({pong:1}); return; } if(m.rom){ n=new NES(m.rom); j=new Jane(n); return; } if(m.discover){ n.load(m.state); const t=Date.now(); j.discover(); postMessage({disc:1,goals:j.goals,span:j.span,evidence:j.evidence,ms:Date.now()-t,manual:m.manual}); return; }
-  n.load(m.state); j.goals=m.goals; j.span=m.span; j.cur=m.cur; const best=j.plan(); postMessage({best,scores:j.lastScores,think:j.thinkFrames}); };`;
+function startWorker0(){ const src=document.getElementById('core').textContent+'\n'+document.getElementById('jane').textContent+'\n'+document.getElementById('wnes').textContent+`
+let n=null, j=null; onmessage=e=>{ const m=e.data; if(m.ping){ postMessage({pong:1}); return; } if(m.rom){ n=new NES(m.rom); j=new Jane(n); /* JS core first; the WASM core takes over once it loads */ try{ makeWNES(b64bytes(WASM_B64),m.rom,{parseINES,OPS,OPNAME}).then(w=>{ n=new WasmNES(w); j.nes=n; postMessage({engine:'wasm'}); }).catch(e=>postMessage({engine:'js',why:String(e)})); }catch(e){ postMessage({engine:'js',why:String(e)}); } return; } if(m.discover){ n.load(m.state); const t=Date.now(); j.discover(); postMessage({disc:1,goals:j.goals,span:j.span,evidence:j.evidence,ms:Date.now()-t,manual:m.manual}); return; }
+  n.load(m.state); j.goals=m.goals; j.span=m.span; j.cur=m.cur; const t0=Date.now(); const best=j.plan(); postMessage({best,scores:j.lastScores,think:j.thinkFrames,ms:Date.now()-t0}); };`;
   worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-  worker.onmessage=e=>{ if(e.data.pong){ worker.alive=true; return; } if(e.data.disc){ discovered(e.data); return; } const {best,scores,think}=e.data; const flat=isFlat(scores); if(flat){ if(PAT.flatSince==null) PAT.flatSince=nes.frames; } else PAT.flatSince=null; waiting=false; if(!jane) return; jane.lastScores=scores; jane.workerThink=think; jane.thinkFrames=think;
+  worker.onmessage=e=>{ if(e.data.pong){ worker.alive=true; return; } if(e.data.engine){ PAT.engine=e.data.engine; PAT.engineWhy=e.data.why||''; return; } if(e.data.disc){ discovered(e.data); return; } const {best,scores,think}=e.data; if(e.data.ms!=null){ PAT.planMs=e.data.ms; (PAT.planLog=PAT.planLog||[]).push(e.data.ms); if(PAT.planLog.length>200) PAT.planLog.shift(); } const flat=isFlat(scores); if(flat){ if(PAT.flatSince==null) PAT.flatSince=nes.frames; } else PAT.flatSince=null; waiting=false; if(!jane) return; jane.lastScores=scores; jane.workerThink=think; jane.thinkFrames=think;
     if(reqFeat&&jane.cubit) jane.cubit.learn(reqFeat,best);
     let pick=best; if(PAT.advice!=null&&scores[PAT.advice]===scores[best]) pick=PAT.advice; // ties go to Patricia's advice
     if(driver==='jane'){ jane.cur=pick; jane.why='the back room imagined each move '+jane.H+' frames ahead'+(pick!==best?' · tie broken by Patricia':''); }
