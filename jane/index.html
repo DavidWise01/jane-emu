@@ -98,9 +98,9 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
  </section>
  <aside class="obs">
   <h2><i>//</i> OBSERVERS <span class="live" id="live">● LIVE</span></h2>
-  <div class="card jane driving" data-who="jane"><div class="top"><svg class="av" id="av-jane" viewBox="0 0 64 64" role="img" aria-label="jane avatar"></svg><b>JANE</b><span>ORANGE / HYDROGEN</span></div><canvas id="c-jane" width="390" height="150"></canvas><div class="foot">PLAYER · SPECTRUM = HER MOVE SCORES<em id="f-jane">plans · idle</em></div></div>
-  <div class="card toph" data-who="toph"><div class="top"><svg class="av" id="av-toph" viewBox="0 0 64 64" role="img" aria-label="toph avatar"></svg><b>TOPH</b><span>GREEN / OXYGEN</span></div><canvas id="c-toph" width="390" height="150"></canvas><div class="foot">EQUALIZER · SLIDERS = HIS WISH PER MOVE<em id="f-toph">cubit · waiting</em></div></div>
-  <div class="card patricia" data-who="patricia"><div class="top"><svg class="av" id="av-patricia" viewBox="0 0 64 64" role="img" aria-label="patricia avatar"></svg><b>PATRICIA</b><span>BLUE / NITROGEN</span></div><canvas id="c-patricia" width="390" height="150"></canvas><div class="foot">PLAYLIST · TRACKS = HER GOAL NUMBERS<em id="f-patricia">goals · none yet</em></div></div>
+  <div class="card jane driving" data-who="jane"><div class="top"><svg class="av" id="av-jane" viewBox="0 0 64 64" role="img" aria-label="jane avatar"></svg><b>JANE</b><span>ORANGE / HYDROGEN</span></div><canvas id="c-jane" width="390" height="150"></canvas><div class="foot">THE PLAYER · SPECTRUM = HER MOVE SCORES<em id="f-jane">plans · idle</em></div></div>
+  <div class="card toph" data-who="toph"><div class="top"><svg class="av" id="av-toph" viewBox="0 0 64 64" role="img" aria-label="toph avatar"></svg><b>TOPH</b><span>GREEN / OXYGEN</span></div><canvas id="c-toph" width="390" height="150"></canvas><div class="foot">THE TACTICIAN · SLIDERS = HIS READ PER MOVE<em id="f-toph">cubit · waiting</em></div></div>
+  <div class="card patricia" data-who="patricia"><div class="top"><svg class="av" id="av-patricia" viewBox="0 0 64 64" role="img" aria-label="patricia avatar"></svg><b>PATRICIA</b><span>BLUE / NITROGEN</span></div><canvas id="c-patricia" width="390" height="150"></canvas><div class="foot">THE ARCHIVIST · THE FIGHT, ON RECORD<em id="f-patricia">goals · none yet</em></div></div>
  </aside>
 </main>
 <div class="settings" id="settings"><b>SETTINGS</b>
@@ -603,7 +603,7 @@ function discoverAsk(manual){ /* the worker plays every move and rewinds on its 
   if(worker&&worker.alive){ if(PAT.discovering) return; PAT.discovering=true; worker.postMessage({discover:1,state:nes.save(),manual}); if(manual){ $('st1').textContent='DISCOVERING'; $('st2').textContent='Patricia plays every move and rewinds, in the back room…'; } return; }
   const t=performance.now(), synth=nes.apu.synth; nes.apu.synth=false; const S=nes.save(); jane.discover(); nes.load(S); nes.apu.synth=synth;   /* no worker: the old way, which blocks the page */
   discovered({goals:jane.goals,span:jane.span,evidence:jane.evidence,ms:performance.now()-t,manual}); }
-function discovered(d){ PAT.discovering=false; if(!jane) return; jane.goals=d.goals; jane.span=d.span; jane.evidence=d.evidence; jane.feat=null; jane.cubit=null; jane.pl=null; PAT.discoverMs=d.ms;
+function discovered(d){ PAT.discovering=false; if(!jane) return; archive('studied the cartridge: '+(d.goals?Object.values(d.goals).flat().length:0)+' numbers in '+(d.ms/1000).toFixed(1)+' s','study'); jane.goals=d.goals; jane.span=d.span; jane.evidence=d.evidence; jane.feat=null; jane.cubit=null; jane.pl=null; PAT.discoverMs=d.ms;
   const n=jane.goals.theirs.length?Object.values(jane.goals).flat().length:0; PAT.autos=(PAT.autos||0)+1;
   if(d.manual){ $('st1').textContent=running?'RUNNING':'READY'; $('st2').textContent='Patricia found '+Object.values(jane.goals).flat().length+' goal bytes in '+(d.ms/1000).toFixed(1)+' s'; renderGoals(); saveRoom(); return; }
   if(!n){ jane.goals=null; pressStart('empty discovery'); PAT.said='no move changes anything here: pressing START'; }
@@ -612,7 +612,7 @@ function autoDiscover(){ discoverAsk(false); }
 function discover(){ if(!jane) return; discoverAsk(true); }
 $('discover').onclick=discover; $('discover2').onclick=discover;
 document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button[data-v]').forEach(x=>x.classList.toggle('on',x===b)); document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v)); });
-document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{ if(c.dataset.who==='patricia'){ discover(); return; } setDriver(c.dataset.who); ROTA.cur=null; });
+document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{ if(c.dataset.who==='patricia'){ discover(); return; } if(c.dataset.who==='jane'){ setDriver('jane'); } });   /* Toph advises, Patricia archives; only Jane plays */
 const KEY={ArrowUp:16,ArrowDown:32,ArrowLeft:64,ArrowRight:128,KeyX:1,KeyZ:2,Enter:8,ShiftLeft:4,ShiftRight:4};
 addEventListener('keydown',e=>{ if(KEY[e.code]){ keys|=KEY[e.code]; keyTime=performance.now(); e.preventDefault(); } }); addEventListener('keyup',e=>{ if(KEY[e.code]) keys&=~KEY[e.code]; });
 function renderGoals(){ const T=$('goals'); if(!jane||!jane.goals){ T.innerHTML='<tr><td class="note">press discover once the game is in play</td></tr>'; return; } const col={gain:'#128a52',theirs:'#ff5aa8',mine:'#2a9ec0'}; let h='<tr><th>byte</th><th>meaning</th><th>now</th><th>evidence</th></tr>';
@@ -636,14 +636,17 @@ function drawCards(){ og.putImageData(img,0,0); const F=nes?nes.frames:0, left=R
     for(let i=0;i<n;i++){ let v=0; if(sc){ const lo=Math.min(...sc), hi=Math.max(...sc); v=hi>lo?(sc[i]-lo)/(hi-lo):.15; }
       SKIN.peaks[i]=Math.max(v,(SKIN.peaks[i]||0)-.035); SKIN.caps[i]=Math.max(v,(SKIN.caps[i]||0)-.012); const x=8+i*(bw+2), segs=Math.round(14*SKIN.peaks[i]);
       for(let s=0;s<segs;s++){ const f=s/13; c.fillStyle=f<.55?'#2bdc4a':f<.8?'#e8d23a':'#ff4a2a'; if(jane&&i===jane.cur) c.fillStyle=f<.55?'#7dff8f':f<.8?'#fff07a':'#ff8a6a'; c.fillRect(x,140-s*5,bw,4); }
-      c.fillStyle='#d8dbe2'; c.fillRect(x,140-Math.round(14*SKIN.caps[i])*5-2,bw,2); }
+      c.fillStyle='#d8dbe2'; c.fillRect(x,140-Math.round(14*SKIN.caps[i])*5-2,bw,2); 
+      if(SKIN.peaks[i]>.93&&Math.random()<.35){ c.strokeStyle='rgba(190,225,255,.9)'; c.lineWidth=1; c.shadowColor='#9fd8ff'; c.shadowBlur=6; c.beginPath(); let yy=140-14*5, xx=x+bw/2; c.moveTo(xx,yy); for(let s=0;s<4;s++){ xx+=(Math.random()-.5)*10; yy-=3+Math.random()*4; c.lineTo(xx,yy); } c.stroke(); c.shadowBlur=0; }   /* ornament: crackle off a bar at full height */
+    }
+    if(jane&&jane.t0!==SKIN.lastT0){ SKIN.lastT0=jane.t0; if(window.bolt&&driver==='jane') bolt('jane','tv',.6); }
     bevel(c,246,4,140,142); if(nes){ c.imageSmoothingEnabled=false; c.drawImage(off,0,24,256,200,250,8,132,104); }
     c.font='9px "Courier New",monospace'; c.fillStyle='#9aa3b5'; c.fillText(driver==='jane'?'▶ PLAYING':'❚❚ WATCHING',252,128); c.fillText('agrees '+(watchAgree.length?(100*watchAgree.reduce((a,b)=>a+b,0)/watchAgree.length).toFixed(0)+'%':'—'),252,141); }
   // ---- TOPH: the equaliser. One slider per move, set by his net's wish; PREAMP = how much he has learned ----
   { const c=mini.toph; const cu=jane&&jane.cubit, n=jane?jane.P.length:13; bevel(c,4,4,382,142);
     const lrn=cu?cu.agreement():0; c.font='9px "Courier New",monospace'; c.fillStyle='#9aa3b5';
-    const on=driver==='toph'; c.fillStyle=on?'#39ff6a':'#2a3a2e'; c.fillRect(10,10,22,9); c.fillStyle='#000'; c.font='bold 8px "Courier New",monospace'; c.fillText('ON',15,17);
-    c.fillStyle=!on?'#39ff6a':'#2a3a2e'; c.fillRect(36,10,36,9); c.fillStyle='#000'; c.fillText('WATCH',39,17);
+    const on=!!(PAT.miss&&PAT.missAt&&nes&&nes.frames-PAT.missAt<120);   /* ADV lights when he steps in for a late answer */ c.fillStyle=on?'#39ff6a':'#2a3a2e'; c.fillRect(10,10,22,9); c.fillStyle='#000'; c.font='bold 8px "Courier New",monospace'; c.fillText('ADV',13,17);
+    c.fillStyle=!on?'#39ff6a':'#2a3a2e'; c.fillRect(36,10,36,9); c.fillStyle='#000'; c.fillText('READ',42,17);
     const top=28, bot=118, track=(x,v,lab,hl)=>{ c.fillStyle='#0c0d10'; c.fillRect(x+4,top,4,bot-top); c.strokeStyle='#2b2f36'; c.beginPath(); c.moveTo(x-2,top+(bot-top)/2+.5); c.lineTo(x+14,top+(bot-top)/2+.5); c.stroke();
       const y=bot-(bot-top)*v; const gr=c.createLinearGradient(0,y-4,0,y+4); gr.addColorStop(0,hl?'#b9ffcb':'#c7ccd6'); gr.addColorStop(1,hl?'#2bdc4a':'#5d6370'); c.fillStyle=gr; c.fillRect(x,y-4,12,8); c.strokeStyle='#000'; c.strokeRect(x+.5,y-3.5,11,7);
       c.fillStyle='#8d93a3'; c.font='8px "Courier New",monospace'; c.fillText(lab,x-1,bot+12); };
@@ -651,22 +654,26 @@ function drawCards(){ og.putImageData(img,0,0); const F=nes?nes.frames:0, left=R
     let b=0; if(cu) for(let k=1;k<cu.p.length;k++) if(cu.p[k]>cu.p[b]) b=k;
     const pts=[]; for(let k=0;k<n;k++){ const v=cu?Math.min(1,cu.p[k]*2.2):.1, x=50+k*25; track(x,v,jane?(jane.P[k].name.split(/[ +]/).map(s=>s[0]).join('')||'?').slice(0,3).toUpperCase():'',k===b); pts.push([x+6,bot-(bot-top)*v]); }
     c.strokeStyle='rgba(57,255,106,.8)'; c.lineWidth=1.2; c.beginPath(); pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); c.stroke(); c.lineWidth=1;
-    lcdText(c,cu?('would pick '+jane.P[b].name+' '+(100*cu.p[b]).toFixed(0)+'%'):'waiting for Jane',84,19,10); lcdText(c,'learned '+(100*lrn).toFixed(0)+'%',300,19,10,'#e8d23a'); }
+    const T={COUNTER:0,PRESSURE:0,DEFEND:0,STAR:0}; if(cu) jane.P.forEach((m,k)=>{ const nm=m.name; const t=nm.includes('star')?'STAR':nm.includes('+')?'COUNTER':/dodge|block|duck|wait/.test(nm)?'DEFEND':'PRESSURE'; T[t]+=cu.p[k]; });
+    const tac=Object.entries(T).sort((a,b)=>b[1]-a[1])[0]; SKIN.tactic=SKIN.tactic||''; if(cu&&tac[0]!==SKIN.tactic){ if(SKIN.tactic&&window.bolt) bolt('toph','jane',.5); SKIN.tactic=tac[0]; }
+    lcdText(c,cu?('TACTIC: '+tac[0]+' '+(100*tac[1]).toFixed(0)+'%'):'TACTIC: watching Jane',84,19,11,'#7fd3f0'); lcdText(c,'learned '+(100*lrn).toFixed(0)+'%',300,19,10,'#e8d23a'); }
   // ---- PATRICIA: the playlist. Her goal numbers are the tracks; the value sits where the time would; the line that just moved is selected ----
   { const c=mini.patricia; bevel(c,4,4,382,142);
-    if(jane&&jane.goals&&nes){ const rows=[...jane.goals.theirs.map(b=>[b,'THEIRS']),...jane.goals.mine.map(b=>[b,'MINE']),...jane.goals.gain.map(b=>[b,'GAIN'])];
-      for(const [b] of rows){ const v=nes.ram[b]; if(SKIN.prevVals[b]!==undefined&&SKIN.prevVals[b]!==v) SKIN.lastChange[b]=F; SKIN.prevVals[b]=v; }
-      rows.sort((a,b2)=>(SKIN.lastChange[b2[0]]||-1)-(SKIN.lastChange[a[0]]||-1));
-      rows.slice(0,8).forEach(([b,k],i)=>{ const y=18+i*13, fresh=F-(SKIN.lastChange[b]||-1e9)<30;
-        if(i===0&&fresh){ c.fillStyle='#0b2d6b'; c.fillRect(6,y-10,378,12); }
-        c.font='11px "Courier New",monospace'; c.fillStyle=fresh?'#ffffff':(k==='THEIRS'?'#ff8fbf':k==='MINE'?'#7fd3f0':'#39ff6a');
-        c.fillText(String(i+1).padStart(2,' ')+'. $'+b.toString(16).toUpperCase().padStart(3,'0')+'  '+k.padEnd(7,' ')+'·'.repeat(16),10,y); c.textAlign='right'; c.fillText(String(nes.ram[b]).padStart(3,' '),380,y); c.textAlign='left'; });
-      c.fillStyle='#1f2228'; c.fillRect(6,124,378,18); const msg='  '+(PAT.said||'listening')+'   ·   '+rows.length+' tracks   ·   knockdowns '+((ROTA.stints||[]).concat(ROTA.cur?[ROTA.cur]:[]).reduce((a,s)=>a+(s.downs||0),0))+'   ';
+    const A=PAT.archive||[], COL={knockdown:'#ff6a4a',win:'#ffd23f',up:'#ff8fbf',study:'#7fd3f0',tape:'#39ff6a'};
+    if(A.length||(jane&&jane.goals)){
+      A.slice(0,6).forEach((e,i)=>{ const y=18+i*13; if(i===0&&SKIN.lastArch!==A.length){ SKIN.lastArch=A.length; SKIN.flash=F; } if(i===0&&F-(SKIN.flash||-1e9)<40){ c.fillStyle='#0b2d6b'; c.fillRect(6,y-10,378,12); }
+        c.font='11px "Courier New",monospace'; c.fillStyle=COL[e.kind]||'#c9ccd4'; c.fillText(String(A.length-i).padStart(3,' ')+'. '+e.t+'  '+e.text.slice(0,40),10,y); });
+      if(!A.length){ lcdText(c,'ARCHIVE EMPTY · RECORDING',100,40,12); }
+      if(jane&&jane.goals&&nes){ const rows=[...jane.goals.theirs.map(b=>[b,'T']),...jane.goals.mine.map(b=>[b,'M']),...jane.goals.gain.map(b=>[b,'G'])];
+        for(const [b] of rows){ const v=nes.ram[b]; if(SKIN.prevVals[b]!==undefined&&SKIN.prevVals[b]!==v) SKIN.lastChange[b]=F; SKIN.prevVals[b]=v; }
+        rows.sort((a,b2)=>(SKIN.lastChange[b2[0]]||-1)-(SKIN.lastChange[a[0]]||-1)); c.fillStyle='#101216'; c.fillRect(6,96,378,24);
+        rows.slice(0,4).forEach(([b,k],i)=>{ c.font='10px "Courier New",monospace'; c.fillStyle=k==='T'?'#ff8fbf':k==='M'?'#7fd3f0':'#39ff6a'; c.fillText('$'+b.toString(16).toUpperCase().padStart(3,'0')+' '+String(nes.ram[b]).padStart(3,' '),12+i*94,112); }); }
+      c.fillStyle='#1f2228'; c.fillRect(6,124,378,18); const msg='  '+(PAT.said||'listening')+'   ·   '+A.length+' on record   ·   knockdowns '+((ROTA.stints||[]).concat(ROTA.cur?[ROTA.cur]:[]).reduce((a,s)=>a+(s.downs||0),0))+'   ';
       c.save(); c.beginPath(); c.rect(8,124,374,18); c.clip(); lcdText(c,msg+msg,10-(SKIN.mq*.8)%(msg.length*6.6),137,11); c.restore(); }
-    else { lcdText(c,'PLAYLIST EMPTY',120,70,14); c.font='10px "Courier New",monospace'; c.fillStyle='#8d93a3'; c.fillText('click Patricia to find the numbers that matter',62,92); } }
-  $('f-jane').textContent=driver==='jane'?'PLAYING'+(left!=null?' · '+left+'s':'')+' · '+(jane?jane.P[jane.cur].name:''):'WATCHING';
-  $('f-toph').textContent=!(jane&&jane.cubit)?'eq · waiting':driver==='toph'?'PLAYING'+(left!=null?' · '+left+'s':'')+(jane.followed?' · took advice':''):'WATCHING · learns '+(100*jane.cubit.agreement()).toFixed(0)+'%';
-  $('f-patricia').textContent=jane&&jane.goals?'ADVISING':'click to discover'; }
+    else { lcdText(c,'ARCHIVE EMPTY',125,70,14); c.font='10px "Courier New",monospace'; c.fillStyle='#8d93a3'; c.fillText('click Patricia to study the cartridge',85,92); } }
+  $('f-jane').textContent=driver==='jane'?'PLAYING · '+(jane?jane.P[jane.cur].name:''):'YOU HAVE THE PAD';
+  $('f-toph').textContent=!(jane&&jane.cubit)?'reading Jane':'ADVISING · stepped in '+(PAT.miss||0)+'×';
+  $('f-patricia').textContent=(PAT.archive||[]).length?'ARCHIVING · '+PAT.archive.length+' on record':'click to study'; }
 function bars(){ const sc=jane&&jane.lastScores; if(!sc){ $('bars').innerHTML='<span class="note">no plan yet: discover goals, then RUN</span>'; return; } const lo=Math.min(...sc), hi=Math.max(...sc), sp=(hi-lo)||1; let h='';
   sc.forEach((v,i)=>h+=`<div class="pol"><span style="color:${i===jane.cur?'#ff5aa8':'inherit'}">${jane.P[i].name}</span><span class="track"><span class="fill" style="display:block;width:${Math.max(3,100*(v-lo)/sp)}%"></span></span><span>${v.toFixed(2)}</span></div>`); $('bars').innerHTML=h; $('jwhy').textContent=jane.why||''; }
 const cg=$('cubit').getContext('2d');
@@ -679,17 +686,19 @@ function ramView(){ if(!nes) return; const G=jane&&jane.goals||{gain:[],theirs:[
 // ---- the room remembers: goals and the cubit are kept in this browser, per cartridge ----
 let romKey=null;
 function hashRom(b){ let h=2166136261; for(let i=0;i<b.length;i+=7){ h^=b[i]; h=Math.imul(h,16777619); } return 'jane-room-'+(h>>>0).toString(16)+'-'+b.length; }
-function saveRoom(){ if(!romKey||!jane||!jane.goals) return; try{ const cu=jane.cubit; localStorage.setItem(romKey,JSON.stringify({v:1,goals:jane.goals,span:jane.span,evidence:jane.evidence,feat:jane.feat,rec:PAT.rec,maxSpread:PAT.maxSpread,fightMin:PAT.fightMin,
+function saveRoom(){ if(!romKey||!jane||!jane.goals) return; try{ const cu=jane.cubit; localStorage.setItem(romKey,JSON.stringify({v:1,goals:jane.goals,span:jane.span,evidence:jane.evidence,feat:jane.feat,rec:PAT.rec,archive:(PAT.archive||[]).slice(0,200),maxSpread:PAT.maxSpread,fightMin:PAT.fightMin,
   cubit:cu?{nIn:cu.nIn,nOut:cu.nOut,W1:Array.from(cu.W1),b1:Array.from(cu.b1),W2:Array.from(cu.W2),b2:Array.from(cu.b2),seen:cu.seen}:null,stints:ROTA.stints,saved:Date.now()})); }catch(e){} }
-function loadRoom(){ try{ const r=JSON.parse(localStorage.getItem(romKey)||'null'); if(!r||r.v!==1) return false; jane.goals=r.goals; jane.span=r.span; jane.evidence=r.evidence; jane.feat=r.feat; PAT.rec=r.rec||{}; PAT.maxSpread=r.maxSpread||0; PAT.fightMin=r.fightMin||1;
+function loadRoom(){ try{ const r=JSON.parse(localStorage.getItem(romKey)||'null'); if(!r||r.v!==1) return false; jane.goals=r.goals; jane.span=r.span; jane.evidence=r.evidence; jane.feat=r.feat; PAT.rec=r.rec||{}; PAT.maxSpread=r.maxSpread||0; PAT.archive=r.archive||[]; PAT.fightMin=r.fightMin||1;
   if(r.cubit&&r.cubit.nOut===jane.P.length){ /* a cubit trained on another move list is retired, not forced to fit */ const cu=new Cubit(r.cubit.nIn,r.cubit.nOut); cu.W1.set(r.cubit.W1); cu.b1.set(r.cubit.b1); cu.W2.set(r.cubit.W2); cu.b2.set(r.cubit.b2); cu.seen=r.cubit.seen; jane.cubit=cu; }
   ROTA.stints=r.stints||[]; renderStints(); renderGoals(); return true; }catch(e){ return false; } }
 setInterval(saveRoom,15000);
 // ---- the rotation: one minute each, Jane then Toph; Patricia advises both ----
-function rotate(){ if(!ROTA.on||!jane||!jane.goals) return; if(!ROTA.cur){ ROTA.start=nes.frames; ROTA.who=driver==='toph'?'toph':'jane'; ROTA.cur={who:ROTA.who,from:nes.frames,score:0,moves:0,followed:0,agree:[],downs:0,wins:0,starts:0}; setDriver(ROTA.who); return; }
-  if(nes.frames-ROTA.start>=ROTA.len){ ROTA.cur.to=nes.frames; ROTA.stints.push(ROTA.cur); renderStints(); ROTA.who=ROTA.who==='jane'?'toph':'jane'; ROTA.start=nes.frames;
-    ROTA.cur={who:ROTA.who,from:nes.frames,score:0,moves:0,followed:0,agree:[],downs:0,wins:0,starts:0}; setDriver(ROTA.who); saveRoom(); } }
-function setDriver(w){ if(SAFE.nojane) w='you'; driver=w; document.querySelectorAll('.card').forEach(x=>x.classList.toggle('driving',x.dataset.who===w)); }
+function clockOf(f){ const s=Math.floor(f/60); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function archive(text,kind){ PAT.archive=PAT.archive||[]; PAT.archive.unshift({t:nes?clockOf(nes.frames):'--:--',text,kind}); if(PAT.archive.length>200) PAT.archive.length=200; if(window.bolt) bolt('jane','patricia',kind==='knockdown'?1:.45); }
+function rotate(){ if(!ROTA.on||!jane||!jane.goals) return; if(!ROTA.cur){ ROTA.start=nes.frames; ROTA.who='jane'; ROTA.cur={who:'jane',from:nes.frames,score:0,moves:0,followed:0,agree:[],downs:0,wins:0,starts:0}; return; }
+  if(nes.frames-ROTA.start>=ROTA.len){ ROTA.cur.to=nes.frames; ROTA.stints.push(ROTA.cur); renderStints(); const s=ROTA.cur; archive('minute '+ROTA.stints.length+' on tape: '+s.moves+' moves, '+s.downs+' knockdowns','tape');
+    ROTA.start=nes.frames; ROTA.cur={who:'jane',from:nes.frames,score:0,moves:0,followed:0,agree:[],downs:0,wins:0,starts:0}; saveRoom(); } }   /* Jane is the only player; each minute is a tape for the archive */
+function setDriver(w){ if(SAFE.nojane) w='you'; if(w==='toph'||w==='patricia') w='jane'; /* Jane is the only player */ driver=w; document.querySelectorAll('.card').forEach(x=>x.classList.toggle('driving',x.dataset.who===w)); }
 function patriciaCredit(){ if(!PAT.prev||!jane.goals) return; const a=PAT.prev.ram, b=nes.ram.slice(), sp=jane.span||{};
   // events, read from "their" numbers: a fall to 0 is a knockdown; a climb back is a get-up; staying down 15 s is a win
   for(const k of jane.goals.theirs){ if((sp[k]||0)<16) continue;
@@ -697,11 +706,11 @@ function patriciaCredit(){ if(!PAT.prev||!jane.goals) return; const a=PAT.prev.r
     if(a[k]>0&&b[k]===0&&(PAT.dmg[k]||0)>=3){ PAT.zero[k]={at:nes.frames,who:PAT.by[k]||ROTA.cur}; PAT.dmg[k]=0; }      // fell to 0: wait and see if it stays there
     if(PAT.zero[k]&&b[k]!==0) delete PAT.zero[k];                                                                       // a flicker, not a fall
     if(PAT.zero[k]&&nes.frames-PAT.zero[k].at>=48){ const who=PAT.zero[k].who; delete PAT.zero[k]; PAT.down[k]=nes.frames; const same=nes.frames-PAT.lastKO<60; PAT.lastKO=nes.frames;   // several of his numbers fall together: one knockdown
-      PAT.events.push({frame:nes.frames,kind:'knockdown',byte:k,who:who?who.who:'-',same}); if(who&&!same) who.downs++; if(!same) PAT.said='knockdown!'; }
-    else if(a[k]===0&&b[k]>=16&&PAT.down[k]!=null){ PAT.events.push({frame:nes.frames,kind:'got up',byte:k}); delete PAT.down[k]; PAT.said='they got up'; }
+      PAT.events.push({frame:nes.frames,kind:'knockdown',byte:k,who:who?who.who:'-',same}); if(who&&!same) who.downs++; if(!same){ PAT.said='knockdown!'; archive('KNOCKDOWN · $'+k.toString(16).toUpperCase()+' held at 0','knockdown'); if(window.strike) strike(); } }
+    else if(a[k]===0&&b[k]>=16&&PAT.down[k]!=null){ PAT.events.push({frame:nes.frames,kind:'got up',byte:k}); delete PAT.down[k]; PAT.said='they got up'; if(nes.frames-(PAT.lastUp||-1e9)>=60) archive('got up · $'+k.toString(16).toUpperCase(),'up'); PAT.lastUp=nes.frames; }   /* several of his numbers rise together: one entry */
     if(b[k]>a[k]+(sp[k]||1)/2) b[k]=a[k];   // a refill is a reset, not damage done to anyone
   }
-  for(const k in PAT.down) if(nes.frames-PAT.down[k]>=900){ PAT.events.push({frame:nes.frames,kind:'win',byte:+k}); if(ROTA.cur) ROTA.cur.wins++; PAT.said='that is a win'; delete PAT.down[k]; saveRoom(); }
+  for(const k in PAT.down) if(nes.frames-PAT.down[k]>=900){ PAT.events.push({frame:nes.frames,kind:'win',byte:+k}); archive('WIN · down for 15 s','win'); if(ROTA.cur) ROTA.cur.wins++; PAT.said='that is a win'; delete PAT.down[k]; saveRoom(); }
 const d=jane.score(a,b), m=PAT.prev.move, r=PAT.rec[m]||(PAT.rec[m]={n:0,ema:0});
   r.n++; r.ema=r.n===1?d:.85*r.ema+.15*d; if(ROTA.cur) ROTA.cur.score+=d;
   let best=null; for(const k in PAT.rec) if(PAT.rec[k].n>=3&&(best==null||PAT.rec[k].ema>PAT.rec[best].ema)) best=+k; PAT.advice=best;
@@ -733,7 +742,7 @@ function oneFrame(){ const human=performance.now()-keyTime<3000;
     if(due){ rotate(); patriciaCredit(); const x=jane.features();
       const fore=driver==='jane'&&mode==='worker'&&worker;
       if(fore&&PAT.next&&PAT.next.forT===jane.t){ jane.cur=PAT.next.best; PAT.next=null; PAT.fore=(PAT.fore||0)+1; jane.why='foreseen: planned for exactly this frame'; }
-      else if(driver==='toph'||waiting||fore){ if(fore){ PAT.miss=(PAT.miss||0)+1; PAT.next=null; } const p=jane.cubit.forward(x); let b=0; for(let k=1;k<p.length;k++) if(p[k]>p[b]) b=k; if(PAT.flatSince!=null) b=0; /* nothing matters here (a menu): press nothing; START belongs to the eye */ jane.cur=b; jane.followed=false;
+      else if(driver==='toph'||waiting||fore){ if(fore){ PAT.miss=(PAT.miss||0)+1; PAT.missAt=nes.frames; PAT.next=null; } const p=jane.cubit.forward(x); let b=0; for(let k=1;k<p.length;k++) if(p[k]>p[b]) b=k; if(PAT.flatSince!=null) b=0; /* nothing matters here (a menu): press nothing; START belongs to the eye */ jane.cur=b; jane.followed=false;
         if(driver==='toph'&&p[b]<.5&&PAT.advice!=null){ jane.cur=PAT.advice; jane.followed=true; if(ROTA.cur) ROTA.cur.followed++; } }
       if(!waiting&&mode==='worker'&&worker){ reqFeat=x; lastReq=driver==='toph'?jane.cur:null; waiting=true;
         if(fore){ const pat=jane.P[jane.cur].pat, pads=[]; for(let k=jane.t;k<jane.busy;k++) pads.push(padMask(pat[(k-jane.t0)%pat.length]));   /* exactly what she will press until the next decision */
@@ -798,8 +807,8 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     rec.log.push({t:sec(),run:!!running,frames:nes?nes.frames:0,fps:$('fps').textContent,sync:$('sync').textContent,engine:PAT.engine||'-',backroom:w,studying:!!PAT.discovering,driver,mode,heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1e6):null});
     if(rec.log.length>40) rec.log.shift(); save(); draw(); },1000);
   addEventListener('pagehide',()=>{ rec.alive=false; save(); });
-  const css=document.createElement('style'); css.textContent=`#bbBtn{position:fixed;right:14px;bottom:14px;z-index:99;font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:9px 14px;border-radius:999px;border:1px solid #c33;background:#fff;color:#a22;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.15)}
-  #bb{position:fixed;right:14px;bottom:58px;z-index:99;width:min(560px,92vw);max-height:72vh;overflow:auto;background:#fffdf8;border:2px solid #c33;border-radius:12px;padding:12px 14px;font:12px/1.5 ui-monospace,Menlo,monospace;color:#222;box-shadow:0 10px 30px rgba(0,0,0,.2);display:none}
+  const css=document.createElement('style'); css.textContent=`#bbBtn{position:fixed;left:14px;bottom:14px;z-index:99;font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:9px 14px;border-radius:999px;border:1px solid #c33;background:#fff;color:#a22;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+  #bb{position:fixed;left:14px;bottom:58px;z-index:99;width:min(560px,92vw);max-height:72vh;overflow:auto;background:#fffdf8;border:2px solid #c33;border-radius:12px;padding:12px 14px;font:12px/1.5 ui-monospace,Menlo,monospace;color:#222;box-shadow:0 10px 30px rgba(0,0,0,.2);display:none}
   #bb h4{margin:.2rem 0 .4rem;font:700 13px ui-monospace,Menlo,monospace;letter-spacing:.1em}#bb .warn{background:#fde8e6;border:1px solid #e3a59f;border-radius:8px;padding:8px;margin:0 0 8px}
   #bb button{font:inherit;margin:3px 4px 3px 0;padding:5px 9px;border-radius:6px;border:1px solid #999;background:#fff;cursor:pointer}#bb pre{white-space:pre-wrap;margin:4px 0;font:11px/1.4 ui-monospace,Menlo,monospace}
   #bb .eli{background:#eef6ff;border:1px solid #9cc3ea;border-radius:8px;padding:8px;margin-top:8px;font:13px/1.5 Georgia,serif}`; document.head.appendChild(css);
@@ -822,5 +831,28 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     box.querySelector('#bbCopy').onclick=()=>{ const t=report(); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ box.querySelector('#bbCopy').textContent='copied ✓'; }).catch(()=>{ const ta=document.createElement('textarea'); ta.value=t; box.appendChild(ta); ta.select(); try{ document.execCommand('copy'); box.querySelector('#bbCopy').textContent='copied ✓'; }catch(e){} }); }; }
   if(crashed||Object.keys(SAFE).some(k=>SAFE[k])){ box.style.display='block'; draw(); }
   save();
+})();
+
+// ---- lightning (ornament): generated fresh every time it fires, never pre-drawn; follows reduced-motion ----
+(function(){ const cv=document.createElement('canvas'); cv.id='zap'; Object.assign(cv.style,{position:'fixed',inset:'0',width:'100vw',height:'100vh',pointerEvents:'none',zIndex:60}); document.body.appendChild(cv);
+  const z=cv.getContext('2d'), still=matchMedia('(prefers-reduced-motion: reduce)').matches, live=[]; let last=0;
+  const fit=()=>{ cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio; z.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }; fit(); addEventListener('resize',fit);
+  const el=w=>w==='tv'?$('tv'):document.querySelector('.card.'+w+' canvas');
+  function path(x1,y1,x2,y2,rough,depth,out){ if(depth===0||Math.hypot(x2-x1,y2-y1)<6){ out.push([x2,y2]); return; } const mx=(x1+x2)/2+(Math.random()-.5)*rough, my=(y1+y2)/2+(Math.random()-.5)*rough; path(x1,y1,mx,my,rough/2,depth-1,out); path(mx,my,x2,y2,rough/2,depth-1,out); }
+  function make(x1,y1,x2,y2,power){ const main=[[x1,y1]]; path(x1,y1,x2,y2,Math.hypot(x2-x1,y2-y1)*.35,7,main); const branches=[];
+    for(let k=0;k<2+Math.floor(power*5);k++){ const s=main[Math.floor(Math.random()*main.length*.8)], a=Math.random()*6.283, l=30+Math.random()*120*power, b=[[s[0],s[1]]]; path(s[0],s[1],s[0]+Math.cos(a)*l,s[1]+Math.sin(a)*l,l*.5,5,b); branches.push(b); }
+    return {main,branches,born:performance.now(),life:260+power*380,power}; }
+  window.bolt=(from,to,power=.5)=>{ if(still) return; const now=performance.now(); if(now-last<90&&power<.9) return; last=now; const a=el(from), b=el(to); if(!a||!b) return;
+    const r1=a.getBoundingClientRect(), r2=b.getBoundingClientRect(); if(!r1.width||!r2.width) return;
+    const x1=r1.left+r1.width*(.2+.6*Math.random()), y1=r1.top+r1.height*(.2+.6*Math.random()), x2=r2.left+r2.width*(.2+.6*Math.random()), y2=r2.top+r2.height*(.2+.6*Math.random());
+    live.push(make(x1,y1,x2,y2,power)); if(live.length>14) live.shift(); };
+  window.strike=()=>{ if(still) return; const t=$('tv').getBoundingClientRect(); for(let k=0;k<5;k++) live.push(make(t.left+Math.random()*t.width,-10,t.left+t.width*(.2+.6*Math.random()),t.top+t.height*(.3+.5*Math.random()),1));
+    const s=$('screen'); s.animate([{boxShadow:'0 0 0 0 rgba(170,220,255,0)'},{boxShadow:'0 0 90px 30px rgba(170,220,255,.9)'},{boxShadow:'0 0 0 0 rgba(170,220,255,0)'}],{duration:700});
+    ['jane','toph','patricia'].forEach(w=>bolt('tv',w,1)); };
+  (function loop(){ z.clearRect(0,0,innerWidth,innerHeight); const now=performance.now();
+    for(let i=live.length-1;i>=0;i--){ const B=live[i], age=(now-B.born)/B.life; if(age>=1){ live.splice(i,1); continue; } const fl=(1-age)*(Math.random()<.25?.4:1);
+      const draw=(pts,w,col,blur)=>{ z.beginPath(); pts.forEach(([x,y],k)=>k?z.lineTo(x,y):z.moveTo(x,y)); z.strokeStyle=col; z.lineWidth=w; z.shadowColor='rgba(140,200,255,1)'; z.shadowBlur=blur; z.stroke(); };
+      z.globalAlpha=fl; draw(B.main,3+3*B.power,'rgba(120,180,255,.35)',24); draw(B.main,1.4+B.power,'#f4f9ff',12); B.branches.forEach(b=>draw(b,1,'rgba(200,230,255,.8)',8)); z.globalAlpha=1; z.shadowBlur=0; }
+    requestAnimationFrame(loop); })();
 })();
 </script></body></html>
