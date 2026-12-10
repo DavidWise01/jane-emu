@@ -269,3 +269,6 @@ Asked: "now you play it and redo it".
 - main had PR #10 (v1.8) and PR #11 (up to v2.0+1). v3.0–v3.3 were pushed after PR #11's snapshot and are **not on main yet**.
 - The live page equals main's index.html byte for byte (md5 3ed0a034…). Real browser on https://davidwise01.github.io/jane-emu/jane/: no freeze, 60.1 fps, real fight 15 s, two WASM thinking rooms, no errors. **The freeze is fixed on the live site.**
 - Bug found live: the late guard widened on every answer while old late decisions were still counted, and ratcheted to 128 frames (13% late). Fix: clear its record after each widening. Retest with the planner fighting (eye off): 131 on time, 3 late, window 32, no ratchet.
+
+## v3.3+2 — screens explored, in Patricia's window (2026-12-10)
+- Patricia's marquee and footer show how many different screens Jane has seen. Counted every half second from the main loop, whoever is playing: counting only at plan requests showed 1 screen while the eye boxed. Test: 48 screens in 40 s, 61 fps, no errors.

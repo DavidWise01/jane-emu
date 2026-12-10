@@ -641,7 +641,6 @@ function finalize(d,cur){ const g=d.scores, nv=d.nov||g.map(()=>0), vals=g.filte
   let gb=cur||0; for(let p=0;p<g.length;p++) if(g[p]>g[gb]) gb=p; if(best!==gb) PAT.curious=(PAT.curious||0)+1;   /* curiosity overruled the goals */
   d.best=best; d.comb=comb; return d; }
 function askPlan(o){ const sg=screenSig(realF); o.sig=sg; o.dark=screenOne(realF); o.explore=EXPLORE.on; PAT.reqCur=o.cur;
-  if(!SEEN.has(sg)){ SEEN.set(sg,1); PAT.screens=(PAT.screens||0)+1; if(PAT.screens%10===0&&typeof archive==='function') archive('explored '+PAT.screens+' different screens','explore'); } else SEEN.set(sg,SEEN.get(sg)+1);
   const two=worker2&&worker2.alive&&!PAT.discovering; if(!two){ worker.postMessage(o); return; }
   const half=Math.ceil(jane.P.length/2), A=[], B=[]; for(let p=0;p<jane.P.length;p++) (p<half?A:B).push(p); const id=PAT.reqId=(PAT.reqId||0)+1; PAT.parts={id,cur:o.cur,got:[]};
   worker.postMessage(Object.assign({},o,{id,part:0,only:A})); worker2.postMessage(Object.assign({},o,{id,part:1,only:B})); }
@@ -738,12 +737,12 @@ function drawCards(){ og.putImageData(img,0,0); const F=nes?nes.frames:0, left=R
         for(const [b] of rows){ const v=nes.ram[b]; if(SKIN.prevVals[b]!==undefined&&SKIN.prevVals[b]!==v) SKIN.lastChange[b]=F; SKIN.prevVals[b]=v; }
         rows.sort((a,b2)=>(SKIN.lastChange[b2[0]]||-1)-(SKIN.lastChange[a[0]]||-1)); c.fillStyle='#101216'; c.fillRect(6,96,378,24);
         rows.slice(0,4).forEach(([b,k],i)=>{ c.font='10px "Courier New",monospace'; c.fillStyle=k==='T'?'#ff8fbf':k==='M'?'#7fd3f0':'#39ff6a'; c.fillText('$'+b.toString(16).toUpperCase().padStart(3,'0')+' '+String(nes.ram[b]).padStart(3,' '),12+i*94,112); }); }
-      c.fillStyle='#1f2228'; c.fillRect(6,124,378,18); const msg='  '+(PAT.said||'listening')+'   ·   '+A.length+' on record   ·   knockdowns '+((ROTA.stints||[]).concat(ROTA.cur?[ROTA.cur]:[]).reduce((a,s)=>a+(s.downs||0),0))+'   ';
+      c.fillStyle='#1f2228'; c.fillRect(6,124,378,18); const msg='  '+(PAT.said||'listening')+'   ·   '+A.length+' on record   ·   '+(PAT.screens||0)+' screens explored   ·   knockdowns '+((ROTA.stints||[]).concat(ROTA.cur?[ROTA.cur]:[]).reduce((a,s)=>a+(s.downs||0),0))+'   ';
       c.save(); c.beginPath(); c.rect(8,124,374,18); c.clip(); lcdText(c,msg+msg,10-(SKIN.mq*.8)%(msg.length*6.6),137,11); c.restore(); }
     else { lcdText(c,'ARCHIVE EMPTY',125,70,14); c.font='10px "Courier New",monospace'; c.fillStyle='#8d93a3'; c.fillText('click Patricia to study the cartridge',85,92); } }
   $('f-jane').textContent=driver==='jane'?'PLAYING · '+(jane?jane.P[jane.cur].name:''):'YOU HAVE THE PAD';
   $('f-toph').textContent=!(jane&&jane.cubit)?'reading Jane':'ADVISING · stepped in '+(PAT.miss||0)+'×';
-  $('f-patricia').textContent=(PAT.archive||[]).length?'ARCHIVING · '+PAT.archive.length+' on record':'click to study'; }
+  $('f-patricia').textContent=(PAT.archive||[]).length?'ARCHIVING · '+PAT.archive.length+' on record · '+(PAT.screens||0)+' screens':'click to study'; }   /* ✦ v3.3+2: how far Jane has explored, in Patricia's window */
 function bars(){ const sc=jane&&jane.lastScores; if(!sc){ $('bars').innerHTML='<span class="note">no plan yet: discover goals, then RUN</span>'; return; } const lo=Math.min(...sc), hi=Math.max(...sc), sp=(hi-lo)||1; let h='';
   sc.forEach((v,i)=>h+=`<div class="pol"><span style="color:${i===jane.cur?'#ff5aa8':'inherit'}">${jane.P[i].name}</span><span class="track"><span class="fill" style="display:block;width:${Math.max(3,100*(v-lo)/sp)}%"></span></span><span>${v.toFixed(2)}</span></div>`); $('bars').innerHTML=h; $('jwhy').textContent=jane.why||''; }
 const cg=$('cubit').getContext('2d');
@@ -866,7 +865,9 @@ function oneFrame(){ const human=performance.now()-keyTime<3000;
     else { nes.pads[0]=0; if(nes.frames-PAT.autoAt>=300){ PAT.autoAt=nes.frames; autoDiscover(); } } }
   else nes.pads[0]=0;
   eye(human);
-  nes.runFrame(); realF.set(nes.frame); fpsN++; }
+  nes.runFrame(); realF.set(nes.frame); fpsN++; if(nes.frames%30===0&&driver!=='tape') noteScreen(); }
+/* every half second, whoever is playing: a screen never seen before is counted (v3.3+2) */
+function noteScreen(){ const sg=screenSig(realF); if(!SEEN.has(sg)){ SEEN.set(sg,1); PAT.screens=(PAT.screens||0)+1; if(PAT.screens%10===0&&typeof archive==='function') archive('explored '+PAT.screens+' different screens','explore'); } else SEEN.set(sg,SEEN.get(sg)+1); }
 let tick=0;
 function loop(now){ requestAnimationFrame(loop);
   if(nes&&running){ const human=performance.now()-keyTime<3000;
