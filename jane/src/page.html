@@ -102,6 +102,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <div class="drop" id="drop">DROP A .NES CARTRIDGE</div>
 <script id="core">/*CORE*/</script>
 <script id="jane">/*JANE*/</script>
+<script id="wnes" type="text/plain">/*WNES*/</script>
 <script>
 'use strict';
 const CHECKS=/*CHECKS*/;
@@ -117,17 +118,18 @@ for(const [k,v] of CHECKS) $('checks').insertAdjacentHTML('beforeend',`<tr><td>$
 // ---- the planner's back room: a worker with its own console, sent a save state, sends back a move ----
 function startWorker(){ try{ startWorker0(); worker.onerror=()=>noWorker('the worker failed'); setTimeout(()=>{ if(worker&&!worker.alive) noWorker('no answer from the worker'); },8000); worker.postMessage({ping:1}); }catch(e){ noWorker(e.message); } }
 function noWorker(why){ if(worker){ try{ worker.terminate(); }catch(e){} } worker=null; waiting=false; mode='wait'; const m=$('mode'); if(m){ m.value='wait'; m.disabled=true; } $('st2').textContent='this page cannot run a back room here ('+why+'): Jane thinks with the game paused'; }
-function startWorker0(){ const src=document.getElementById('core').textContent+'\n'+document.getElementById('jane').textContent+`
-let n=null, j=null; onmessage=e=>{ const m=e.data; if(m.ping){ postMessage({pong:1}); return; } if(m.rom){ n=new NES(m.rom); j=new Jane(n); return; }
-  n.load(m.state); j.goals=m.goals; j.span=m.span; j.cur=m.cur; const best=j.plan(); postMessage({best,scores:j.lastScores,think:j.thinkFrames}); };`;
+function startWorker0(){ const src=document.getElementById('core').textContent+'\n'+document.getElementById('jane').textContent+'\n'+document.getElementById('wnes').textContent+`
+let n=null, j=null; onmessage=e=>{ const m=e.data; if(m.ping){ postMessage({pong:1}); return; } if(m.rom){ n=new NES(m.rom); j=new Jane(n); /* JS core first; the WASM core takes over once it loads */ try{ makeWNES(b64bytes(WASM_B64),m.rom,{parseINES,OPS,OPNAME}).then(w=>{ n=new WasmNES(w); j.nes=n; postMessage({engine:'wasm'}); }).catch(e=>postMessage({engine:'js',why:String(e)})); }catch(e){ postMessage({engine:'js',why:String(e)}); } return; } if(m.discover){ n.load(m.state); const t=Date.now(); j.discover(); postMessage({disc:1,goals:j.goals,span:j.span,evidence:j.evidence,ms:Date.now()-t,manual:m.manual}); return; }
+  n.load(m.state); const t0=Date.now(); if(m.pads) for(const pd of m.pads){ n.pads[0]=pd; n.runFrame(); } j.goals=m.goals; j.span=m.span; j.cur=m.cur; const best=j.plan(); postMessage({best,scores:j.lastScores,think:j.thinkFrames,ms:Date.now()-t0,forT:m.forT}); };`;
   worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-  worker.onmessage=e=>{ if(e.data.pong){ worker.alive=true; return; } const {best,scores,think}=e.data; const flat=isFlat(scores); if(flat){ if(PAT.flatSince==null) PAT.flatSince=nes.frames; } else PAT.flatSince=null; waiting=false; if(!jane) return; jane.lastScores=scores; jane.workerThink=think; jane.thinkFrames=think;
+  worker.onmessage=e=>{ if(e.data.pong){ worker.alive=true; return; } if(e.data.engine){ PAT.engine=e.data.engine; PAT.engineWhy=e.data.why||''; return; } if(e.data.disc){ discovered(e.data); return; } const {best,scores,think}=e.data; if(e.data.ms!=null){ PAT.planMs=e.data.ms; (PAT.planLog=PAT.planLog||[]).push(e.data.ms); if(PAT.planLog.length>200) PAT.planLog.shift(); } const flat=isFlat(scores); if(flat){ if(PAT.flatSince==null) PAT.flatSince=nes.frames; } else PAT.flatSince=null; waiting=false; if(!jane) return; jane.lastScores=scores; jane.workerThink=think; jane.thinkFrames=think;
     if(reqFeat&&jane.cubit) jane.cubit.learn(reqFeat,best);
     let pick=best; if(PAT.advice!=null&&scores[PAT.advice]===scores[best]) pick=PAT.advice; // ties go to Patricia's advice
-    if(driver==='jane'){ jane.cur=pick; jane.why='the back room imagined each move '+jane.H+' frames ahead'+(pick!==best?' · tie broken by Patricia':''); }
+    if(e.data.forT!=null){ if(driver==='jane') PAT.next={best:pick,forT:e.data.forT}; const L=(PAT.planLog||[]).slice().sort((a,b)=>a-b), med=L.length?L[L.length>>1]:900; jane.every=Math.min(128,Math.max(32,Math.ceil(med*60/1000*1.3/16)*16)); }
+    else if(driver==='jane'){ jane.cur=pick; jane.why='the back room imagined each move '+jane.H+' frames ahead'+(pick!==best?' · tie broken by Patricia':''); }
     else if(lastReq!=null){ watchAgree.push(lastReq===best?1:0); if(watchAgree.length>100) watchAgree.shift(); if(ROTA.cur) ROTA.cur.agree.push(lastReq===best?1:0); } };
   worker.postMessage({rom:romBytes}); }
-function boot(bytes,name){ try{ romBytes=new Uint8Array(bytes); nes=new NES(romBytes.slice()); jane=new Jane(nes); if(worker) worker.terminate(); startWorker();
+function boot(bytes,name){ try{ romBytes=new Uint8Array(bytes); nes=new NES(romBytes.slice()); jane=new Jane(nes); jane.every=64; if(worker) worker.terminate(); startWorker();
   $('empty').style.display='none'; tv.style.display='block'; $('st1').textContent='LOADED'; romKey=hashRom(romBytes); const back=loadRoom(); $('st2').textContent=name+' · mapper '+nes.cart.mapper+(back?' · welcome back: Patricia remembers '+Object.values(jane.goals).flat().length+' goals, Toph '+(jane.cubit?jane.cubit.seen:0)+' lessons':'')+' · press RUN'; running=false; $('run').textContent='▶ RUN'; renderGoals(); }
   catch(e){ $('st1').textContent='ERROR'; $('st2').textContent=e.message; } }
 document.querySelectorAll('.romin').forEach(i=>i.onchange=e=>{ const f=e.target.files[0]; if(f) f.arrayBuffer().then(b=>boot(b,f.name)); });
@@ -143,12 +145,17 @@ $('run').onclick=()=>{ if(!nes) return; running=!running; audioOn(); setSynth();
 $('reset').onclick=()=>{ if(nes){ nes.reset(); $('st2').textContent='reset'; } };
 $('gear').onclick=()=>$('settings').classList.toggle('on'); $('forget').onclick=()=>{ try{ if(romKey) localStorage.removeItem(romKey); }catch(e){} $('st2').textContent='this room is forgotten; reload the cartridge to start fresh'; }; $('rot').onchange=e=>{ ROTA.on=e.target.checked; ROTA.cur=null; }; $('mode').onchange=e=>{ mode=e.target.value; if(jane) jane.pl=null; };
 $('save').onclick=()=>{ if(nes){ saved=nes.save(); $('st2').textContent='saved at frame '+nes.frames; } }; $('load').onclick=()=>{ if(nes&&saved){ nes.load(saved); if(jane) jane.pl=null; $('st2').textContent='restored frame '+nes.frames; } };
-function autoDiscover(){ const synth=nes.apu.synth; nes.apu.synth=false; const S=nes.save(); jane.discover(); nes.load(S); nes.apu.synth=synth; jane.feat=null; jane.cubit=null;
-  const n=jane.goals.theirs.length?Object.values(jane.goals).flat().length:0; PAT.autos=(PAT.autos||0)+1;   // no 'their' number found = nothing to fight yet
-  if(!n){ jane.goals=null; PAT.tap=10; PAT.starts=(PAT.starts||0)+1; if(ROTA.cur) ROTA.cur.starts++; PAT.said='no move changes anything here: pressing START'; }
+function discoverAsk(manual){ /* the worker plays every move and rewinds on its own copy; the game here keeps running */
+  if(worker&&worker.alive){ if(PAT.discovering) return; PAT.discovering=true; worker.postMessage({discover:1,state:nes.save(),manual}); if(manual){ $('st1').textContent='DISCOVERING'; $('st2').textContent='Patricia plays every move and rewinds, in the back room…'; } return; }
+  const t=performance.now(), synth=nes.apu.synth; nes.apu.synth=false; const S=nes.save(); jane.discover(); nes.load(S); nes.apu.synth=synth;   /* no worker: the old way, which blocks the page */
+  discovered({goals:jane.goals,span:jane.span,evidence:jane.evidence,ms:performance.now()-t,manual}); }
+function discovered(d){ PAT.discovering=false; if(!jane) return; jane.goals=d.goals; jane.span=d.span; jane.evidence=d.evidence; jane.feat=null; jane.cubit=null; jane.pl=null; PAT.discoverMs=d.ms;
+  const n=jane.goals.theirs.length?Object.values(jane.goals).flat().length:0; PAT.autos=(PAT.autos||0)+1;
+  if(d.manual){ $('st1').textContent=running?'RUNNING':'READY'; $('st2').textContent='Patricia found '+Object.values(jane.goals).flat().length+' goal bytes in '+(d.ms/1000).toFixed(1)+' s'; renderGoals(); saveRoom(); return; }
+  if(!n){ jane.goals=null; pressStart('empty discovery'); PAT.said='no move changes anything here: pressing START'; }
   else { renderGoals(); saveRoom(); PAT.said='Patricia found '+n+' goal bytes on her own'; } }
-function discover(){ if(!jane) return; $('st1').textContent='DISCOVERING'; $('st2').textContent='Patricia plays every move and rewinds…'; setTimeout(()=>{ const t=performance.now(), synth=nes.apu.synth; nes.apu.synth=false; const S=nes.save(); jane.discover(); nes.load(S); nes.apu.synth=synth; jane.feat=null; jane.cubit=null; renderGoals(); saveRoom();
-  $('st1').textContent=running?'RUNNING':'READY'; $('st2').textContent='Patricia found '+Object.values(jane.goals).flat().length+' goal bytes in '+((performance.now()-t)/1000).toFixed(1)+' s'; },30); }
+function autoDiscover(){ discoverAsk(false); }
+function discover(){ if(!jane) return; discoverAsk(true); }
 $('discover').onclick=discover; $('discover2').onclick=discover;
 document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button[data-v]').forEach(x=>x.classList.toggle('on',x===b)); document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v)); });
 document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{ if(c.dataset.who==='patricia'){ discover(); return; } setDriver(c.dataset.who); ROTA.cur=null; });
@@ -182,7 +189,7 @@ function hashRom(b){ let h=2166136261; for(let i=0;i<b.length;i+=7){ h^=b[i]; h=
 function saveRoom(){ if(!romKey||!jane||!jane.goals) return; try{ const cu=jane.cubit; localStorage.setItem(romKey,JSON.stringify({v:1,goals:jane.goals,span:jane.span,evidence:jane.evidence,feat:jane.feat,rec:PAT.rec,maxSpread:PAT.maxSpread,fightMin:PAT.fightMin,
   cubit:cu?{nIn:cu.nIn,nOut:cu.nOut,W1:Array.from(cu.W1),b1:Array.from(cu.b1),W2:Array.from(cu.W2),b2:Array.from(cu.b2),seen:cu.seen}:null,stints:ROTA.stints,saved:Date.now()})); }catch(e){} }
 function loadRoom(){ try{ const r=JSON.parse(localStorage.getItem(romKey)||'null'); if(!r||r.v!==1) return false; jane.goals=r.goals; jane.span=r.span; jane.evidence=r.evidence; jane.feat=r.feat; PAT.rec=r.rec||{}; PAT.maxSpread=r.maxSpread||0; PAT.fightMin=r.fightMin||1;
-  if(r.cubit){ const cu=new Cubit(r.cubit.nIn,r.cubit.nOut); cu.W1.set(r.cubit.W1); cu.b1.set(r.cubit.b1); cu.W2.set(r.cubit.W2); cu.b2.set(r.cubit.b2); cu.seen=r.cubit.seen; jane.cubit=cu; }
+  if(r.cubit&&r.cubit.nOut===jane.P.length){ /* a cubit trained on another move list is retired, not forced to fit */ const cu=new Cubit(r.cubit.nIn,r.cubit.nOut); cu.W1.set(r.cubit.W1); cu.b1.set(r.cubit.b1); cu.W2.set(r.cubit.W2); cu.b2.set(r.cubit.b2); cu.seen=r.cubit.seen; jane.cubit=cu; }
   ROTA.stints=r.stints||[]; renderStints(); renderGoals(); return true; }catch(e){ return false; } }
 setInterval(saveRoom,15000);
 // ---- the rotation: one minute each, Jane then Toph; Patricia advises both ----
@@ -210,29 +217,38 @@ function renderStints(){ const T=$('stints'); if(!T) return; let h='<tr><th>#</t
   ROTA.stints.forEach((s,i)=>{ const a=s.agree.length?(100*s.agree.reduce((x,y)=>x+y,0)/s.agree.length).toFixed(0)+'%':'—'; h+=`<tr><td>${i+1}</td><td style="color:${s.who==='jane'?'#ff8a5c':'#128a52'}">${s.who.toUpperCase()}</td><td>${s.to-s.from}</td><td>${s.score.toFixed(2)}</td><td>${s.wins}</td><td>${s.downs}</td><td>${s.starts}</td><td>${s.followed}</td><td>${a}</td></tr>`; });
   const J=ROTA.stints.filter(s=>s.who==='jane'), Tp=ROTA.stints.filter(s=>s.who==='toph'), avg=a=>a.length?(a.reduce((x,s)=>x+s.score,0)/a.length).toFixed(2):'—';
   T.innerHTML=h+`<tr><td></td><td colspan="8" class="note">average per minute · JANE ${avg(J)} · TOPH ${avg(Tp)}</td></tr>`; }
+// ---- every START press goes through here, logged with its reason (ringTestOnly is ground truth for the tests; nothing reads it back) ----
+function pressStart(why){ if(PAT.tap) return false; if(PAT.startLog.length&&nes.frames-PAT.startLog[PAT.startLog.length-1].f<600) return false;   /* give the last press 10 s to take effect before any rule presses again */ PAT.tap=10; PAT.starts=(PAT.starts||0)+1; if(ROTA.cur) ROTA.cur.starts++;
+  PAT.startLog.push({f:nes.frames,why,ringTestOnly:[20,60,128,200,236].every(x=>realF[205*256+x]===0x11)}); return true; }
+// ---- menus: outside a fight (none of their numbers moved for 10 s), Jane keeps off the direction pad, so a menu cursor never wanders to CONTINUE ----
+function inFight(){ return PAT.lastFight!=null&&nes.frames-PAT.lastFight<600; }
+function padMask(v){ return inFight()?v:(v&0x0f); }
 // ---- the eye: a screen that barely moves is a menu, not a fight. The bar is learned from this cartridge's own fights. ----
 function eye(human){ if(human||!jane||!(driver==='jane'||driver==='toph')||nes.frames%60!==0) return;
   for(let i=0,j=0;i<61440;i+=4,j++) if(realF[i]!==PAT.snap[i]) PAT.mask[j]=1; PAT.snap.set(realF); PAT.still+=60;
-  const th=(jane.goals&&jane.goals.theirs)||[]; for(const k of th){ if(PAT.theirsSnap[k]!==undefined&&PAT.theirsSnap[k]!==nes.ram[k]) PAT.theirsMoved=true; PAT.theirsSnap[k]=nes.ram[k]; }
+  const th=(jane.goals&&jane.goals.theirs)||[]; for(const k of th){ if(PAT.theirsSnap[k]!==undefined&&PAT.theirsSnap[k]!==nes.ram[k]){ PAT.theirsMoved=true; PAT.lastFight=nes.frames; } PAT.theirsSnap[k]=nes.ram[k]; }
   if(PAT.still<600) return;
   let u=0; for(let j=0;j<15360;j++) u+=PAT.mask[j]; PAT.mask.fill(0); PAT.still=0; PAT.area=u/15360; const fight=PAT.theirsMoved; PAT.theirsMoved=false;
   if(fight) PAT.fightMin=Math.min(PAT.fightMin,PAT.area);                    // their numbers moved: a fight was on; remember how little a fight can move
   const bar=PAT.fightMin<1?Math.min(.08,Math.max(.02,.6*PAT.fightMin)):.08;  PAT.bar=bar;
   PAT.areas.push([+PAT.area.toFixed(3),fight?1:0]);
-  if(!fight&&PAT.area<bar&&!PAT.tap){ PAT.tap=10; PAT.starts=(PAT.starts||0)+1; if(ROTA.cur) ROTA.cur.starts++;
-    PAT.startLog.push({f:nes.frames,ringTestOnly:[20,60,128,200,236].every(x=>realF[205*256+x]===0x11)});   // ground truth for the TEST only; nothing reads it back
-    PAT.said='only '+(PAT.area*100).toFixed(1)+'% of the screen moved in 10 s (bar '+(bar*100).toFixed(1)+'%): pressing START'; } }
+  if(!fight&&PAT.area<bar&&pressStart('eye')){ PAT.said='only '+(PAT.area*100).toFixed(1)+'% of the screen moved in 10 s (bar '+(bar*100).toFixed(1)+'%): pressing START'; } }
 // ---- one real frame: who holds the pad decides how it is pressed ----
 function oneFrame(){ const human=performance.now()-keyTime<3000;
   if(human){ nes.pads[0]=keys; }
-  else if(hasGoals()&&(driver==='jane'||driver==='toph')){ const due=jane.t%jane.every===0; if(!jane.cubit){ const x=jane.features(); jane.cubit=new Cubit(x.length,jane.P.length); }
+  else if(hasGoals()&&(driver==='jane'||driver==='toph')){ const due=jane.due(); if(!jane.cubit){ const x=jane.features(); jane.cubit=new Cubit(x.length,jane.P.length); }
     if(due){ rotate(); patriciaCredit(); const x=jane.features();
-      if(driver==='toph'||waiting){ const p=jane.cubit.forward(x); let b=0; for(let k=1;k<p.length;k++) if(p[k]>p[b]) b=k; jane.cur=b; jane.followed=false;
+      const fore=driver==='jane'&&mode==='worker'&&worker;
+      if(fore&&PAT.next&&PAT.next.forT===jane.t){ jane.cur=PAT.next.best; PAT.next=null; PAT.fore=(PAT.fore||0)+1; jane.why='foreseen: planned for exactly this frame'; }
+      else if(driver==='toph'||waiting||fore){ if(fore){ PAT.miss=(PAT.miss||0)+1; PAT.next=null; } const p=jane.cubit.forward(x); let b=0; for(let k=1;k<p.length;k++) if(p[k]>p[b]) b=k; if(PAT.flatSince!=null) b=0; /* nothing matters here (a menu): press nothing; START belongs to the eye */ jane.cur=b; jane.followed=false;
         if(driver==='toph'&&p[b]<.5&&PAT.advice!=null){ jane.cur=PAT.advice; jane.followed=true; if(ROTA.cur) ROTA.cur.followed++; } }
-      if(!waiting&&mode==='worker'&&worker){ reqFeat=x; lastReq=driver==='toph'?jane.cur:null; waiting=true; worker.postMessage({state:nes.save(),goals:jane.goals,span:jane.span,cur:jane.cur}); }
+      if(!waiting&&mode==='worker'&&worker){ reqFeat=x; lastReq=driver==='toph'?jane.cur:null; waiting=true;
+        if(fore){ const pat=jane.P[jane.cur].pat, pads=[]; for(let k=jane.t;k<jane.busy;k++) pads.push(padMask(pat[(k-jane.t0)%pat.length]));   /* exactly what she will press until the next decision */
+          worker.postMessage({state:nes.save(),goals:jane.goals,span:jane.span,cur:jane.cur,pads,forT:jane.busy}); }
+        else worker.postMessage({state:nes.save(),goals:jane.goals,span:jane.span,cur:jane.cur}); }
       PAT.prev={move:jane.cur, ram:nes.ram.slice()}; if(ROTA.cur) ROTA.cur.moves++; }
-    if(PAT.flatSince!=null&&nes.frames-PAT.flatSince>=300&&!PAT.tap){ PAT.tap=10; PAT.flatSince=nes.frames; if(ROTA.cur) ROTA.cur.starts++; PAT.said='no move changes anything: pressing START'; }
-    if(PAT.tap>0){ nes.pads[0]=PAT.tap>4?8:0; PAT.tap--; } else nes.pads[0]=jane.padFor(jane.cur,jane.t); jane.t++; }
+    if(PAT.flatSince!=null&&nes.frames-PAT.flatSince>=300&&pressStart('flat scores')){ PAT.flatSince=nes.frames; PAT.said='no move changes anything: pressing START'; }
+    if(PAT.tap>0){ nes.pads[0]=PAT.tap>4?8:0; PAT.tap--; } else nes.pads[0]=padMask(jane.pad()); jane.t++; }
   else if(jane&&!human&&(driver==='jane'||driver==='toph')&&(!jane.goals||!Object.values(jane.goals).flat().length)){
     if(PAT.tap>0){ nes.pads[0]=PAT.tap>4?8:0; PAT.tap--; }
     else { nes.pads[0]=0; if(nes.frames-PAT.autoAt>=300){ PAT.autoAt=nes.frames; autoDiscover(); } } }
@@ -243,9 +259,10 @@ let tick=0;
 function loop(now){ requestAnimationFrame(loop);
   if(nes&&running){ const human=performance.now()-keyTime<3000;
     if(mode==='wait'&&!human&&hasGoals()&&driver==='jane'){ // strongest: the game waits while Jane thinks
-      if(jane.pl){ const synth=nes.apu.synth; nes.apu.synth=false; if(jane.planWork(8)){ { const sc=jane.lastScores, flat=isFlat(sc); if(flat){ if(PAT.flatSince==null) PAT.flatSince=nes.frames; } else PAT.flatSince=null; if(flat&&PAT.flatSince!=null&&nes.frames-PAT.flatSince>=300){ PAT.tap=10; PAT.flatSince=nes.frames; if(ROTA.cur) ROTA.cur.starts++; } } jane.cur=jane.chosen; jane.cubit&&jane.cubit.learn(jane.features(),jane.chosen); jane.t2=2; jane.why='game paused while Jane imagined each move'; } nes.apu.synth=synth; }
-      else if(jane.t%jane.every===0&&!jane.t2){ if(!jane.cubit){ const x=jane.features(); jane.cubit=new Cubit(x.length,jane.P.length); } const synth=nes.apu.synth; nes.apu.synth=false; jane.planBegin(); nes.apu.synth=synth; jane.t2=1; }
-      else { if(PAT.tap>0){ nes.pads[0]=PAT.tap>4?8:0; PAT.tap--; } else nes.pads[0]=jane.padFor(jane.cur,jane.t); jane.t++; jane.t2=0; eye(false); nes.runFrame(); realF.set(nes.frame); fpsN++; } }
+      if(jane.pl){ const synth=nes.apu.synth; nes.apu.synth=false; if(jane.planWork(8)){ { const sc=jane.lastScores, flat=isFlat(sc); if(flat){ if(PAT.flatSince==null) PAT.flatSince=nes.frames; } else PAT.flatSince=null; PAT.flatRun=flat?(PAT.flatRun||0)+1:0; if(flat&&PAT.flatSince!=null&&nes.frames-PAT.flatSince>=300&&pressStart('flat scores (wait)')) PAT.flatSince=nes.frames; } jane.cur=jane.chosen; jane.cubit&&jane.cubit.learn(jane.features(),jane.chosen); jane.t2=2; jane.why='game paused while Jane imagined each move'; } nes.apu.synth=synth; }
+      else if(jane.due()&&(jane.t-(jane.t0||0))>=((PAT.flatRun||0)>=2?64:32)&&!jane.t2){   // wait mode plans every 32 frames, every 64 while nothing matters
+        if(!jane.cubit){ const x=jane.features(); jane.cubit=new Cubit(x.length,jane.P.length); } const synth=nes.apu.synth; nes.apu.synth=false; jane.planBegin(); nes.apu.synth=synth; jane.t2=1; }
+      else { if(PAT.tap>0){ nes.pads[0]=PAT.tap>4?8:0; PAT.tap--; } else nes.pads[0]=padMask(jane.pad()); jane.t++; jane.t2=0; eye(false); nes.runFrame(); realF.set(nes.frame); fpsN++; } }
     else { acc+=Math.min(50,now-last); while(acc>=16.64){ acc-=16.64; oneFrame(); } } }
   last=now; for(let i=0;i<61440;i++){ const p=NES_PALETTE[realF[i]&63], o=i*4; img.data[o]=p[0]; img.data[o+1]=p[1]; img.data[o+2]=p[2]; img.data[o+3]=255; } g.putImageData(img,0,0);
   if(now-fpsT>1000){ $('fps').textContent=fpsN; fpsN=0; fpsT=now; }

@@ -103,3 +103,64 @@ Punch-Out!! cartridge: `node tests/fight_state.js PO.nes state.json` then `node 
 - The spin is ornament. It runs faster and glows while that observer is driving, and stops for people who ask their system for reduced motion.
 - SYNC now reads IDLE while the game isn't running. ("YOU" means a game key was pressed in the last 3 s.)
 - Built on v1.5. The v1.6 draft (PR #7) is untouched.
+
+## v1.6 · 2026-12-10 · one door for START, wait mode twice as fast, and a regression that was a comment
+
+- **The v1.6-wip regression, found.** A `//` comment I had added in the middle of a line in `pressStart` commented out the rest of that line, including `PAT.tap=10`: the actual press. Every rule logged its press, and START was never pressed. Found by A/B/C on one test (live / draft / draft without the 600-frame spacing): the spacing was innocent, and "0 presses counted, N logged" pointed at the line. Every other `//` in the page was checked for hidden code: none.
+- **Results with the fix.** From the title to a real fight, nobody at the keys (truth: ring visible and `$4B0`=0): 9–42 s with 1–2 presses. Wait mode: real fight in 33 s at 35 game frames/s. t_ko 6/6: known knockdown logged on Joe's byte, hidden-byte known-bad, learned bar 0.066 under the quietest fight (0.104), no START from the eye in the ring.
+- **Carried from the draft:** all START presses go through `pressStart(why)` and are logged with a reason; wait mode plans every 32 frames (64 while flat), 17 → 35 frames/s; `$4B0` as test-only truth for demo vs real fight; START measured harmless in a fight; the headless probes are in `tests/probes/`.
+- **Carried from v1.5.1:** the avatars and SYNC IDLE.
+
+### v1.6.1 · "mapper 9 freezes"
+
+- **Measured: the freeze was the page, not the chip.** About 5 s after RUN, the page blocked for **30,041 ms**: Patricia's automatic discovery, run on the same thread that draws the screen (`tests/probes/stalls.py`, browser long-task timer).
+- **Mapper 9 is fine in two cores.** `tests/probes/freeze_hunt.mjs` drives this core and JSNES 3.1.0 (Apache-2.0, its own mapper 9) into a real fight (12 s), then about 12 minutes of punching. Hard freezes (a frame that never ends) 0/0; soft freezes (picture unchanged 20 s while buttons are pressed) 0/0.
+- **Fix:** discovery runs in the worker, on its own copy of the machine. The game keeps playing while Patricia thinks (about 50 s for a discovery there). Worst main-thread stall over 2 minutes: **82 ms**, at a steady 61 fps. Without a worker, the old blocking path remains as a fallback.
+- Tests after the fix: title → real fight 42 s; t_ko 6/6.
+
+### v1.6.2 · Jane reads how Punch-Out is played (playbook proven headless; not yet in the page)
+
+**What the guides say (paraphrased; sources: StrategyWiki, the Punch-Out wiki, the NES manual, Prima's guide):** A and B are right and left body blows; Up plus A or B is a face jab; tapping left or right dodges; Down blocks, two Downs duck; START throws the star uppercut, but only once a star is earned. Hearts are stamina: they drop when Mac is hit, blocks, or has a punch blocked or dodged, and at zero he can't punch until dodging wins hearts back. So the game is played **dodge, then counter** while the opponent is open; stars come from well-timed counters. General advice: read the tells, don't mash, drill the situations that beat you.
+
+**`src/jane_playbook.js`** adds four moves from that: *dodge L + counter*, *dodge R + counter*, *duck + counter* and *star uppercut*. It looks 64 frames ahead (was 32) so a counter can pay off after the dodge, and it **commits**: a chosen move plays from its first frame to its last.
+
+**Head-to-head, headless, same live fight, 2 min each** (`tests/probes/playbook_bench.js`; truth = Joe's health `$398`, test-only):
+
+| start | Jane | damage to Joe | knockdowns |
+|---|---|---|---|
+| fight state | old (9 moves, 32 ahead) | 161 | 1 |
+| fight state | playbook (13 moves, 64 ahead, commit) | **288** | **3** |
+| +15 s | old | 65 | 0 |
+| +15 s | playbook | **128** | **1** |
+
+LIT for Glass Joe, round 1, two starting moments. Neither Jane got tired (hearts at 0).
+
+**Why it's not in the page yet (DEAD when wired in):** in the page, the game keeps running while the back room thinks. 13 moves × 64 frames = 832 imagined frames per decision, 3× the old cost, so her dodges arrive after the punch. Toph's net was also trained for 9 moves. In the page: the known knockdown was missed, and the title → fight test failed. Next: plan from where the game *will be* (predict ahead by the expected thinking time), or imagine fewer frames per move, then wire it in.
+
+## v1.7 · 2026-12-10 · the back room thinks in WebAssembly
+
+**Why:** on the JS core, one of Jane's decisions (9 moves imagined 32 frames ahead) took **3.9 s**, so every decision arrived about 230 frames after the moment it was about. That, more than anything, is why she boxed badly in the page.
+
+**What:** `src/nes.c` is a line-for-line C port of `core.js`: 6502, picture chip, mappers 0 1 2 3 4 9, and the timing half of the sound chip (no synthesis; imagination needs no sound). It compiles with plain `clang --target=wasm32` (no Emscripten) to `src/nes.wasm`, 23.7 KB. All machine state is one struct, so a save or rewind is one copy. Two exact fast-forwards: the picture chip jumps to the next dot where something happens, and the sound chip's clock jumps to its next event. Sizes that are powers of two wrap with a mask instead of a division. `src/wnes.js` is the glue; `src/wasm_adapter.js` makes it look like the JS core to Jane (save/load/ram/pads/runFrame). The worker starts on JS and switches to WASM when it loads. If WASM can't load, it stays on JS.
+
+**The real game still runs on the JS core, with sound.** Only Jane's imagination moved.
+
+**Exactness gate (LIT):** `tests/t_wasm.js` runs WASM and JS side by side from power-on, comparing RAM, every pixel and the CPU registers every frame for 1,800 frames: 7/7 identical (instr_test-v5, cpu_interrupts, apu_test, vram_access, MMC3 scanline timing, nmi_sync, Punch-Out). Known-bad: one RAM byte changed → caught. It runs in CI on the public test ROMs.
+
+**Speed (same work, same answers):** one plan **3,853 ms → 282 ms (13.7×)**; one discovery **44.4 s → 12.1 s**; identical picks and goals. Raw core: ~340–440 → ~1,050–1,240 frames/s (2.4–3.7×). In the browser: discovery 14 s, decisions 306 ms typical, 576 ms worst, 61 fps, no errors. Page tests: title → real fight 18 s; t_ko 6/6.
+
+## v1.8 · 2026-12-10 · foresight: the playbook goes live
+
+- **Jane's playbook is now her move list** (13 moves: the old 9 plus *dodge L/R + counter*, *duck + counter*, *star uppercut*; 64 frames of look-ahead; a chosen move plays to its end).
+- **Foresight.** The emulator is deterministic and Jane knows her own next presses. So at each decision the page sends the back room the game as it is now *plus* the exact buttons she will press until her next decision. The WASM core (proven identical to the JS core) fast-forwards through them and plans from that future frame. The answer is parked and applied on exactly that frame, never mid-move. If an answer is late, Toph's quick guess fills in (counted). The decision window adapts to measured thinking time (64–128 frames).
+- **Menus.** Two rules from general NES play: when the planner says nothing matters, press nothing; outside a fight (none of their numbers moved in 10 s), keep off the direction pad. Without them, Up moved the menu cursor to CONTINUE and Jane was stuck in the password screen (seen in a screenshot).
+
+**Live page, Glass Joe, 75 s each, truth = Joe's health `$398` (test-only):**
+
+| Jane | damage | knockdowns | decisions on their exact frame |
+|---|---|---|---|
+| old (9 moves) | 110, 155 | 1, 1 | n/a |
+| playbook, no foresight | 89 | 0 | n/a |
+| playbook + foresight | 145, 160, 165 | 1, 1, 1 | 55/56, 56/57, 33/36 |
+
+AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: decisions come every 80–128 frames live, against 16 headless. Tests: title → real fight 26 s; t_ko 6/6.
