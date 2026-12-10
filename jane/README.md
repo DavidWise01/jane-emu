@@ -95,3 +95,11 @@ Punch-Out!! cartridge: `node tests/fight_state.js PO.nes state.json` then `node 
 - **Fix 5 (LIT).** Every START press by the eye logs whether the ring was on screen (ground truth for tests only; Jane never reads it). Tests check that none landed in the ring.
 - **RETRACTED (v1.4).** "Power-on to the ring unaided in 42.5 s" was LIT. With no input at all, the game's own attract demo shows the ring from about 39 s. The one-sample ring check could not tell them apart. New truth (tests only): ring on screen for 480 game frames, and it survives a START press behind a rewind (a demo quits to the title; a real fight doesn't). Under that truth: worker mode reaches a real fight unaided in 22 s with 5 presses (LIT).
 - **Fix 3, the eye in "wait" mode: DEAD, unresolved.** The code is there, but with every move emptied the game still reaches a state that passes the fight test, and the eye never fires. Wait mode runs at about 17 game frames/s. Suspect: planner rollouts leaking into the real game. Next: run wait mode headless with a frame-by-frame pad log.
+
+## v1.5.1 · 2026-12-09 · avatars
+
+- Each observer card has an original portrait. **Jane**: orange bob. **Toph**: dark hair with a green headband, calm closed eyes. **Patricia**: blue bun and round glasses.
+- The rings and dots are the element's real electron shells: hydrogen 1; oxygen 2 + 6; nitrogen 2 + 5. Checked in the browser: dots counted = atomic number (1, 8, 7); known-bad, one electron removed from oxygen, is caught.
+- The spin is ornament. It runs faster and glows while that observer is driving, and stops for people who ask their system for reduced motion.
+- SYNC now reads IDLE while the game isn't running. ("YOU" means a game key was pressed in the last 3 s.)
+- Built on v1.5. The v1.6 draft (PR #7) is untouched.
