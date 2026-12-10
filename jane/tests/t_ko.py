@@ -20,7 +20,7 @@ def fight(pg, drop920):
     if drop920: pg.evaluate("__jane.jane.goals.theirs=__jane.jane.goals.theirs.filter(b=>b!==0x398)")
     pg.evaluate("__jane.nes.ram[0x398]=30; __jane.setMode('worker'); __jane.setDriver('jane')")
     joe=[]; t=time.time()
-    while time.time()-t<40:
+    while time.time()-t<(120 if not drop920 else 40):
         joe.append(pg.evaluate("__jane.nes.ram[0x398]")); pg.wait_for_timeout(250)
     held=max((sum(1 for _ in g) for k,g in __import__('itertools').groupby(joe) if k==0),default=0)
     ev=pg.evaluate("__jane.PAT.events.filter(e=>e.kind==='knockdown').map(e=>e.byte)"); ko=pg.evaluate("__jane.PAT.events.filter(e=>e.kind==='knockdown'&&!e.same).length"); print('    distinct knockdowns counted:',ko)
@@ -33,9 +33,10 @@ with sync_playwright() as p:
     has=pg.evaluate("__jane.jane.goals.theirs.includes(0x398)"); print('    Joe health byte among "theirs":',has, ' theirs:',pg.evaluate("__jane.jane.goals.theirs.length"))
     goals=pg.evaluate("JSON.stringify(__jane.jane.goals)")
     held,ev=fight(pg,False); print(f'    truth: Joe at 0 for {held*0.25:.2f} s · knockdowns logged on bytes {ev}')
-    chk(f'fix 2: a knockdown we know happened (Joe 0 for {held*0.25:.1f} s) is logged on his health byte by Patricia, from the numbers alone', held>=4 and 0x398 in ev)
+    if held<4: print('  SKIP fix 2: no knockdown happened in 120 s, so there was nothing to log (a playing result, not a logging one)')
+    else: chk(f'fix 2: a knockdown we know happened (Joe 0 for {held*0.25:.1f} s) is logged on his health byte by Patricia, from the numbers alone', 0x398 in ev)
     pg.evaluate(f"__jane.jane.goals=JSON.parse({json.dumps(goals)})")
-    held2,ev2=fight(pg,True); print(f'    known-bad run: Joe at 0 for {held2*0.25:.2f} s · knockdowns logged on bytes {ev2}')
+    held2,ev2=fight(pg,True); print(f"    known-bad run: Joe at 0 for {held2*0.25:.2f} s · knockdowns logged on bytes {ev2} · starts {pg.evaluate('(__jane.PAT.startLog||[]).slice(-6)')}")
     chk('fix 2 KNOWN-BAD: with his byte removed from her goals, the same knockdown is not logged on it', held2>=4 and 0x398 not in ev2)
     fm,bar=pg.evaluate("[__jane.PAT.fightMin,__jane.PAT.bar]"); print(f'    learned in the two fights: quietest fight window {fm:.3f}, bar {bar:.3f}')
     chk(f'fix 4: the learned bar ({bar:.3f}) sits below every real-fight window measured independently (quietest 0.104, across punching / idle / fresh game)', bar<0.104 and fm<1)

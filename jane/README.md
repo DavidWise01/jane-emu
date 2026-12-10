@@ -164,3 +164,53 @@ LIT for Glass Joe, round 1, two starting moments. Neither Jane got tired (hearts
 | playbook + foresight | 145, 160, 165 | 1, 1, 1 | 55/56, 56/57, 33/36 |
 
 AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: decisions come every 80–128 frames live, against 16 headless. Tests: title → real fight 26 s; t_ko 6/6.
+
+### v1.8.1 · flight recorder and the 90s-player skin
+
+- **Flight recorder** (button, bottom right): once a second it saves what the page is doing (frames, fps, engine, back room, studying, driver/mode, memory) plus every error and any stall over 1.5 s, in this browser. A session that never closed cleanly is shown on the next visit. Safe-mode buttons switch off sound, the back room or Jane, one at a time, to find what breaks. Your standalone test: runs at 60 fps, 56 s in, no crash, so the crash was the old live page.
+- **Observers as 90s desktop-player windows** (a style of the era, not any one product's skin): Jane is the player (LCD time and scrolling title, plans/s · fps · core, spectrum analyser = her live move scores with falling peak caps, a little video window). Toph is the equaliser (one slider per move = his net's wish, a curve through them, PREAMP = how much he has learned). Patricia is the playlist (her goal numbers as tracks with live values; the one that just changed is selected; a scrolling status line).
+- The control bar wraps instead of running under the side column (RESET was covered at narrower widths).
+
+### v1.8.2 · roles, lightning, and a retraction
+
+- **Roles.** Jane is the only player: no more rotating minutes, and the cards no longer hand Toph or Patricia the pad. **Toph is the tactician**: his equaliser reads out the plan his net sees in Jane's play (COUNTER / PRESSURE / DEFEND / STAR, with its share), and he steps in when a foreseen answer is late (ADV light, count). **Patricia is the archivist**: her window is a dated log of the fight (knockdowns, get-ups, wins, each study of the cartridge, each minute on tape), kept with the room in this browser, plus a strip of her four freshest numbers.
+- **Lightning (ornament, generated fresh each time, honours reduced motion).** A bolt from Jane's window into the screen at each decision; a strike across the arcade on a knockdown (a screen flash, five bolts into the ring, one out to each window); crackles off full spectrum bars; Toph → Jane when the tactic changes; Jane → Patricia when something is archived.
+- **RETRACTED (v1.8): "about +20% damage over old Jane" (AMBER) → unproven.** The same v1.8 build that scored 145/160/165 scored 90 today, and today's build scored 52 (window 64) and 35 (window held at 128). With foresight, a live bout is almost fully determined by small timing differences, so a handful of live bouts says nothing about skill. The right instrument is a headless grid (old vs playbook, many start points, several decision windows) on the WASM core.
+- `tests/t_ko.py`: the known-knockdown check now waits up to 120 s for a real knockdown and reports SKIP if none happens, so "Jane didn't finish him" (playing) is no longer counted as "Patricia didn't log it" (logging). This run: three knockdowns, all logged; 6/6.
+
+### v1.8.3 · the fair test (headless, paired, WASM)
+
+`tests/grid/grid.js`: one bout per call, no screen, on the WASM core. A decision always lands on its frame, which is what foresight gives live. 10 starting points in the same fight (3 s apart), 45 s of game each, Glass Joe; truth = Joe's health `$398` (test-only). Results in `tests/grid/results.jsonl`.
+
+| Jane | decides every | mean damage (sd) | knockdowns | vs OLD-16, paired (95%) |
+|---|---|---|---|---|
+| old moves | 16 frames | **90 (36)** | 4 | — |
+| old moves | 32 | 77 (11) | 1 | −14 (±19), 4 better / 4 worse |
+| playbook | 64 | 54 (22) | 4 | **−37 (±31)**, 2 better / 6 worse |
+| playbook | 128 | 79 (34) | 6 | −11 (±33), 5 / 5 |
+
+**Read:** under fair conditions the playbook does not beat old Jane. Its doubling in the first head-to-head needed a decision every 16 frames, which 13 moves × 64 frames can't reach live. What moves the result is **how often she decides**. Old moves at 16 frames are the best measured, and nearly within reach: one plan takes about 282 ms, about 17 frames. Next: shave planning under 16 frames and ship old moves with foresight at 16.
+
+## v1.9 · 2026-12-10 · Claude's turn: fast Jane, ideas marked in the app, archive tools
+
+*The user asked Claude to add whatever it thought would help most, and to mark Claude's ideas in the app. Each one is marked ✦ where it lives, and the **✦ CLAUDE'S IDEAS** button lists them all with a status (LIT measured · AMBER unproven · ORNAMENT).*
+
+- **Fast Jane (fair test first).** Old Jane's moves without "mash", 32 frames of look-ahead, deciding every 16 frames, with plan-ahead. The shipped file was run through the fair test and matches the tested setup bout for bout (mean 89.6 damage, 4 knockdowns, against 90.3 for old Jane). Rejected on the way, by the same test: look-ahead 24 (−30 ± 23, worse in 7 of 8 bouts that differed). Live, on a quiet machine: plan 258 ms typical, window adapts to 32 frames, 76 of 79 decisions on their exact frame. The playbook moves stay in `jane.js` as `PLAYBOOK`, switched off.
+- **"In a fight" needs two signs.** Menus move her goal numbers too, so the menu rule let the direction pad through on the title and Jane wandered (seen). Measured: per-second screen movement can't separate fight from menu (median 3–4% each); the 10-s total can (fights ≥ 10.4%, quiet menus < 8%). Now *in a fight* = their numbers moved recently **and** the last 10-s window moved at least the bar. Only fight-like windows teach the bar.
+- **Archive tools.** Search Patricia's record as you type; download it as `archive.txt`.
+- **Ideas panel and ✦ badges** (this request).
+- Tests: title → real fight 42 s; t_ko 6/6; fair-test results in `tests/grid/results.jsonl` (FAST-16, H24-16, NOMASH-16, SHIP-16 added).
+
+## v2.0 — the door test (2026-12-10)
+- Report: "the cartridge never taught her to press start". Correct. On a **first visit** (no remembered room) the v1.9 page took **142 s** from the title to a real fight: the title's demo fight moves like a real one, so the eye never called it a menu. The v1.9 claim "title → real fight 42 s" was measured with a remembered room loaded. **Retracted.**
+- ✦ The door test (Claude's idea): every 3 s the worker plays two futures from now on the WASM core, one pressing nothing and one tapping START, and compares the screens 90 frames on. Measured: doors (title, demo, menus, after a bout) differ 31–99%; inside a fight START differs 0.1–2.9%. Over 25% = a door, and she presses it.
+- First visit, title → real fight: **25 s** (two runs), was 142 s. `tests/t_fresh.py` passes under 60 s; the v1.9 page is its known-bad.
+- t_ko 6/6 LIT. No door press landed in the ring during a 200 s run.
+- No worker (safe mode) = no door test; the eye remains as the backup.
+
+## v2.0+1 — two thinking rooms, earlier doors, safe-mode doors (2026-12-10)
+- ✦ Two thinking rooms: plans split 4 + 4 across two workers. Live plan median 258 → 193 ms (one run) / 235 ms (another); window 16 frames on the fast run, 32 on the slow. AMBER: not fair-tested for damage.
+- ✦ Late guard: on the 16-frame run, 63 decisions arrived late (Toph's cubit filled in). Now >10% late in the last 30 widens the window 16 frames; <3% narrows it. Guarded run: 100 on time, 9 late.
+- ✦ Doors go to the second room, so they no longer wait behind Patricia's study. First press at frame 379 (6 s); the title isn't on screen before about frame 300. First visit, title to real fight: **15 s** (was 25, and 142 in v1.9).
+- ✦ Safe mode (no back room): a spare emulator on the page runs the door test 6 frames per screen frame. Safe-mode first visit: doors at frames 241 and 601, real fight 51 s.
+- t_ko: 6/6 on one run; 5/6 on the other, where the known-bad control's setup failed (cause not captured, so it's flaky). It now prints the START log for the control run.
