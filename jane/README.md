@@ -103,3 +103,10 @@ Punch-Out!! cartridge: `node tests/fight_state.js PO.nes state.json` then `node 
 - The spin is ornament. It runs faster and glows while that observer is driving, and stops for people who ask their system for reduced motion.
 - SYNC now reads IDLE while the game isn't running. ("YOU" means a game key was pressed in the last 3 s.)
 - Built on v1.5. The v1.6 draft (PR #7) is untouched.
+
+## v1.6 · 2026-12-10 · one door for START, wait mode twice as fast, and a regression that was a comment
+
+- **The v1.6-wip regression, found.** A `//` comment I had added in the middle of a line in `pressStart` commented out the rest of that line, including `PAT.tap=10`: the actual press. Every rule logged its press, and START was never pressed. Found by A/B/C on one test (live / draft / draft without the 600-frame spacing): the spacing was innocent, and "0 presses counted, N logged" pointed at the line. Every other `//` in the page was checked for hidden code: none.
+- **Results with the fix.** From the title to a real fight, nobody at the keys (truth: ring visible and `$4B0`=0): 9–42 s with 1–2 presses. Wait mode: real fight in 33 s at 35 game frames/s. t_ko 6/6: known knockdown logged on Joe's byte, hidden-byte known-bad, learned bar 0.066 under the quietest fight (0.104), no START from the eye in the ring.
+- **Carried from the draft:** all START presses go through `pressStart(why)` and are logged with a reason; wait mode plans every 32 frames (64 while flat), 17 → 35 frames/s; `$4B0` as test-only truth for demo vs real fight; START measured harmless in a fight; the headless probes are in `tests/probes/`.
+- **Carried from v1.5.1:** the avatars and SYNC IDLE.

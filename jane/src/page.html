@@ -145,7 +145,7 @@ $('gear').onclick=()=>$('settings').classList.toggle('on'); $('forget').onclick=
 $('save').onclick=()=>{ if(nes){ saved=nes.save(); $('st2').textContent='saved at frame '+nes.frames; } }; $('load').onclick=()=>{ if(nes&&saved){ nes.load(saved); if(jane) jane.pl=null; $('st2').textContent='restored frame '+nes.frames; } };
 function autoDiscover(){ const synth=nes.apu.synth; nes.apu.synth=false; const S=nes.save(); jane.discover(); nes.load(S); nes.apu.synth=synth; jane.feat=null; jane.cubit=null;
   const n=jane.goals.theirs.length?Object.values(jane.goals).flat().length:0; PAT.autos=(PAT.autos||0)+1;   // no 'their' number found = nothing to fight yet
-  if(!n){ jane.goals=null; PAT.tap=10; PAT.starts=(PAT.starts||0)+1; if(ROTA.cur) ROTA.cur.starts++; PAT.said='no move changes anything here: pressing START'; }
+  if(!n){ jane.goals=null; pressStart('empty discovery'); PAT.said='no move changes anything here: pressing START'; }
   else { renderGoals(); saveRoom(); PAT.said='Patricia found '+n+' goal bytes on her own'; } }
 function discover(){ if(!jane) return; $('st1').textContent='DISCOVERING'; $('st2').textContent='Patricia plays every move and rewinds…'; setTimeout(()=>{ const t=performance.now(), synth=nes.apu.synth; nes.apu.synth=false; const S=nes.save(); jane.discover(); nes.load(S); nes.apu.synth=synth; jane.feat=null; jane.cubit=null; renderGoals(); saveRoom();
   $('st1').textContent=running?'RUNNING':'READY'; $('st2').textContent='Patricia found '+Object.values(jane.goals).flat().length+' goal bytes in '+((performance.now()-t)/1000).toFixed(1)+' s'; },30); }
@@ -210,18 +210,19 @@ function renderStints(){ const T=$('stints'); if(!T) return; let h='<tr><th>#</t
   ROTA.stints.forEach((s,i)=>{ const a=s.agree.length?(100*s.agree.reduce((x,y)=>x+y,0)/s.agree.length).toFixed(0)+'%':'—'; h+=`<tr><td>${i+1}</td><td style="color:${s.who==='jane'?'#ff8a5c':'#128a52'}">${s.who.toUpperCase()}</td><td>${s.to-s.from}</td><td>${s.score.toFixed(2)}</td><td>${s.wins}</td><td>${s.downs}</td><td>${s.starts}</td><td>${s.followed}</td><td>${a}</td></tr>`; });
   const J=ROTA.stints.filter(s=>s.who==='jane'), Tp=ROTA.stints.filter(s=>s.who==='toph'), avg=a=>a.length?(a.reduce((x,s)=>x+s.score,0)/a.length).toFixed(2):'—';
   T.innerHTML=h+`<tr><td></td><td colspan="8" class="note">average per minute · JANE ${avg(J)} · TOPH ${avg(Tp)}</td></tr>`; }
+// ---- every START press goes through here, logged with its reason (ringTestOnly is ground truth for the tests; nothing reads it back) ----
+function pressStart(why){ if(PAT.tap) return false; if(PAT.startLog.length&&nes.frames-PAT.startLog[PAT.startLog.length-1].f<600) return false;   /* give the last press 10 s to take effect before any rule presses again */ PAT.tap=10; PAT.starts=(PAT.starts||0)+1; if(ROTA.cur) ROTA.cur.starts++;
+  PAT.startLog.push({f:nes.frames,why,ringTestOnly:[20,60,128,200,236].every(x=>realF[205*256+x]===0x11)}); return true; }
 // ---- the eye: a screen that barely moves is a menu, not a fight. The bar is learned from this cartridge's own fights. ----
 function eye(human){ if(human||!jane||!(driver==='jane'||driver==='toph')||nes.frames%60!==0) return;
   for(let i=0,j=0;i<61440;i+=4,j++) if(realF[i]!==PAT.snap[i]) PAT.mask[j]=1; PAT.snap.set(realF); PAT.still+=60;
-  const th=(jane.goals&&jane.goals.theirs)||[]; for(const k of th){ if(PAT.theirsSnap[k]!==undefined&&PAT.theirsSnap[k]!==nes.ram[k]) PAT.theirsMoved=true; PAT.theirsSnap[k]=nes.ram[k]; }
+  const th=(jane.goals&&jane.goals.theirs)||[]; for(const k of th){ if(PAT.theirsSnap[k]!==undefined&&PAT.theirsSnap[k]!==nes.ram[k]){ PAT.theirsMoved=true; PAT.lastFight=nes.frames; } PAT.theirsSnap[k]=nes.ram[k]; }
   if(PAT.still<600) return;
   let u=0; for(let j=0;j<15360;j++) u+=PAT.mask[j]; PAT.mask.fill(0); PAT.still=0; PAT.area=u/15360; const fight=PAT.theirsMoved; PAT.theirsMoved=false;
   if(fight) PAT.fightMin=Math.min(PAT.fightMin,PAT.area);                    // their numbers moved: a fight was on; remember how little a fight can move
   const bar=PAT.fightMin<1?Math.min(.08,Math.max(.02,.6*PAT.fightMin)):.08;  PAT.bar=bar;
   PAT.areas.push([+PAT.area.toFixed(3),fight?1:0]);
-  if(!fight&&PAT.area<bar&&!PAT.tap){ PAT.tap=10; PAT.starts=(PAT.starts||0)+1; if(ROTA.cur) ROTA.cur.starts++;
-    PAT.startLog.push({f:nes.frames,ringTestOnly:[20,60,128,200,236].every(x=>realF[205*256+x]===0x11)});   // ground truth for the TEST only; nothing reads it back
-    PAT.said='only '+(PAT.area*100).toFixed(1)+'% of the screen moved in 10 s (bar '+(bar*100).toFixed(1)+'%): pressing START'; } }
+  if(!fight&&PAT.area<bar&&pressStart('eye')){ PAT.said='only '+(PAT.area*100).toFixed(1)+'% of the screen moved in 10 s (bar '+(bar*100).toFixed(1)+'%): pressing START'; } }
 // ---- one real frame: who holds the pad decides how it is pressed ----
 function oneFrame(){ const human=performance.now()-keyTime<3000;
   if(human){ nes.pads[0]=keys; }
@@ -231,7 +232,7 @@ function oneFrame(){ const human=performance.now()-keyTime<3000;
         if(driver==='toph'&&p[b]<.5&&PAT.advice!=null){ jane.cur=PAT.advice; jane.followed=true; if(ROTA.cur) ROTA.cur.followed++; } }
       if(!waiting&&mode==='worker'&&worker){ reqFeat=x; lastReq=driver==='toph'?jane.cur:null; waiting=true; worker.postMessage({state:nes.save(),goals:jane.goals,span:jane.span,cur:jane.cur}); }
       PAT.prev={move:jane.cur, ram:nes.ram.slice()}; if(ROTA.cur) ROTA.cur.moves++; }
-    if(PAT.flatSince!=null&&nes.frames-PAT.flatSince>=300&&!PAT.tap){ PAT.tap=10; PAT.flatSince=nes.frames; if(ROTA.cur) ROTA.cur.starts++; PAT.said='no move changes anything: pressing START'; }
+    if(PAT.flatSince!=null&&nes.frames-PAT.flatSince>=300&&pressStart('flat scores')){ PAT.flatSince=nes.frames; PAT.said='no move changes anything: pressing START'; }
     if(PAT.tap>0){ nes.pads[0]=PAT.tap>4?8:0; PAT.tap--; } else nes.pads[0]=jane.padFor(jane.cur,jane.t); jane.t++; }
   else if(jane&&!human&&(driver==='jane'||driver==='toph')&&(!jane.goals||!Object.values(jane.goals).flat().length)){
     if(PAT.tap>0){ nes.pads[0]=PAT.tap>4?8:0; PAT.tap--; }
@@ -243,8 +244,9 @@ let tick=0;
 function loop(now){ requestAnimationFrame(loop);
   if(nes&&running){ const human=performance.now()-keyTime<3000;
     if(mode==='wait'&&!human&&hasGoals()&&driver==='jane'){ // strongest: the game waits while Jane thinks
-      if(jane.pl){ const synth=nes.apu.synth; nes.apu.synth=false; if(jane.planWork(8)){ { const sc=jane.lastScores, flat=isFlat(sc); if(flat){ if(PAT.flatSince==null) PAT.flatSince=nes.frames; } else PAT.flatSince=null; if(flat&&PAT.flatSince!=null&&nes.frames-PAT.flatSince>=300){ PAT.tap=10; PAT.flatSince=nes.frames; if(ROTA.cur) ROTA.cur.starts++; } } jane.cur=jane.chosen; jane.cubit&&jane.cubit.learn(jane.features(),jane.chosen); jane.t2=2; jane.why='game paused while Jane imagined each move'; } nes.apu.synth=synth; }
-      else if(jane.t%jane.every===0&&!jane.t2){ if(!jane.cubit){ const x=jane.features(); jane.cubit=new Cubit(x.length,jane.P.length); } const synth=nes.apu.synth; nes.apu.synth=false; jane.planBegin(); nes.apu.synth=synth; jane.t2=1; }
+      if(jane.pl){ const synth=nes.apu.synth; nes.apu.synth=false; if(jane.planWork(8)){ { const sc=jane.lastScores, flat=isFlat(sc); if(flat){ if(PAT.flatSince==null) PAT.flatSince=nes.frames; } else PAT.flatSince=null; PAT.flatRun=flat?(PAT.flatRun||0)+1:0; if(flat&&PAT.flatSince!=null&&nes.frames-PAT.flatSince>=300&&pressStart('flat scores (wait)')) PAT.flatSince=nes.frames; } jane.cur=jane.chosen; jane.cubit&&jane.cubit.learn(jane.features(),jane.chosen); jane.t2=2; jane.why='game paused while Jane imagined each move'; } nes.apu.synth=synth; }
+      else if(jane.t%((PAT.flatRun||0)>=2?64:32)===0&&!jane.t2){   // wait mode plans every 32 frames, every 64 while nothing matters
+        if(!jane.cubit){ const x=jane.features(); jane.cubit=new Cubit(x.length,jane.P.length); } const synth=nes.apu.synth; nes.apu.synth=false; jane.planBegin(); nes.apu.synth=synth; jane.t2=1; }
       else { if(PAT.tap>0){ nes.pads[0]=PAT.tap>4?8:0; PAT.tap--; } else nes.pads[0]=jane.padFor(jane.cur,jane.t); jane.t++; jane.t2=0; eye(false); nes.runFrame(); realF.set(nes.frame); fpsN++; } }
     else { acc+=Math.min(50,now-last); while(acc>=16.64){ acc-=16.64; oneFrame(); } } }
   last=now; for(let i=0;i<61440;i++){ const p=NES_PALETTE[realF[i]&63], o=i*4; img.data[o]=p[0]; img.data[o+1]=p[1]; img.data[o+2]=p[2]; img.data[o+3]=255; } g.putImageData(img,0,0);
