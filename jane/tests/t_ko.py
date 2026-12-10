@@ -36,7 +36,7 @@ with sync_playwright() as p:
     if held<4: print('  SKIP fix 2: no knockdown happened in 120 s, so there was nothing to log (a playing result, not a logging one)')
     else: chk(f'fix 2: a knockdown we know happened (Joe 0 for {held*0.25:.1f} s) is logged on his health byte by Patricia, from the numbers alone', 0x398 in ev)
     pg.evaluate(f"__jane.jane.goals=JSON.parse({json.dumps(goals)})")
-    held2,ev2=fight(pg,True); print(f'    known-bad run: Joe at 0 for {held2*0.25:.2f} s · knockdowns logged on bytes {ev2}')
+    held2,ev2=fight(pg,True); print(f"    known-bad run: Joe at 0 for {held2*0.25:.2f} s · knockdowns logged on bytes {ev2} · starts {pg.evaluate('(__jane.PAT.startLog||[]).slice(-6)')}")
     chk('fix 2 KNOWN-BAD: with his byte removed from her goals, the same knockdown is not logged on it', held2>=4 and 0x398 not in ev2)
     fm,bar=pg.evaluate("[__jane.PAT.fightMin,__jane.PAT.bar]"); print(f'    learned in the two fights: quietest fight window {fm:.3f}, bar {bar:.3f}')
     chk(f'fix 4: the learned bar ({bar:.3f}) sits below every real-fight window measured independently (quietest 0.104, across punching / idle / fresh game)', bar<0.104 and fm<1)

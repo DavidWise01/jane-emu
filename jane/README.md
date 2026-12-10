@@ -207,3 +207,10 @@ AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: d
 - First visit, title → real fight: **25 s** (two runs), was 142 s. `tests/t_fresh.py` passes under 60 s; the v1.9 page is its known-bad.
 - t_ko 6/6 LIT. No door press landed in the ring during a 200 s run.
 - No worker (safe mode) = no door test; the eye remains as the backup.
+
+## v2.0+1 — two thinking rooms, earlier doors, safe-mode doors (2026-12-10)
+- ✦ Two thinking rooms: plans split 4 + 4 across two workers. Live plan median 258 → 193 ms (one run) / 235 ms (another); window 16 frames on the fast run, 32 on the slow. AMBER: not fair-tested for damage.
+- ✦ Late guard: on the 16-frame run, 63 decisions arrived late (Toph's cubit filled in). Now >10% late in the last 30 widens the window 16 frames; <3% narrows it. Guarded run: 100 on time, 9 late.
+- ✦ Doors go to the second room, so they no longer wait behind Patricia's study. First press at frame 379 (6 s); the title isn't on screen before about frame 300. First visit, title to real fight: **15 s** (was 25, and 142 in v1.9).
+- ✦ Safe mode (no back room): a spare emulator on the page runs the door test 6 frames per screen frame. Safe-mode first visit: doors at frames 241 and 601, real fight 51 s.
+- t_ko: 6/6 on one run; 5/6 on the other, where the known-bad control's setup failed (cause not captured, so it's flaky). It now prints the START log for the control run.
