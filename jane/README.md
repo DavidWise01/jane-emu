@@ -258,3 +258,9 @@ Asked: "now you play it and redo it".
   - Silence-only version: 0 overrules, 35 damage, 70 screens. So the first gap was run-to-run noise (120 vs 161 plans), not curiosity. **Retracted as a cause.**
   - Eye on, Punch-Out: still wakes; 126 damage and 5 star uppercuts in 60 s.
 - **Not tested on any other game (AMBER).** No other game cartridges here; building free homebrew games with the cc65 assembler was blocked in this session. Curiosity's value is unproven.
+
+## v3.3 — direction pad off only on doors; remembered screens (2026-12-10)
+- ✦ The direction pad was allowed only "in a fight", a Punch-Out idea that would cripple exploring in other games. Now it is blocked only on door screens (START just measured as a door, within 400 frames), where the old CONTINUE trap lived.
+- ✦ Seen screens (up to 3,000 fingerprints) are saved in each cartridge's room and handed to both thinking rooms on return.
+- Tests: first visit → real fight 16 s. Eye off → real fight 15 s with 2 door presses and no password screen. 67 screens seen → saved → 67 restored after reload. No errors.
+- Still AMBER: no other game has been tested.
