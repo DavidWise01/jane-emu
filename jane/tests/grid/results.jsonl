@@ -1,0 +1,40 @@
+{"cfg":"NEW-64","start":0,"dmg":40,"kd":1,"picks":{"block":2,"duck + counter":4,"dodge L + counter":5,"left":14,"face A":5,"body A":3,"right":2,"wait":1,"mash":1,"body B":1,"face B":3,"dodge R + counter":2},"s":28}
+{"cfg":"OLD","start":0,"dmg":161,"kd":1,"picks":{"block":38,"body B":22,"left":52,"face A":19,"face B":13,"right":12,"body A":3,"mash":3,"wait":7},"s":36}
+{"cfg":"NEW-128","start":0,"dmg":95,"kd":0,"picks":{"block":2,"body A":3,"face A":4,"dodge L + counter":3,"right":2,"face B":1,"left":4,"body B":2,"star uppercut":1},"s":15}
+{"cfg":"NEW-64","start":1,"dmg":70,"kd":1,"picks":{"duck + counter":3,"dodge L + counter":2,"dodge R + counter":1,"left":19,"face A":7,"body B":3,"right":1,"star uppercut":1,"body A":2,"face B":4},"s":26}
+{"cfg":"OLD","start":1,"dmg":65,"kd":0,"picks":{"face A":24,"block":39,"body B":18,"body A":3,"left":76,"right":5,"face B":4},"s":35}
+{"cfg":"NEW-128","start":1,"dmg":107,"kd":1,"picks":{"duck + counter":1,"dodge R + counter":4,"face A":6,"block":2,"left":3,"right":1,"mash":1,"body B":1,"body A":1,"dodge L + counter":1,"star uppercut":1},"s":14}
+{"cfg":"OLD","start":2,"dmg":65,"kd":0,"picks":{"face A":25,"left":70,"body B":17,"body A":7,"block":33,"face B":6,"right":11},"s":36}
+{"cfg":"NEW-64","start":2,"dmg":58,"kd":1,"picks":{"duck + counter":2,"dodge L + counter":4,"face A":6,"block":3,"left":19,"dodge R + counter":1,"wait":2,"star uppercut":1,"body B":2,"face B":1,"mash":1,"body A":1},"s":26}
+{"cfg":"NEW-128","start":2,"dmg":85,"kd":0,"picks":{"duck + counter":4,"face B":1,"face A":3,"dodge L + counter":4,"dodge R + counter":2,"left":4,"body A":1,"right":1,"body B":2},"s":15}
+{"cfg":"OLD","start":3,"dmg":96,"kd":1,"picks":{"face B":16,"block":40,"body B":9,"left":61,"face A":18,"right":13,"body A":4,"wait":4,"mash":4},"s":38}
+{"cfg":"NEW-64","start":3,"dmg":20,"kd":1,"picks":{"body A":1,"dodge R + counter":5,"left":4,"face A":4,"duck + counter":4,"mash":8,"star uppercut":5,"block":1,"body B":1,"dodge L + counter":3,"wait":6,"right":1},"s":25}
+{"cfg":"NEW-128","start":3,"dmg":10,"kd":1,"picks":{"body A":2,"dodge R + counter":4,"block":10,"face A":1,"dodge L + counter":1,"wait":2,"duck + counter":1,"mash":1},"s":14}
+{"cfg":"OLD","start":4,"dmg":90,"kd":1,"picks":{"face A":29,"block":25,"body A":5,"body B":20,"left":48,"face B":14,"right":17,"mash":4,"wait":7},"s":37}
+{"cfg":"NEW-64","start":4,"dmg":17,"kd":0,"picks":{"body B":1,"face B":1,"left":35,"duck + counter":2,"dodge L + counter":2,"body A":1,"block":1},"s":27}
+{"cfg":"NEW-128","start":4,"dmg":69,"kd":1,"picks":{"body B":2,"left":7,"face B":2,"star uppercut":2,"dodge R + counter":2,"face A":3,"duck + counter":2,"block":1,"body A":1},"s":16}
+{"cfg":"OLD","start":5,"dmg":65,"kd":0,"picks":{"face B":13,"body A":7,"body B":26,"face A":14,"block":32,"left":69,"right":8},"s":34}
+{"cfg":"NEW-64","start":5,"dmg":73,"kd":0,"picks":{"duck + counter":1,"body B":3,"dodge R + counter":3,"left":25,"dodge L + counter":3,"face B":1,"face A":4,"block":2,"body A":1},"s":26}
+{"cfg":"NEW-128","start":5,"dmg":45,"kd":0,"picks":{"duck + counter":1,"dodge R + counter":3,"left":13,"face A":2,"body B":1,"dodge L + counter":1,"block":1},"s":16}
+{"cfg":"OLD","start":6,"dmg":85,"kd":0,"picks":{"body B":17,"left":66,"right":7,"face B":10,"face A":26,"block":36,"wait":2,"body A":4,"mash":1},"s":34}
+{"cfg":"NEW-64","start":6,"dmg":81,"kd":0,"picks":{"face A":4,"body B":1,"left":26,"face B":1,"duck + counter":1,"body A":2,"dodge R + counter":5,"dodge L + counter":1,"block":1,"right":1},"s":25}
+{"cfg":"NEW-128","start":6,"dmg":96,"kd":1,"picks":{"face A":5,"dodge L + counter":2,"left":7,"dodge R + counter":4,"block":1,"mash":1,"body A":1,"right":1},"s":14}
+{"cfg":"OLD","start":7,"dmg":65,"kd":0,"picks":{"face B":8,"block":43,"body A":6,"left":66,"right":3,"face A":19,"body B":14,"wait":9,"mash":1},"s":33}
+{"cfg":"NEW-64","start":7,"dmg":65,"kd":0,"picks":{"face B":2,"left":20,"body B":2,"right":2,"face A":3,"dodge R + counter":2,"block":5,"duck + counter":4,"wait":1,"body A":1,"dodge L + counter":1},"s":23}
+{"cfg":"NEW-128","start":7,"dmg":96,"kd":1,"picks":{"face B":1,"dodge L + counter":3,"dodge R + counter":3,"left":8,"face A":2,"block":2,"body B":2,"star uppercut":1},"s":15}
+{"cfg":"OLD","start":8,"dmg":146,"kd":1,"picks":{"face B":15,"left":47,"face A":28,"block":40,"body B":8,"right":19,"mash":4,"wait":5,"body A":3},"s":34}
+{"cfg":"NEW-64","start":8,"dmg":48,"kd":0,"picks":{"face B":2,"left":25,"face A":1,"dodge R + counter":4,"dodge L + counter":1,"body B":2,"mash":1,"block":1,"duck + counter":1,"star uppercut":1,"body A":1,"wait":3},"s":28}
+{"cfg":"NEW-128","start":8,"dmg":64,"kd":0,"picks":{"face B":3,"duck + counter":2,"block":3,"left":8,"dodge L + counter":1,"body B":1,"dodge R + counter":1,"right":3},"s":13}
+{"cfg":"NEW-64","start":9,"dmg":65,"kd":0,"picks":{"face B":3,"left":17,"face A":4,"right":2,"dodge L + counter":3,"dodge R + counter":3,"mash":2,"star uppercut":1,"body B":1,"block":1,"duck + counter":1,"wait":5},"s":25}
+{"cfg":"OLD","start":9,"dmg":65,"kd":0,"picks":{"face B":11,"block":29,"left":47,"face A":15,"body B":21,"body A":4,"right":13,"mash":2,"wait":27},"s":35}
+{"cfg":"NEW-128","start":9,"dmg":126,"kd":1,"picks":{"face B":3,"left":6,"body B":1,"duck + counter":1,"face A":2,"dodge L + counter":3,"star uppercut":3,"mash":2,"wait":1},"s":15}
+{"cfg":"OLD-32","start":0,"dmg":90,"kd":0,"picks":{"block":9,"body A":2,"left":53,"face A":12,"face B":7,"right":2},"s":18}
+{"cfg":"OLD-32","start":1,"dmg":70,"kd":0,"picks":{"face A":11,"body B":5,"left":57,"block":5,"face B":6,"mash":1},"s":18}
+{"cfg":"OLD-32","start":3,"dmg":85,"kd":0,"picks":{"face B":10,"body B":7,"left":54,"face A":10,"block":2,"body A":2},"s":18}
+{"cfg":"OLD-32","start":2,"dmg":70,"kd":1,"picks":{"face A":12,"body B":7,"left":44,"face B":6,"right":2,"wait":5,"mash":4,"body A":2,"block":3},"s":21}
+{"cfg":"OLD-32","start":4,"dmg":65,"kd":0,"picks":{"face A":11,"body B":9,"left":58,"face B":5,"block":2},"s":19}
+{"cfg":"OLD-32","start":5,"dmg":85,"kd":0,"picks":{"face B":8,"body B":9,"left":50,"face A":11,"block":6,"right":1},"s":20}
+{"cfg":"OLD-32","start":6,"dmg":90,"kd":0,"picks":{"body B":3,"right":2,"face B":11,"face A":8,"left":54,"mash":1,"block":5,"wait":1},"s":19}
+{"cfg":"OLD-32","start":7,"dmg":65,"kd":0,"picks":{"face B":11,"block":8,"left":47,"face A":6,"body B":6,"body A":3,"right":2,"mash":1,"wait":1},"s":20}
+{"cfg":"OLD-32","start":8,"dmg":80,"kd":0,"picks":{"face B":6,"face A":11,"left":52,"block":2,"right":2,"wait":10,"mash":1,"body A":1},"s":21}
+{"cfg":"OLD-32","start":9,"dmg":65,"kd":0,"picks":{"face B":6,"face A":9,"left":45,"body B":6,"block":2,"wait":15,"right":2},"s":20}

@@ -177,3 +177,16 @@ AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: d
 - **Lightning (ornament, generated fresh each time, honours reduced motion).** A bolt from Jane's window into the screen at each decision; a strike across the arcade on a knockdown (a screen flash, five bolts into the ring, one out to each window); crackles off full spectrum bars; Toph → Jane when the tactic changes; Jane → Patricia when something is archived.
 - **RETRACTED (v1.8): "about +20% damage over old Jane" (AMBER) → unproven.** The same v1.8 build that scored 145/160/165 scored 90 today, and today's build scored 52 (window 64) and 35 (window held at 128). With foresight, a live bout is almost fully determined by small timing differences, so a handful of live bouts says nothing about skill. The right instrument is a headless grid (old vs playbook, many start points, several decision windows) on the WASM core.
 - `tests/t_ko.py`: the known-knockdown check now waits up to 120 s for a real knockdown and reports SKIP if none happens, so "Jane didn't finish him" (playing) is no longer counted as "Patricia didn't log it" (logging). This run: three knockdowns, all logged; 6/6.
+
+### v1.8.3 · the fair test (headless, paired, WASM)
+
+`tests/grid/grid.js`: one bout per call, no screen, on the WASM core. A decision always lands on its frame, which is what foresight gives live. 10 starting points in the same fight (3 s apart), 45 s of game each, Glass Joe; truth = Joe's health `$398` (test-only). Results in `tests/grid/results.jsonl`.
+
+| Jane | decides every | mean damage (sd) | knockdowns | vs OLD-16, paired (95%) |
+|---|---|---|---|---|
+| old moves | 16 frames | **90 (36)** | 4 | — |
+| old moves | 32 | 77 (11) | 1 | −14 (±19), 4 better / 4 worse |
+| playbook | 64 | 54 (22) | 4 | **−37 (±31)**, 2 better / 6 worse |
+| playbook | 128 | 79 (34) | 6 | −11 (±33), 5 / 5 |
+
+**Read:** under fair conditions the playbook does not beat old Jane. Its doubling in the first head-to-head needed a decision every 16 frames, which 13 moves × 64 frames can't reach live. What moves the result is **how often she decides**. Old moves at 16 frames are the best measured, and nearly within reach: one plan takes about 282 ms, about 17 frames. Next: shave planning under 16 frames and ship old moves with foresight at 16.
