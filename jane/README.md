@@ -164,3 +164,9 @@ LIT for Glass Joe, round 1, two starting moments. Neither Jane got tired (hearts
 | playbook + foresight | 145, 160, 165 | 1, 1, 1 | 55/56, 56/57, 33/36 |
 
 AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: decisions come every 80–128 frames live, against 16 headless. Tests: title → real fight 26 s; t_ko 6/6.
+
+### v1.8.1 · flight recorder and the 90s-player skin
+
+- **Flight recorder** (button, bottom right): once a second it saves what the page is doing (frames, fps, engine, back room, studying, driver/mode, memory) plus every error and any stall over 1.5 s, in this browser. A session that never closed cleanly is shown on the next visit. Safe-mode buttons switch off sound, the back room or Jane, one at a time, to find what breaks. Your standalone test: runs at 60 fps, 56 s in, no crash, so the crash was the old live page.
+- **Observers as 90s desktop-player windows** (a style of the era, not any one product's skin): Jane is the player (LCD time and scrolling title, plans/s · fps · core, spectrum analyser = her live move scores with falling peak caps, a little video window). Toph is the equaliser (one slider per move = his net's wish, a curve through them, PREAMP = how much he has learned). Patricia is the playlist (her goal numbers as tracks with live values; the one that just changed is selected; a scrolling status line).
+- The control bar wraps instead of running under the side column (RESET was covered at narrower widths).

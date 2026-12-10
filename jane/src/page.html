@@ -17,7 +17,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:34px;padding:24p
 .screen canvas{height:94%;aspect-ratio:256/240;image-rendering:pixelated;border-radius:6px;display:none;box-shadow:0 6px 30px rgba(0,0,0,.18)}
 .empty{text-align:center}.empty h3{font:600 18px var(--mono);letter-spacing:.3em;margin:22px 0 10px}.empty h3 span{color:#9aa0a8}.empty p{color:var(--dim);margin:0 0 22px}
 .btn{font:600 14px var(--mono);letter-spacing:.06em;border:1.5px solid #8fe0b6;background:#f2fff8;color:var(--green-d);border-radius:10px;padding:10px 28px;cursor:pointer;display:inline-flex;gap:12px;align-items:center}
-.ctl{display:flex;align-items:center;gap:18px;margin-top:20px;background:#fffdfa;border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(0,0,0,.03)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;min-width:0;margin-top:20px;background:#fffdfa;border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(0,0,0,.03)}
 .ctl .run{background:var(--green-l);border:0;color:var(--green-d);font:700 14px var(--mono);letter-spacing:.14em;padding:12px 38px;border-radius:8px;cursor:pointer}
 .ctl .plain{background:#fff;border:1px solid var(--line);font:600 13px var(--mono);letter-spacing:.12em;padding:11px 30px;border-radius:8px;cursor:pointer;color:var(--ink)}
 .sep{width:1px;height:30px;background:var(--line);margin:0 12px}.stat{text-align:center;min-width:100px}.stat small{display:block;font-size:11px;letter-spacing:.16em;color:var(--dim)}.stat b{font:700 18px var(--mono);color:var(--green-d)}
@@ -34,6 +34,17 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:34px;padding:24p
 .card.driving .av{filter:drop-shadow(0 0 6px var(--glow))}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.av .orb{animation:none}}
+
+/* ---- 90s desktop-player skin for the three observers (a style of the era, not any one product's skin) ---- */
+.card{background:linear-gradient(180deg,#3b3e47,#25272d 60%,#1d1f24)!important;border:1px solid #0c0d10!important;border-radius:5px!important;padding:0 10px 8px!important;
+  box-shadow:inset 1px 1px 0 #6d717d,inset -1px -1px 0 #0b0c0e,0 6px 18px rgba(0,0,0,.25)!important;color:#c9ccd4}
+.card .top{margin:0 -10px 6px;padding:4px 10px;background:linear-gradient(180deg,#4a4e5a,#2c2f36);border-bottom:1px solid #0b0c0e;box-shadow:inset 0 1px 0 #7a7f8c}
+.card .top b{color:#e8eaf0!important;font-size:13px!important;text-shadow:0 1px 0 #000}.card .top span{color:#8d93a3!important;font-size:10px!important}
+.card.driving .top{background:linear-gradient(180deg,var(--glowc,#ff8a5c),#3a2a22)!important}
+.card .av{width:44px!important;height:44px!important;margin-right:10px!important}
+.card canvas{height:auto!important;aspect-ratio:390/150;border:1px solid #0b0c0e!important;border-radius:2px!important;background:#000!important;box-shadow:inset 1px 1px 0 #000,1px 1px 0 #555b66}
+.card .foot{color:#7f8696!important;font-size:10px!important}.card .foot em{color:#39ff6a!important;text-shadow:0 0 6px rgba(57,255,106,.5);font-family:var(--mono)}
+.card.jane{--glowc:#d9653a}.card.toph{--glowc:#1f9e62}.card.patricia{--glowc:#2a86b8}
 .card.driving{box-shadow:0 0 0 3px rgba(31,191,117,.25),0 8px 24px rgba(0,0,0,.06)}
 .card .top{display:flex;align-items:baseline}.card .top b{font:700 16px var(--mono);letter-spacing:.22em}.card .top span{margin-left:auto;font-size:11px;letter-spacing:.16em;color:#555}
 .card canvas{width:100%;height:100px;display:block;margin:10px 0 8px;border:1px solid var(--line);border-radius:8px;background:#f5f2ec}
@@ -87,9 +98,9 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
  </section>
  <aside class="obs">
   <h2><i>//</i> OBSERVERS <span class="live" id="live">● LIVE</span></h2>
-  <div class="card jane driving" data-who="jane"><div class="top"><svg class="av" id="av-jane" viewBox="0 0 64 64" role="img" aria-label="jane avatar"></svg><b>JANE</b><span>ORANGE / HYDROGEN</span></div><canvas id="c-jane" width="390" height="100"></canvas><div class="foot">FRAMEBUFFER · SHARED VIEW<em id="f-jane">plans · idle</em></div></div>
-  <div class="card toph" data-who="toph"><div class="top"><svg class="av" id="av-toph" viewBox="0 0 64 64" role="img" aria-label="toph avatar"></svg><b>TOPH</b><span>GREEN / OXYGEN</span></div><canvas id="c-toph" width="390" height="100"></canvas><div class="foot">FRAMEBUFFER · SHARED VIEW<em id="f-toph">cubit · waiting</em></div></div>
-  <div class="card patricia" data-who="patricia"><div class="top"><svg class="av" id="av-patricia" viewBox="0 0 64 64" role="img" aria-label="patricia avatar"></svg><b>PATRICIA</b><span>BLUE / NITROGEN</span></div><canvas id="c-patricia" width="390" height="100"></canvas><div class="foot">FRAMEBUFFER · SHARED VIEW<em id="f-patricia">goals · none yet</em></div></div>
+  <div class="card jane driving" data-who="jane"><div class="top"><svg class="av" id="av-jane" viewBox="0 0 64 64" role="img" aria-label="jane avatar"></svg><b>JANE</b><span>ORANGE / HYDROGEN</span></div><canvas id="c-jane" width="390" height="150"></canvas><div class="foot">PLAYER · SPECTRUM = HER MOVE SCORES<em id="f-jane">plans · idle</em></div></div>
+  <div class="card toph" data-who="toph"><div class="top"><svg class="av" id="av-toph" viewBox="0 0 64 64" role="img" aria-label="toph avatar"></svg><b>TOPH</b><span>GREEN / OXYGEN</span></div><canvas id="c-toph" width="390" height="150"></canvas><div class="foot">EQUALIZER · SLIDERS = HIS WISH PER MOVE<em id="f-toph">cubit · waiting</em></div></div>
+  <div class="card patricia" data-who="patricia"><div class="top"><svg class="av" id="av-patricia" viewBox="0 0 64 64" role="img" aria-label="patricia avatar"></svg><b>PATRICIA</b><span>BLUE / NITROGEN</span></div><canvas id="c-patricia" width="390" height="150"></canvas><div class="foot">PLAYLIST · TRACKS = HER GOAL NUMBERS<em id="f-patricia">goals · none yet</em></div></div>
  </aside>
 </main>
 <div class="settings" id="settings"><b>SETTINGS</b>
@@ -116,8 +127,9 @@ let lastReq=null, watchAgree=[];
 let worker=null, waiting=false, reqFeat=null, actx=null, node=null, gain=null, last=performance.now(), acc=0, fpsN=0, fpsT=performance.now(), mode='worker';
 for(const [k,v] of CHECKS) $('checks').insertAdjacentHTML('beforeend',`<tr><td>${k}</td><td style="color:#128a52">${v}</td></tr>`);
 // ---- the planner's back room: a worker with its own console, sent a save state, sends back a move ----
-function startWorker(){ try{ startWorker0(); worker.onerror=()=>noWorker('the worker failed'); setTimeout(()=>{ if(worker&&!worker.alive) noWorker('no answer from the worker'); },8000); worker.postMessage({ping:1}); }catch(e){ noWorker(e.message); } }
-function noWorker(why){ if(worker){ try{ worker.terminate(); }catch(e){} } worker=null; waiting=false; mode='wait'; const m=$('mode'); if(m){ m.value='wait'; m.disabled=true; } $('st2').textContent='this page cannot run a back room here ('+why+'): Jane thinks with the game paused'; }
+const SAFE=(()=>{ try{ return JSON.parse(localStorage.getItem('jane-safe')||'{}'); }catch(e){ return {}; } })();   /* set from the flight recorder's buttons */
+function startWorker(){ if(SAFE.noworker){ noWorker('safe mode: no back room'); return; } try{ startWorker0(); worker.onerror=()=>noWorker('the worker failed'); setTimeout(()=>{ if(worker&&!worker.alive) noWorker('no answer from the worker'); },8000); worker.postMessage({ping:1}); }catch(e){ noWorker(e.message); } }
+function noWorker(why){ if(window.__bbNote) __bbNote('back room',why); if(worker){ try{ worker.terminate(); }catch(e){} } worker=null; waiting=false; mode='wait'; const m=$('mode'); if(m){ m.value='wait'; m.disabled=true; } $('st2').textContent='this page cannot run a back room here ('+why+'): Jane thinks with the game paused'; }
 function startWorker0(){ const src=document.getElementById('core').textContent+'\n'+document.getElementById('jane').textContent+'\n'+document.getElementById('wnes').textContent+`
 let n=null, j=null; onmessage=e=>{ const m=e.data; if(m.ping){ postMessage({pong:1}); return; } if(m.rom){ n=new NES(m.rom); j=new Jane(n); /* JS core first; the WASM core takes over once it loads */ try{ makeWNES(b64bytes(WASM_B64),m.rom,{parseINES,OPS,OPNAME}).then(w=>{ n=new WasmNES(w); j.nes=n; postMessage({engine:'wasm'}); }).catch(e=>postMessage({engine:'js',why:String(e)})); }catch(e){ postMessage({engine:'js',why:String(e)}); } return; } if(m.discover){ n.load(m.state); const t=Date.now(); j.discover(); postMessage({disc:1,goals:j.goals,span:j.span,evidence:j.evidence,ms:Date.now()-t,manual:m.manual}); return; }
   n.load(m.state); const t0=Date.now(); if(m.pads) for(const pd of m.pads){ n.pads[0]=pd; n.runFrame(); } j.goals=m.goals; j.span=m.span; j.cur=m.cur; const best=j.plan(); postMessage({best,scores:j.lastScores,think:j.thinkFrames,ms:Date.now()-t0,forT:m.forT}); };`;
@@ -136,7 +148,7 @@ document.querySelectorAll('.romin').forEach(i=>i.onchange=e=>{ const f=e.target.
 addEventListener('dragover',e=>{ e.preventDefault(); $('drop').style.display='flex'; }); $('drop').addEventListener('dragleave',()=>$('drop').style.display='none');
 addEventListener('drop',e=>{ e.preventDefault(); $('drop').style.display='none'; const f=e.dataTransfer.files[0]; if(f) f.arrayBuffer().then(b=>boot(b,f.name)); });
 // ---- sound: the APU's samples feed a small audio node; it starts on the first click (browsers require that) ----
-function audioOn(){ if(actx||!nes) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); gain=actx.createGain(); gain.gain.value=$('vol').value/100*.8; gain.connect(actx.destination);
+function audioOn(){ if(SAFE.nosound) return; if(actx||!nes) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); gain=actx.createGain(); gain.gain.value=$('vol').value/100*.8; gain.connect(actx.destination);
   node=actx.createScriptProcessor(2048,0,1); node.onaudioprocess=e=>{ const o=e.outputBuffer.getChannelData(0), b=nes&&nes.apu.buf||[]; let mean=0; for(const v of b) mean+=v; mean=b.length?mean/b.length:0;
     for(let i=0;i<o.length;i++) o[i]=i<b.length&&$('snd').checked?(b[i]-mean)*1.6:0; if(nes) nes.apu.buf=b.slice(o.length).slice(-8192); }; node.connect(gain); } catch(e){} }
 function setSynth(){ if(nes){ nes.apu.synth=true; nes.apu.rate=actx?actx.sampleRate:44100; if(!nes.apu.buf) nes.apu.buf=[]; } }
@@ -166,14 +178,53 @@ function renderGoals(){ const T=$('goals'); if(!jane||!jane.goals){ T.innerHTML=
   T.innerHTML=h; T.querySelectorAll('tr[data-b]').forEach(r=>r.onclick=()=>{ const b=+r.dataset.b, k=r.dataset.k, nx={gain:'theirs',theirs:'mine',mine:'gain'}[k]; jane.goals[k]=jane.goals[k].filter(x=>x!==b); jane.goals[nx].push(b); renderGoals(); }); }
 // ---- the three framebuffer views: one shared frame, each watcher draws its own layer on top ----
 const mini={}; for(const w of ['jane','toph','patricia']) mini[w]=$('c-'+w).getContext('2d'); const off=document.createElement('canvas'); off.width=256; off.height=240; const og=off.getContext('2d');
-function drawCards(){ og.putImageData(img,0,0); for(const w in mini){ const c=mini[w], W=c.canvas.width, H=c.canvas.height; c.fillStyle='#f5f2ec'; c.fillRect(0,0,W,H); if(!nes) continue; c.imageSmoothingEnabled=false; c.drawImage(off,0,40,256,96,W-160,2,160,96); }
-  const j=mini.jane; if(jane&&jane.lastScores){ const sc=jane.lastScores, lo=Math.min(...sc), hi=Math.max(...sc); sc.forEach((v,i)=>{ const h=6+64*(v-lo)/((hi-lo)||1); j.fillStyle=i===jane.cur?'#ff8a5c':'rgba(255,138,92,.35)'; j.fillRect(10+i*24,86-h,18,h); }); j.fillStyle='#555'; j.font='10px monospace'; j.fillText(jane.P[jane.cur].name,10,96); }
-  const t=mini.toph; if(jane&&jane.cubit){ const p=jane.cubit.p, Q=jane.cubit.nH/4; for(let q=0;q<4;q++) for(let k=0;k<Q;k++){ const h=jane.cubit.h[q*Q+k]; t.fillStyle=h>0?`rgba(31,191,117,${.25+.75*h})`:`rgba(90,200,232,${.25-.75*h})`; t.beginPath(); t.arc(20+q*44+(k%3)*12,22+Math.floor(k/3)*14,5,0,6.283); t.fill(); }
-    let b=0; for(let k=1;k<p.length;k++) if(p[k]>p[b]) b=k; t.fillStyle='#128a52'; t.font='10px monospace'; t.fillText('would pick '+jane.P[b].name+' '+(100*p[b]).toFixed(0)+'%',10,90); }
-  const pa=mini.patricia; if(jane&&jane.goals&&nes){ const list=[...jane.goals.theirs.slice(0,6),...jane.goals.mine.slice(0,4),...jane.goals.gain.slice(0,4)]; list.forEach((b,i)=>{ const v=nes.ram[b], k=jane.goals.theirs.includes(b)?'#ff5aa8':jane.goals.mine.includes(b)?'#2a9ec0':'#1fbf75'; pa.fillStyle=k; pa.fillRect(10+i*15,90-70*v/255,11,Math.max(1,70*v/255)); }); }
-  const left=ROTA.cur&&nes?Math.max(0,Math.ceil((ROTA.len-(nes.frames-ROTA.start))/60)):null, wa=watchAgree.length?(100*watchAgree.reduce((a,b)=>a+b,0)/watchAgree.length).toFixed(0)+'%':'—';
-  $('f-jane').textContent=driver==='jane'?'PLAYING'+(left!=null?' · '+left+'s':'')+' · '+(jane?jane.P[jane.cur].name:''):'WATCHING · agrees '+wa; $('f-toph').textContent=!(jane&&jane.cubit)?'cubit · waiting':driver==='toph'?'PLAYING'+(left!=null?' · '+left+'s':'')+(jane.followed?' · took advice':''):'WATCHING · learns '+(100*jane.cubit.agreement()).toFixed(0)+'%';
-  $('f-patricia').textContent=jane&&jane.goals?'ADVISING · '+PAT.said:'click to discover'; }
+const SKIN={peaks:[],caps:[],mq:0,lastChange:{},prevVals:{}};
+function lcdText(c,s,x,y,size,col){ c.font=`bold ${size}px "Courier New",monospace`; c.fillStyle=col||'#39ff6a'; c.shadowColor='rgba(57,255,106,.55)'; c.shadowBlur=4; c.fillText(s,x,y); c.shadowBlur=0; }
+function bevel(c,x,y,w,h){ c.fillStyle='#000'; c.fillRect(x,y,w,h); c.strokeStyle='#3b3f48'; c.lineWidth=1; c.strokeRect(x+.5,y+.5,w-1,h-1); }
+function drawCards(){ og.putImageData(img,0,0); const F=nes?nes.frames:0, left=ROTA.cur&&nes?Math.max(0,Math.ceil((ROTA.len-(nes.frames-ROTA.start))/60)):null;
+  for(const w in mini){ const c=mini[w]; c.fillStyle='#16181d'; c.fillRect(0,0,390,150); }
+  // ---- JANE: the main player. LCD time + scrolling title, readouts, spectrum analyser of her move scores, a little video window ----
+  { const c=mini.jane; bevel(c,4,4,236,58); const secs=nes?Math.floor(F/60):0; lcdText(c,(driver==='jane'&&left!=null?'-':' ')+String(Math.floor((driver==='jane'&&left!=null?left:secs)/60)).padStart(2,'0')+':'+String((driver==='jane'&&left!=null?left:secs)%60).padStart(2,'0'),10,40,26);
+    const title=jane?('  JANE ▸ '+jane.P[jane.cur].name+(jane.why?' ▸ '+jane.why:'')+'  ★  foreseen '+(PAT.fore||0)+' · late '+(PAT.miss||0)+'  ★'):'  JANE ▸ load a cartridge  ★';
+    SKIN.mq=(SKIN.mq+1)%(title.length*8); c.save(); c.beginPath(); c.rect(110,10,126,20); c.clip(); lcdText(c,title+title,112-SKIN.mq%(title.length*7.2),25,12); c.restore();
+    const pps=(PAT.planLog&&PAT.planMs)?Math.round(1000/Math.max(1,PAT.planMs)*10)/10:0;
+    c.font='9px "Courier New",monospace'; c.fillStyle='#9aa3b5'; c.fillText('PLAN/S',112,44); c.fillText('FPS',168,44); c.fillText('CORE',203,44);
+    lcdText(c,String(pps),112,56,11); lcdText(c,$('fps').textContent,168,56,11); lcdText(c,(PAT.engine||'js').toUpperCase(),203,56,11,PAT.engine==='wasm'?'#39ff6a':'#ffd23f');
+    bevel(c,4,66,236,80); const sc=jane&&jane.lastScores; const n=jane?jane.P.length:13, bw=Math.floor(228/n)-2;
+    for(let i=0;i<n;i++){ let v=0; if(sc){ const lo=Math.min(...sc), hi=Math.max(...sc); v=hi>lo?(sc[i]-lo)/(hi-lo):.15; }
+      SKIN.peaks[i]=Math.max(v,(SKIN.peaks[i]||0)-.035); SKIN.caps[i]=Math.max(v,(SKIN.caps[i]||0)-.012); const x=8+i*(bw+2), segs=Math.round(14*SKIN.peaks[i]);
+      for(let s=0;s<segs;s++){ const f=s/13; c.fillStyle=f<.55?'#2bdc4a':f<.8?'#e8d23a':'#ff4a2a'; if(jane&&i===jane.cur) c.fillStyle=f<.55?'#7dff8f':f<.8?'#fff07a':'#ff8a6a'; c.fillRect(x,140-s*5,bw,4); }
+      c.fillStyle='#d8dbe2'; c.fillRect(x,140-Math.round(14*SKIN.caps[i])*5-2,bw,2); }
+    bevel(c,246,4,140,142); if(nes){ c.imageSmoothingEnabled=false; c.drawImage(off,0,24,256,200,250,8,132,104); }
+    c.font='9px "Courier New",monospace'; c.fillStyle='#9aa3b5'; c.fillText(driver==='jane'?'▶ PLAYING':'❚❚ WATCHING',252,128); c.fillText('agrees '+(watchAgree.length?(100*watchAgree.reduce((a,b)=>a+b,0)/watchAgree.length).toFixed(0)+'%':'—'),252,141); }
+  // ---- TOPH: the equaliser. One slider per move, set by his net's wish; PREAMP = how much he has learned ----
+  { const c=mini.toph; const cu=jane&&jane.cubit, n=jane?jane.P.length:13; bevel(c,4,4,382,142);
+    const lrn=cu?cu.agreement():0; c.font='9px "Courier New",monospace'; c.fillStyle='#9aa3b5';
+    const on=driver==='toph'; c.fillStyle=on?'#39ff6a':'#2a3a2e'; c.fillRect(10,10,22,9); c.fillStyle='#000'; c.font='bold 8px "Courier New",monospace'; c.fillText('ON',15,17);
+    c.fillStyle=!on?'#39ff6a':'#2a3a2e'; c.fillRect(36,10,36,9); c.fillStyle='#000'; c.fillText('WATCH',39,17);
+    const top=28, bot=118, track=(x,v,lab,hl)=>{ c.fillStyle='#0c0d10'; c.fillRect(x+4,top,4,bot-top); c.strokeStyle='#2b2f36'; c.beginPath(); c.moveTo(x-2,top+(bot-top)/2+.5); c.lineTo(x+14,top+(bot-top)/2+.5); c.stroke();
+      const y=bot-(bot-top)*v; const gr=c.createLinearGradient(0,y-4,0,y+4); gr.addColorStop(0,hl?'#b9ffcb':'#c7ccd6'); gr.addColorStop(1,hl?'#2bdc4a':'#5d6370'); c.fillStyle=gr; c.fillRect(x,y-4,12,8); c.strokeStyle='#000'; c.strokeRect(x+.5,y-3.5,11,7);
+      c.fillStyle='#8d93a3'; c.font='8px "Courier New",monospace'; c.fillText(lab,x-1,bot+12); };
+    track(14,lrn,'PRE',false);
+    let b=0; if(cu) for(let k=1;k<cu.p.length;k++) if(cu.p[k]>cu.p[b]) b=k;
+    const pts=[]; for(let k=0;k<n;k++){ const v=cu?Math.min(1,cu.p[k]*2.2):.1, x=50+k*25; track(x,v,jane?(jane.P[k].name.split(/[ +]/).map(s=>s[0]).join('')||'?').slice(0,3).toUpperCase():'',k===b); pts.push([x+6,bot-(bot-top)*v]); }
+    c.strokeStyle='rgba(57,255,106,.8)'; c.lineWidth=1.2; c.beginPath(); pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); c.stroke(); c.lineWidth=1;
+    lcdText(c,cu?('would pick '+jane.P[b].name+' '+(100*cu.p[b]).toFixed(0)+'%'):'waiting for Jane',84,19,10); lcdText(c,'learned '+(100*lrn).toFixed(0)+'%',300,19,10,'#e8d23a'); }
+  // ---- PATRICIA: the playlist. Her goal numbers are the tracks; the value sits where the time would; the line that just moved is selected ----
+  { const c=mini.patricia; bevel(c,4,4,382,142);
+    if(jane&&jane.goals&&nes){ const rows=[...jane.goals.theirs.map(b=>[b,'THEIRS']),...jane.goals.mine.map(b=>[b,'MINE']),...jane.goals.gain.map(b=>[b,'GAIN'])];
+      for(const [b] of rows){ const v=nes.ram[b]; if(SKIN.prevVals[b]!==undefined&&SKIN.prevVals[b]!==v) SKIN.lastChange[b]=F; SKIN.prevVals[b]=v; }
+      rows.sort((a,b2)=>(SKIN.lastChange[b2[0]]||-1)-(SKIN.lastChange[a[0]]||-1));
+      rows.slice(0,8).forEach(([b,k],i)=>{ const y=18+i*13, fresh=F-(SKIN.lastChange[b]||-1e9)<30;
+        if(i===0&&fresh){ c.fillStyle='#0b2d6b'; c.fillRect(6,y-10,378,12); }
+        c.font='11px "Courier New",monospace'; c.fillStyle=fresh?'#ffffff':(k==='THEIRS'?'#ff8fbf':k==='MINE'?'#7fd3f0':'#39ff6a');
+        c.fillText(String(i+1).padStart(2,' ')+'. $'+b.toString(16).toUpperCase().padStart(3,'0')+'  '+k.padEnd(7,' ')+'·'.repeat(16),10,y); c.textAlign='right'; c.fillText(String(nes.ram[b]).padStart(3,' '),380,y); c.textAlign='left'; });
+      c.fillStyle='#1f2228'; c.fillRect(6,124,378,18); const msg='  '+(PAT.said||'listening')+'   ·   '+rows.length+' tracks   ·   knockdowns '+((ROTA.stints||[]).concat(ROTA.cur?[ROTA.cur]:[]).reduce((a,s)=>a+(s.downs||0),0))+'   ';
+      c.save(); c.beginPath(); c.rect(8,124,374,18); c.clip(); lcdText(c,msg+msg,10-(SKIN.mq*.8)%(msg.length*6.6),137,11); c.restore(); }
+    else { lcdText(c,'PLAYLIST EMPTY',120,70,14); c.font='10px "Courier New",monospace'; c.fillStyle='#8d93a3'; c.fillText('click Patricia to find the numbers that matter',62,92); } }
+  $('f-jane').textContent=driver==='jane'?'PLAYING'+(left!=null?' · '+left+'s':'')+' · '+(jane?jane.P[jane.cur].name:''):'WATCHING';
+  $('f-toph').textContent=!(jane&&jane.cubit)?'eq · waiting':driver==='toph'?'PLAYING'+(left!=null?' · '+left+'s':'')+(jane.followed?' · took advice':''):'WATCHING · learns '+(100*jane.cubit.agreement()).toFixed(0)+'%';
+  $('f-patricia').textContent=jane&&jane.goals?'ADVISING':'click to discover'; }
 function bars(){ const sc=jane&&jane.lastScores; if(!sc){ $('bars').innerHTML='<span class="note">no plan yet: discover goals, then RUN</span>'; return; } const lo=Math.min(...sc), hi=Math.max(...sc), sp=(hi-lo)||1; let h='';
   sc.forEach((v,i)=>h+=`<div class="pol"><span style="color:${i===jane.cur?'#ff5aa8':'inherit'}">${jane.P[i].name}</span><span class="track"><span class="fill" style="display:block;width:${Math.max(3,100*(v-lo)/sp)}%"></span></span><span>${v.toFixed(2)}</span></div>`); $('bars').innerHTML=h; $('jwhy').textContent=jane.why||''; }
 const cg=$('cubit').getContext('2d');
@@ -196,7 +247,7 @@ setInterval(saveRoom,15000);
 function rotate(){ if(!ROTA.on||!jane||!jane.goals) return; if(!ROTA.cur){ ROTA.start=nes.frames; ROTA.who=driver==='toph'?'toph':'jane'; ROTA.cur={who:ROTA.who,from:nes.frames,score:0,moves:0,followed:0,agree:[],downs:0,wins:0,starts:0}; setDriver(ROTA.who); return; }
   if(nes.frames-ROTA.start>=ROTA.len){ ROTA.cur.to=nes.frames; ROTA.stints.push(ROTA.cur); renderStints(); ROTA.who=ROTA.who==='jane'?'toph':'jane'; ROTA.start=nes.frames;
     ROTA.cur={who:ROTA.who,from:nes.frames,score:0,moves:0,followed:0,agree:[],downs:0,wins:0,starts:0}; setDriver(ROTA.who); saveRoom(); } }
-function setDriver(w){ driver=w; document.querySelectorAll('.card').forEach(x=>x.classList.toggle('driving',x.dataset.who===w)); }
+function setDriver(w){ if(SAFE.nojane) w='you'; driver=w; document.querySelectorAll('.card').forEach(x=>x.classList.toggle('driving',x.dataset.who===w)); }
 function patriciaCredit(){ if(!PAT.prev||!jane.goals) return; const a=PAT.prev.ram, b=nes.ram.slice(), sp=jane.span||{};
   // events, read from "their" numbers: a fall to 0 is a knockdown; a climb back is a get-up; staying down 15 s is a win
   for(const k of jane.goals.theirs){ if((sp[k]||0)<16) continue;
@@ -289,4 +340,45 @@ function avatarSVG(a){ const R=[22,29]; let s='';
                             :`<circle cx="27.5" cy="32.5" r="1.4" fill="${ink}"/><circle cx="36.5" cy="32.5" r="1.4" fill="${ink}"/>`;
   return s+`<circle cx="32" cy="32" r="14.5" fill="${skin}"/>`+hair+eyes+glasses+`<path d="M28.5 38 Q32 40.5 35.5 38" stroke="${ink}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`+`<circle cx="25" cy="36.5" r="1.6" fill="${a.col}" opacity=".35"/><circle cx="39" cy="36.5" r="1.6" fill="${a.col}" opacity=".35"/>`; }
 for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('av-'+w); if(el){ el.innerHTML=avatarSVG(a); el.closest('.card').style.setProperty('--glow',a.glow); } }
+
+// ---- flight recorder: once a second, what was happening, saved in this browser. A crash leaves the last record "alive"; the next visit shows it. ----
+(function(){
+  const KEY='jane-blackbox', t0=performance.now(); let prev=null; try{ prev=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){}
+  const rec={id:Date.now(),alive:true,started:new Date().toISOString(),ua:navigator.userAgent,safe:SAFE,cores:navigator.hardwareConcurrency||null,log:[],errors:[]};
+  const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(rec)); }catch(e){} };
+  const sec=()=>+((performance.now()-t0)/1000).toFixed(1);
+  window.__bbNote=(kind,msg)=>{ rec.errors.push({t:sec(),kind,msg:String(msg).slice(0,300)}); if(rec.errors.length>25) rec.errors.shift(); save(); draw(); };
+  addEventListener('error',e=>__bbNote('error',(e.message||'?')+' @ line '+(e.lineno||'?')));
+  addEventListener('unhandledrejection',e=>__bbNote('promise',(e.reason&&e.reason.message)||e.reason));
+  let last=performance.now();
+  setInterval(()=>{ const now=performance.now(), gap=now-last; last=now; if(gap>1500) __bbNote('stall','the page stood still for '+Math.round(gap)+' ms');
+    let w=false; try{ w=!!(worker&&worker.alive); }catch(e){}
+    rec.log.push({t:sec(),run:!!running,frames:nes?nes.frames:0,fps:$('fps').textContent,sync:$('sync').textContent,engine:PAT.engine||'-',backroom:w,studying:!!PAT.discovering,driver,mode,heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1e6):null});
+    if(rec.log.length>40) rec.log.shift(); save(); draw(); },1000);
+  addEventListener('pagehide',()=>{ rec.alive=false; save(); });
+  const css=document.createElement('style'); css.textContent=`#bbBtn{position:fixed;right:14px;bottom:14px;z-index:99;font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:9px 14px;border-radius:999px;border:1px solid #c33;background:#fff;color:#a22;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+  #bb{position:fixed;right:14px;bottom:58px;z-index:99;width:min(560px,92vw);max-height:72vh;overflow:auto;background:#fffdf8;border:2px solid #c33;border-radius:12px;padding:12px 14px;font:12px/1.5 ui-monospace,Menlo,monospace;color:#222;box-shadow:0 10px 30px rgba(0,0,0,.2);display:none}
+  #bb h4{margin:.2rem 0 .4rem;font:700 13px ui-monospace,Menlo,monospace;letter-spacing:.1em}#bb .warn{background:#fde8e6;border:1px solid #e3a59f;border-radius:8px;padding:8px;margin:0 0 8px}
+  #bb button{font:inherit;margin:3px 4px 3px 0;padding:5px 9px;border-radius:6px;border:1px solid #999;background:#fff;cursor:pointer}#bb pre{white-space:pre-wrap;margin:4px 0;font:11px/1.4 ui-monospace,Menlo,monospace}
+  #bb .eli{background:#eef6ff;border:1px solid #9cc3ea;border-radius:8px;padding:8px;margin-top:8px;font:13px/1.5 Georgia,serif}`; document.head.appendChild(css);
+  const btn=document.createElement('button'); btn.id='bbBtn'; btn.textContent='● FLIGHT RECORDER'; document.body.appendChild(btn);
+  const box=document.createElement('div'); box.id='bb'; document.body.appendChild(box);
+  btn.onclick=()=>{ box.style.display=box.style.display==='block'?'none':'block'; draw(); };
+  const row=l=>`${String(l.t).padStart(5)}s  ${l.run?'RUN ':'stop'} f${String(l.frames).padStart(6)}  fps ${String(l.fps).padStart(3)}  ${String(l.sync).padEnd(8)} ${l.engine.padEnd(4)} room:${l.backroom?'on ':'off'}${l.studying?' studying':''}  ${l.driver}/${l.mode}${l.heapMB!=null?'  '+l.heapMB+'MB':''}`;
+  const crashed=prev&&prev.alive&&prev.log&&prev.log.length;
+  function report(){ return JSON.stringify({now:rec,previous:prev},null,1); }
+  function setSafe(s){ try{ localStorage.setItem('jane-safe',JSON.stringify(s)); }catch(e){} location.reload(); }
+  function draw(){ if(box.style.display!=='block') return; const L=rec.log.slice(-12), safeOn=Object.keys(SAFE).filter(k=>SAFE[k]);
+    box.innerHTML=`<h4>FLIGHT RECORDER</h4>`+
+    (crashed?`<div class="warn"><b>The last session did not close normally.</b> It ran ${prev.log[prev.log.length-1].t} s. Its last seconds:<pre>${prev.log.slice(-6).map(row).join('\n')}</pre>${prev.errors.length?'<b>its errors:</b><pre>'+prev.errors.slice(-6).map(e=>e.t+'s '+e.kind+': '+e.msg).join('\n')+'</pre>':'(no errors were recorded before it stopped)'}</div>`:'')+
+    `<div>safe mode: <b>${safeOn.length?safeOn.join(', '):'off (normal)'}</b></div>`+
+    `<div><button id="bbCopy">copy report</button><button data-s='{"nosound":1}'>try: no sound</button><button data-s='{"noworker":1}'>try: no back room</button><button data-s='{"nojane":1}'>try: no Jane</button><button data-s='{"nosound":1,"noworker":1,"nojane":1}'>try: emulator only</button><button data-s='{}'>normal</button></div>`+
+    `<pre>${L.map(row).join('\n')||'(starts recording each second)'}</pre>`+
+    (rec.errors.length?`<b>errors this session:</b><pre>${rec.errors.slice(-8).map(e=>e.t+'s '+e.kind+': '+e.msg).join('\n')}</pre>`:'<div>no errors this session</div>')+
+    `<div class="eli"><b>Like you're five:</b> this is the airplane's black box. Every second it writes down what the game is doing. If the page crashes, open it again and this box shows the last seconds before it fell. The "try" buttons switch one part off at a time (sound, the back room where Jane thinks, or Jane herself), so we can find which part breaks it. Press "copy report" and paste it to me.</div>`;
+    box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>setSafe(JSON.parse(b.dataset.s)));
+    box.querySelector('#bbCopy').onclick=()=>{ const t=report(); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ box.querySelector('#bbCopy').textContent='copied ✓'; }).catch(()=>{ const ta=document.createElement('textarea'); ta.value=t; box.appendChild(ta); ta.select(); try{ document.execCommand('copy'); box.querySelector('#bbCopy').textContent='copied ✓'; }catch(e){} }); }; }
+  if(crashed||Object.keys(SAFE).some(k=>SAFE[k])){ box.style.display='block'; draw(); }
+  save();
+})();
 </script></body></html>
