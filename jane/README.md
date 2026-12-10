@@ -214,3 +214,72 @@ AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: d
 - ✦ Doors go to the second room, so they no longer wait behind Patricia's study. First press at frame 379 (6 s); the title isn't on screen before about frame 300. First visit, title to real fight: **15 s** (was 25, and 142 in v1.9).
 - ✦ Safe mode (no back room): a spare emulator on the page runs the door test 6 frames per screen frame. Safe-mode first visit: doors at frames 241 and 601, real fight 51 s.
 - t_ko: 6/6 on one run; 5/6 on the other, where the known-bad control's setup failed (cause not captured, so it's flaky). It now prints the START log for the control run.
+
+## v3.0 — Claude played it, then redid Jane (2026-12-10)
+Asked: "now you play it and redo it".
+- **I played by hand** (`tests/claude/play.js`): the game paused between my moves while I looked at the screen. I never rewound; it's one continuous tape.
+  - First fight: one knockdown of Glass Joe in round 1. Then I threw 40 punches without looking, he blocked them all, and my hearts drained (2, then 0). I tried a star uppercut while exhausted, and my first eye script mistook "tired" for "fine". I was KO'd at 1:49 of round 2.
+  - Rematch: **TKO at 1:28.48 of round 1** (three knockdowns).
+  - The tape (`tests/claude/tape_rle.json`, 17,429 frames, button presses only) replays from power-on to the same RAM (fnv fa3b3875) headless and in the page.
+- **What I learned:**
+  - START opens the title, the fight card, the corner and the between-round screen.
+  - High guard → body, low guard → face. Look again after every punch, because he guards wherever you hit last.
+  - Blocked punches cost hearts. At 0, Mac turns pink, and only slipping a punch gets hearts back.
+  - Getting hit costs a star, so use stars at once.
+  - Knocked down → mash.
+- **✦ Claude's eye** (`tests/claude/eye.js`): those rules, reading only the screen. Written for **this cartridge**, not general.
+- **Fair test**, same 10 starts and 2,700 frames as Jane:
+  - Eye: mean damage 168.6, 19 knockdowns, plus a KO in start 4 (Joe never got up, which the damage score undercounts).
+  - Jane: 89.6 and 4.
+  - Paired difference +78 ± 23, p ≈ 0.008. **LIT.**
+- **The redo:**
+  - Jane now boxes with Claude's eye whenever the ring is on screen; the door test still handles menus. The ✦ CLAUDE'S EYE switch turns it off and gives her the old planner back.
+  - Toph's net learns to copy the eye from Jane's numbers alone. AMBER: untested.
+  - ▶ CLAUDE'S TAPE replays my game.
+  - Live, cold start: real fight in 15 s, 222 damage and 9 star uppercuts in 105 s, then **beat Glass Joe and advanced to the second opponent**. No errors.
+
+## v3.1 — phosphor screen, Jane's sight in red / orange / blue (2026-12-10)
+- Asked: "make the screen phosphor green and have jane see in orange, red, blue".
+- Screen: each colour is drawn as its brightness on a green tube, with faint scanlines and glow. **Ornament**: Jane's eye still reads the console's real colours.
+- Jane's sight, drawn only while the eye is boxing (body / face / star / dodge):
+  - **red**: Joe's gloves, the exact pixels her eye counts;
+  - **orange**: the hairline-to-gloves gap she measures, with the px value and BODY/FACE beside it;
+  - **blue**: Little Mac, whom she watches for "tired" and "down".
+- During walk-ins, counts and menus the overlay stays off: the first build drew a −50 px nonsense gap there and tinted the ref's cap and the HUD heart red. Fixed.
+- Browser check: 61 fps, no errors; screenshots in a close-up fight show a 24 px gap → BODY.
+
+## v3.2 — curiosity, for any cartridge (2026-12-10)
+- Asked: "she should be taught how to play and explore any game i load".
+- Before this, only some of Jane was general: the door test, Patricia's goal study and the planner. Claude's eye was written for Punch-Out alone.
+- ✦ Curiosity: every imagined future is fingerprinted (a 16×15 grid of the picture's colours), and moves toward rarely seen screens score higher. A future that fades to one colour (often a death or a reset) is marked down. Curiosity **decides only when the goals are silent** (every move scores the same) and stays out when they speak.
+- ✦ Claude's eye now wakes only for the cartridge he played (room key jane-room-2668646a-262160). Before, any game with a lot of blue on screen could have woken it.
+- Tests (Punch-Out, eye switched off, 120 s each):
+  - First version (curiosity also nudging when goals spoke): 35 damage, 77 screens. Off: 55 and 123.
+  - Silence-only version: 0 overrules, 35 damage, 70 screens. So the first gap was run-to-run noise (120 vs 161 plans), not curiosity. **Retracted as a cause.**
+  - Eye on, Punch-Out: still wakes; 126 damage and 5 star uppercuts in 60 s.
+- **Not tested on any other game (AMBER).** No other game cartridges here; building free homebrew games with the cc65 assembler was blocked in this session. Curiosity's value is unproven.
+
+## v3.3 — direction pad off only on doors; remembered screens (2026-12-10)
+- ✦ The direction pad was allowed only "in a fight", a Punch-Out idea that would cripple exploring in other games. Now it is blocked only on door screens (START just measured as a door, within 400 frames), where the old CONTINUE trap lived.
+- ✦ Seen screens (up to 3,000 fingerprints) are saved in each cartridge's room and handed to both thinking rooms on return.
+- Tests: first visit → real fight 16 s. Eye off → real fight 15 s with 2 door presses and no password screen. 67 screens seen → saved → 67 restored after reload. No errors.
+- Still AMBER: no other game has been tested.
+
+## v3.3+1 — recheck after the merge (2026-12-10)
+- main had PR #10 (v1.8) and PR #11 (up to v2.0+1). v3.0–v3.3 were pushed after PR #11's snapshot and are **not on main yet**.
+- The live page equals main's index.html byte for byte (md5 3ed0a034…). Real browser on https://davidwise01.github.io/jane-emu/jane/: no freeze, 60.1 fps, real fight 15 s, two WASM thinking rooms, no errors. **The freeze is fixed on the live site.**
+- Bug found live: the late guard widened on every answer while old late decisions were still counted, and ratcheted to 128 frames (13% late). Fix: clear its record after each widening. Retest with the planner fighting (eye off): 131 on time, 3 late, window 32, no ratchet.
+
+## v3.3+2 — screens explored, in Patricia's window (2026-12-10)
+- Patricia's marquee and footer show how many different screens Jane has seen. Counted every half second from the main loop, whoever is playing: counting only at plan requests showed 1 screen while the eye boxed. Test: 48 screens in 40 s, 61 fps, no errors.
+
+## v3.4 — 120 fps (2026-12-10)
+- Asked: "make it run at 120 fps". The console's clock makes 60 frames a second, so 120 fps means running it twice as fast; a 120 Hz screen alone would only show each frame twice.
+- ✦ ⏩ 120 FPS (default) / ▶ 60 FPS switch, remembered between visits. Sound is told half the sample rate, so it stays in step with the game, pitched up. The version is in the title bar.
+- Measured (planner alone, eye off): 118.7 game fps; real fight 8 s (16 s at 1×).
+- Bug found and fixed: the window rule assumed 60 frames a second. At 2× that gave 30 late of 151 decisions (20%); with 60 × SPEED it gives 9 of 156 (6%), window 48 frames.
+- With the eye on: 120.1 fps, no errors.
+
+## v3.5 — 180 fps, and does speed cost Jane? (2026-12-10)
+- ✦ Speed button cycles 60 → 120 → 180. 3x measured 166 fps here (2 cores shared with the two thinking rooms): AMBER, "up to 180".
+- Fair test (10 paired starts): deciding every 48 game frames (what 2x needs) 78.2 vs 32 frames 76.0, paired +2.2 ± 8.6: no measurable cost. Both below 16 frames (89.6). Claude's eye reads pixels at once, so it plays the same at any speed.
