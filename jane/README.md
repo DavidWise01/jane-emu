@@ -247,3 +247,14 @@ Asked: "now you play it and redo it".
   - **blue**: Little Mac, whom she watches for "tired" and "down".
 - During walk-ins, counts and menus the overlay stays off: the first build drew a −50 px nonsense gap there and tinted the ref's cap and the HUD heart red. Fixed.
 - Browser check: 61 fps, no errors; screenshots in a close-up fight show a 24 px gap → BODY.
+
+## v3.2 — curiosity, for any cartridge (2026-12-10)
+- Asked: "she should be taught how to play and explore any game i load".
+- Before this, only some of Jane was general: the door test, Patricia's goal study and the planner. Claude's eye was written for Punch-Out alone.
+- ✦ Curiosity: every imagined future is fingerprinted (a 16×15 grid of the picture's colours), and moves toward rarely seen screens score higher. A future that fades to one colour (often a death or a reset) is marked down. Curiosity **decides only when the goals are silent** (every move scores the same) and stays out when they speak.
+- ✦ Claude's eye now wakes only for the cartridge he played (room key jane-room-2668646a-262160). Before, any game with a lot of blue on screen could have woken it.
+- Tests (Punch-Out, eye switched off, 120 s each):
+  - First version (curiosity also nudging when goals spoke): 35 damage, 77 screens. Off: 55 and 123.
+  - Silence-only version: 0 overrules, 35 damage, 70 screens. So the first gap was run-to-run noise (120 vs 161 plans), not curiosity. **Retracted as a cause.**
+  - Eye on, Punch-Out: still wakes; 126 damage and 5 star uppercuts in 60 s.
+- **Not tested on any other game (AMBER).** No other game cartridges here; building free homebrew games with the cc65 assembler was blocked in this session. Curiosity's value is unproven.
