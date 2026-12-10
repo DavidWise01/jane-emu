@@ -148,3 +148,19 @@ LIT for Glass Joe, round 1, two starting moments. Neither Jane got tired (hearts
 **Exactness gate (LIT):** `tests/t_wasm.js` runs WASM and JS side by side from power-on, comparing RAM, every pixel and the CPU registers every frame for 1,800 frames: 7/7 identical (instr_test-v5, cpu_interrupts, apu_test, vram_access, MMC3 scanline timing, nmi_sync, Punch-Out). Known-bad: one RAM byte changed → caught. It runs in CI on the public test ROMs.
 
 **Speed (same work, same answers):** one plan **3,853 ms → 282 ms (13.7×)**; one discovery **44.4 s → 12.1 s**; identical picks and goals. Raw core: ~340–440 → ~1,050–1,240 frames/s (2.4–3.7×). In the browser: discovery 14 s, decisions 306 ms typical, 576 ms worst, 61 fps, no errors. Page tests: title → real fight 18 s; t_ko 6/6.
+
+## v1.8 · 2026-12-10 · foresight: the playbook goes live
+
+- **Jane's playbook is now her move list** (13 moves: the old 9 plus *dodge L/R + counter*, *duck + counter*, *star uppercut*; 64 frames of look-ahead; a chosen move plays to its end).
+- **Foresight.** The emulator is deterministic and Jane knows her own next presses. So at each decision the page sends the back room the game as it is now *plus* the exact buttons she will press until her next decision. The WASM core (proven identical to the JS core) fast-forwards through them and plans from that future frame. The answer is parked and applied on exactly that frame, never mid-move. If an answer is late, Toph's quick guess fills in (counted). The decision window adapts to measured thinking time (64–128 frames).
+- **Menus.** Two rules from general NES play: when the planner says nothing matters, press nothing; outside a fight (none of their numbers moved in 10 s), keep off the direction pad. Without them, Up moved the menu cursor to CONTINUE and Jane was stuck in the password screen (seen in a screenshot).
+
+**Live page, Glass Joe, 75 s each, truth = Joe's health `$398` (test-only):**
+
+| Jane | damage | knockdowns | decisions on their exact frame |
+|---|---|---|---|
+| old (9 moves) | 110, 155 | 1, 1 | n/a |
+| playbook, no foresight | 89 | 0 | n/a |
+| playbook + foresight | 145, 160, 165 | 1, 1, 1 | 55/56, 56/57, 33/36 |
+
+AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: decisions come every 80–128 frames live, against 16 headless. Tests: title → real fight 26 s; t_ko 6/6.
