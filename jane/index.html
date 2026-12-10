@@ -873,7 +873,9 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
 (function(){ const q=$('arcq'), dl=$('arcdl'); if(!q) return;
   q.oninput=()=>{ SKIN.filter=q.value.trim().toLowerCase(); };
   dl.onclick=()=>{ const A=PAT.archive||[]; const txt='Patricia\'s archive · '+new Date().toISOString()+'\n'+A.slice().reverse().map((e,i)=>String(i+1).padStart(4)+'. '+e.t+'  ['+e.kind+']  '+e.text).join('\n')+'\n';
-    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'})); a.download='archive.txt'; document.body.appendChild(a); a.click(); a.remove(); }; })();
+    const plain=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'})); a.download='archive.txt'; document.body.appendChild(a); a.click(); a.remove(); };
+    if(window.claude&&claude.use){ claude.use('downloads').then(d=>{ if(d) return d.save({filename:'archive.txt',data:txt}).catch(e=>{ dl.textContent='not saved'; setTimeout(()=>dl.textContent='download',1500); }); plain(); }); }   /* inside the artifact viewer a plain link is blocked: ask the viewer to save it */
+    else plain(); }; })();
 // ---- Claude's ideas, listed in the app (each marked ✦ where it lives) ----
 (function(){ const IDEAS=[
   ['Plan-ahead (foresight)','LIT','The game never rolls dice and Jane knows her next presses, so the back room plays them forward and plans for the exact frame her move ends. 144 of 149 decisions landed on their frame in live tests.'],
