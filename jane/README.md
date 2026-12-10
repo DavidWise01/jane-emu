@@ -200,3 +200,10 @@ AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: d
 - **Archive tools.** Search Patricia's record as you type; download it as `archive.txt`.
 - **Ideas panel and ✦ badges** (this request).
 - Tests: title → real fight 42 s; t_ko 6/6; fair-test results in `tests/grid/results.jsonl` (FAST-16, H24-16, NOMASH-16, SHIP-16 added).
+
+## v2.0 — the door test (2026-12-10)
+- Report: "the cartridge never taught her to press start". Correct. On a **first visit** (no remembered room) the v1.9 page took **142 s** from the title to a real fight: the title's demo fight moves like a real one, so the eye never called it a menu. The v1.9 claim "title → real fight 42 s" was measured with a remembered room loaded. **Retracted.**
+- ✦ The door test (Claude's idea): every 3 s the worker plays two futures from now on the WASM core, one pressing nothing and one tapping START, and compares the screens 90 frames on. Measured: doors (title, demo, menus, after a bout) differ 31–99%; inside a fight START differs 0.1–2.9%. Over 25% = a door, and she presses it.
+- First visit, title → real fight: **25 s** (two runs), was 142 s. `tests/t_fresh.py` passes under 60 s; the v1.9 page is its known-bad.
+- t_ko 6/6 LIT. No door press landed in the ring during a 200 s run.
+- No worker (safe mode) = no door test; the eye remains as the backup.
