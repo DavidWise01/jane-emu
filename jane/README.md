@@ -279,3 +279,7 @@ Asked: "now you play it and redo it".
 - Measured (planner alone, eye off): 118.7 game fps; real fight 8 s (16 s at 1×).
 - Bug found and fixed: the window rule assumed 60 frames a second. At 2× that gave 30 late of 151 decisions (20%); with 60 × SPEED it gives 9 of 156 (6%), window 48 frames.
 - With the eye on: 120.1 fps, no errors.
+
+## v3.5 — 180 fps, and does speed cost Jane? (2026-12-10)
+- ✦ Speed button cycles 60 → 120 → 180. 3x measured 166 fps here (2 cores shared with the two thinking rooms): AMBER, "up to 180".
+- Fair test (10 paired starts): deciding every 48 game frames (what 2x needs) 78.2 vs 32 frames 76.0, paired +2.2 ± 8.6: no measurable cost. Both below 16 frames (89.6). Claude's eye reads pixels at once, so it plays the same at any speed.

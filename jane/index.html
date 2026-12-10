@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JANE EMU · Arcade · v3.4</title>
+<title>JANE EMU · Arcade · v3.5</title>
 <style>
 :root{--bg:#fbf8f3;--card:#fffdf9;--ink:#1d1f24;--dim:#6b6f76;--line:#e8e3da;--green:#1fbf75;--green-d:#128a52;--green-l:#dcf6e8;--pink:#ff5aa8;--orange:#ff8a5c;--blue:#5ac8e8;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--mono)}
@@ -979,6 +979,7 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     else plain(); }; })();
 // ---- Claude's ideas, listed in the app (each marked ✦ where it lives) ----
 (function(){ const IDEAS=[
+  ["180 fps (v3.5)",'AMBER',"A third speed for watching long runs: the button cycles 60 → 120 → 180. Fair test for the speeds: deciding every 48 game frames (what 2× needs) scored 78.2 vs 76.0 at 32, paired +2.2 ± 8.6, so no measurable cost; both are below 16 frames (89.6)."],
   ["120 fps (v3.4)",'LIT',"You asked for 120 fps. The console's own clock makes 60 frames a second, so 120 means running it twice as fast; a 120 Hz screen alone would only show each frame twice. ⏩ 120 FPS is the default, ▶ 60 FPS is the real speed, and the page remembers your choice. Sound stays in step with the game (pitched up). Jane's thinking is timed in game frames, so at 2× her plans arrive later in game time, and her late guard widens her window to keep her on time."],
   ["Direction pad on every screen but doors (v3.3)",'AMBER',"Before, Jane could only use the direction pad when her 'in a fight' test said yes. That's a Punch-Out idea, and it would cripple exploring in a game with no fights. Now the pad is kept off only on door screens (menus where START was just found to matter), which is exactly where the old CONTINUE trap lived."],
   ["Remembered screens (v3.3)",'AMBER',"The screens she has seen (up to 3,000 fingerprints) are saved in each cartridge's room and handed to both thinking rooms on return, so curiosity keeps going where it left off instead of starting over."],
@@ -1008,7 +1009,7 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     e.title="Jane boxes with the rules Claude played by (on), or with her own planner (off)"; e.onclick=()=>{ CE.on=!CE.on; CE.q.length=0; lab(); };
     t.textContent="▶ CLAUDE'S TAPE"; t.title="Watch Claude's own game from power-on: a loss, a rematch, a TKO"; t.onclick=()=>{ if(driver==='tape'){ setDriver('jane'); t.textContent="▶ CLAUDE'S TAPE"; } else { playTape(); t.textContent='■ STOP TAPE'; } };
     const cu=document.createElement('button'); const lc=()=>{ cu.textContent='✦ CURIOSITY: '+(EXPLORE.on?'ON':'OFF'); cu.classList.toggle('on',EXPLORE.on); }; lc(); cu.title='Jane prefers moves that lead to screens she has rarely seen (any cartridge)'; cu.onclick=()=>{ EXPLORE.on=!EXPLORE.on; lc(); };
-    const sp=document.createElement('button'); const ls=()=>{ sp.textContent=SPEED===2?'⏩ 120 FPS':'▶ 60 FPS'; sp.classList.toggle('on',SPEED===2); }; ls(); sp.title='120 fps runs the console twice as fast; 60 fps is the real speed'; sp.onclick=()=>{ setSpeed(SPEED===2?1:2); ls(); };
+    const sp=document.createElement('button'); const ls=()=>{ sp.textContent=SPEED===3?'⏩⏩ 180 FPS':SPEED===2?'⏩ 120 FPS':'▶ 60 FPS'; sp.classList.toggle('on',SPEED>1); }; ls(); sp.title='click to cycle: 60 (real speed) → 120 (2×) → 180 (3×, for watching long runs)'; sp.onclick=()=>{ setSpeed(SPEED===1?2:SPEED===2?3:1); ls(); };   /* 60 → 120 → 180 → 60 */
     bar.append(e,t,cu,sp); document.body.appendChild(bar); }
   const b=document.createElement('button'); b.id='ideasBtn'; b.textContent='✦ CLAUDE\'S IDEAS ('+IDEAS.length+')'; document.body.appendChild(b);
   const box=document.createElement('div'); box.id='ideas'; document.body.appendChild(box);
