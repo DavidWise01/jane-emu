@@ -1,0 +1,202 @@
+{
+  "phase": "103",
+  "source_commit": "e987ba336c1d64dde59804674c2dbed6db4631f2",
+  "source_blob": "cc5c22f23deb7d9d0170834dd45dd8200351482f",
+  "root": "abbb82138a2fa7d3793dd7f0eee02ad8c220e2f55b06385aa012611523463a14",
+  "method": "Reconstruct each distinguished padding leaf from its domain and ordinal/count fields; flip every leaf digest bit and every bit of six sibling digests separately; recompute all six parents against fixed root",
+  "known_answer_tests": 2,
+  "structural_controls": 26,
+  "leaf_digest_rejections": 6656,
+  "sibling_digest_rejections": 39936,
+  "mutation_rejections": 46592,
+  "unexpected_acceptances": 0,
+  "total_checks": 46618,
+  "parent_hashes": 279708,
+  "results": [
+    {
+      "ordinal": 38,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 39,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 40,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 41,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 42,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 43,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 44,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 45,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 46,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 47,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 48,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 49,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 50,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 51,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 52,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 53,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 54,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 55,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 56,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 57,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 58,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 59,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 60,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 61,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 62,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    },
+    {
+      "ordinal": 63,
+      "structural_control": 1,
+      "leaf_digest_rejected": 256,
+      "sibling_digest_rejected": 1536,
+      "unexpected": 0
+    }
+  ],
+  "source_bytes_rehashed": false,
+  "independent_custody": false,
+  "authority": "HOLD"
+}
