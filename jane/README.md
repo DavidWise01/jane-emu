@@ -190,3 +190,13 @@ AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: d
 | playbook | 128 | 79 (34) | 6 | −11 (±33), 5 / 5 |
 
 **Read:** under fair conditions the playbook does not beat old Jane. Its doubling in the first head-to-head needed a decision every 16 frames, which 13 moves × 64 frames can't reach live. What moves the result is **how often she decides**. Old moves at 16 frames are the best measured, and nearly within reach: one plan takes about 282 ms, about 17 frames. Next: shave planning under 16 frames and ship old moves with foresight at 16.
+
+## v1.9 · 2026-12-10 · Claude's turn: fast Jane, ideas marked in the app, archive tools
+
+*The user asked Claude to add whatever it thought would help most, and to mark Claude's ideas in the app. Each one is marked ✦ where it lives, and the **✦ CLAUDE'S IDEAS** button lists them all with a status (LIT measured · AMBER unproven · ORNAMENT).*
+
+- **Fast Jane (fair test first).** Old Jane's moves without "mash", 32 frames of look-ahead, deciding every 16 frames, with plan-ahead. The shipped file was run through the fair test and matches the tested setup bout for bout (mean 89.6 damage, 4 knockdowns, against 90.3 for old Jane). Rejected on the way, by the same test: look-ahead 24 (−30 ± 23, worse in 7 of 8 bouts that differed). Live, on a quiet machine: plan 258 ms typical, window adapts to 32 frames, 76 of 79 decisions on their exact frame. The playbook moves stay in `jane.js` as `PLAYBOOK`, switched off.
+- **"In a fight" needs two signs.** Menus move her goal numbers too, so the menu rule let the direction pad through on the title and Jane wandered (seen). Measured: per-second screen movement can't separate fight from menu (median 3–4% each); the 10-s total can (fights ≥ 10.4%, quiet menus < 8%). Now *in a fight* = their numbers moved recently **and** the last 10-s window moved at least the bar. Only fight-like windows teach the bar.
+- **Archive tools.** Search Patricia's record as you type; download it as `archive.txt`.
+- **Ideas panel and ✦ badges** (this request).
+- Tests: title → real fight 42 s; t_ko 6/6; fair-test results in `tests/grid/results.jsonl` (FAST-16, H24-16, NOMASH-16, SHIP-16 added).

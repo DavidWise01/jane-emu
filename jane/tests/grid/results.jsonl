@@ -38,3 +38,43 @@
 {"cfg":"OLD-32","start":7,"dmg":65,"kd":0,"picks":{"face B":11,"block":8,"left":47,"face A":6,"body B":6,"body A":3,"right":2,"mash":1,"wait":1},"s":20}
 {"cfg":"OLD-32","start":8,"dmg":80,"kd":0,"picks":{"face B":6,"face A":11,"left":52,"block":2,"right":2,"wait":10,"mash":1,"body A":1},"s":21}
 {"cfg":"OLD-32","start":9,"dmg":65,"kd":0,"picks":{"face B":6,"face A":9,"left":45,"body B":6,"block":2,"wait":15,"right":2},"s":20}
+{"cfg":"FAST-16","start":0,"dmg":70,"kd":0,"planMs":209,"picks":{"block":95,"body B":9,"wait":4,"left":38,"face B":10,"face A":9,"body A":4},"s":27}
+{"cfg":"FAST-16","start":1,"dmg":65,"kd":0,"planMs":196,"picks":{"face A":12,"face B":13,"left":37,"body B":19,"block":80,"wait":2,"body A":5,"right":1},"s":28}
+{"cfg":"FAST-16","start":2,"dmg":19,"kd":1,"planMs":154,"picks":{"face A":9,"block":17,"left":22,"body B":10,"right":13,"face B":31,"wait":9,"body A":58},"s":26}
+{"cfg":"FAST-16","start":3,"dmg":70,"kd":0,"planMs":122,"picks":{"face A":11,"block":90,"left":43,"body B":7,"face B":14,"wait":2,"body A":2},"s":24}
+{"cfg":"FAST-16","start":4,"dmg":81,"kd":0,"planMs":141,"picks":{"face A":11,"face B":13,"left":39,"block":83,"body B":16,"wait":3,"body A":4},"s":24}
+{"cfg":"FAST-16","start":5,"dmg":49,"kd":0,"planMs":135,"picks":{"block":102,"left":30,"body B":12,"face A":9,"wait":8,"face B":7,"body A":1},"s":24}
+{"cfg":"FAST-16","start":6,"dmg":50,"kd":0,"planMs":117,"picks":{"body B":6,"block":77,"face A":7,"left":42,"face B":16,"wait":6,"body A":3,"right":12},"s":26}
+{"cfg":"FAST-16","start":7,"dmg":96,"kd":1,"planMs":180,"picks":{"face A":13,"block":89,"left":39,"face B":12,"body B":10,"wait":6},"s":28}
+{"cfg":"FAST-16","start":8,"dmg":65,"kd":0,"planMs":135,"picks":{"face B":10,"face A":16,"left":38,"block":76,"body A":11,"wait":6,"body B":11,"right":1},"s":24}
+{"cfg":"FAST-16","start":9,"dmg":16,"kd":0,"planMs":174,"picks":{"face B":4,"block":85,"left":26,"body B":16,"face A":3,"wait":32,"body A":3},"s":25}
+{"cfg":"H24-16","start":1,"dmg":65,"kd":0,"planMs":147,"picks":{"face A":12,"face B":13,"left":37,"body B":19,"block":80,"wait":2,"body A":5,"right":1},"s":30}
+{"cfg":"H24-16","start":0,"dmg":77,"kd":0,"planMs":206,"picks":{"block":106,"body B":6,"wait":2,"left":30,"face B":9,"face A":13,"body A":2,"mash":1},"s":32}
+{"cfg":"H24-16","start":2,"dmg":19,"kd":1,"planMs":180,"picks":{"face A":59,"block":19,"left":27,"body B":15,"right":10,"face B":21,"wait":9,"body A":3,"mash":6},"s":30}
+{"cfg":"H24-16","start":3,"dmg":65,"kd":0,"planMs":158,"picks":{"face A":10,"block":94,"left":37,"body B":13,"face B":10,"wait":1,"body A":3,"mash":1},"s":30}
+{"cfg":"H24-16","start":4,"dmg":81,"kd":0,"planMs":144,"picks":{"face A":11,"face B":13,"left":39,"block":83,"body B":16,"wait":3,"body A":4},"s":26}
+{"cfg":"H24-16","start":5,"dmg":65,"kd":0,"planMs":130,"picks":{"block":77,"left":42,"body B":11,"face A":13,"wait":3,"face B":13,"body A":1,"mash":4,"right":5},"s":28}
+{"cfg":"H24-16","start":6,"dmg":55,"kd":0,"planMs":205,"picks":{"body B":9,"block":96,"face A":9,"left":35,"face B":10,"wait":6,"body A":3,"mash":1},"s":31}
+{"cfg":"H24-16","start":7,"dmg":96,"kd":1,"planMs":140,"picks":{"face A":13,"block":92,"left":40,"face B":11,"body B":7,"wait":4,"mash":1,"body A":1},"s":31}
+{"cfg":"H24-16","start":8,"dmg":65,"kd":0,"planMs":174,"picks":{"face B":10,"face A":14,"left":42,"block":69,"body A":13,"wait":11,"body B":7,"mash":2,"right":1},"s":32}
+{"cfg":"H24-16","start":9,"dmg":16,"kd":0,"planMs":161,"picks":{"face B":5,"block":86,"left":39,"body B":16,"face A":3,"wait":15,"body A":3,"mash":2},"s":30}
+{"cfg":"NOMASH-16","start":0,"dmg":160,"kd":1,"planMs":193,"picks":{"block":43,"body B":22,"left":49,"face A":21,"face B":13,"right":9,"body A":4,"wait":8},"s":31}
+{"cfg":"NOMASH-16","start":1,"dmg":65,"kd":0,"planMs":172,"picks":{"face A":24,"block":39,"body B":18,"body A":3,"left":76,"right":5,"face B":4},"s":32}
+{"cfg":"NOMASH-16","start":2,"dmg":65,"kd":0,"planMs":152,"picks":{"face A":25,"left":70,"body B":17,"body A":7,"block":33,"face B":6,"right":11},"s":32}
+{"cfg":"NOMASH-16","start":3,"dmg":96,"kd":1,"planMs":150,"picks":{"face B":15,"block":43,"body B":11,"left":61,"face A":17,"right":13,"body A":5,"wait":4},"s":30}
+{"cfg":"NOMASH-16","start":4,"dmg":89,"kd":1,"planMs":162,"picks":{"face A":23,"block":38,"body A":6,"body B":13,"left":48,"face B":16,"right":19,"wait":6},"s":31}
+{"cfg":"NOMASH-16","start":5,"dmg":65,"kd":0,"planMs":174,"picks":{"face B":13,"body A":7,"body B":26,"face A":14,"block":32,"left":69,"right":8},"s":31}
+{"cfg":"NOMASH-16","start":7,"dmg":65,"kd":0,"planMs":153,"picks":{"face B":8,"block":42,"body A":6,"left":66,"right":3,"face A":19,"body B":14,"wait":11},"s":29}
+{"cfg":"NOMASH-16","start":6,"dmg":85,"kd":0,"planMs":155,"picks":{"body B":18,"left":66,"right":7,"face B":10,"face A":26,"block":37,"wait":1,"body A":4},"s":31}
+{"cfg":"NOMASH-16","start":8,"dmg":141,"kd":1,"planMs":165,"picks":{"face B":17,"left":50,"face A":25,"block":39,"body B":7,"right":20,"wait":6,"body A":5},"s":30}
+{"cfg":"NOMASH-16","start":9,"dmg":65,"kd":0,"planMs":151,"picks":{"face B":12,"block":30,"left":47,"face A":15,"body B":21,"body A":5,"right":10,"wait":29},"s":30}
+{"cfg":"SHIP-16","start":0,"dmg":160,"kd":1,"planMs":168,"picks":{"block":43,"body B":22,"left":49,"face A":21,"face B":13,"right":9,"body A":4,"wait":8},"s":32}
+{"cfg":"SHIP-16","start":1,"dmg":65,"kd":0,"planMs":219,"picks":{"face A":24,"block":39,"body B":18,"body A":3,"left":76,"right":5,"face B":4},"s":33}
+{"cfg":"SHIP-16","start":2,"dmg":65,"kd":0,"planMs":166,"picks":{"face A":25,"left":70,"body B":17,"body A":7,"block":33,"face B":6,"right":11},"s":49}
+{"cfg":"SHIP-16","start":3,"dmg":96,"kd":1,"planMs":150,"picks":{"face B":15,"block":43,"body B":11,"left":61,"face A":17,"right":13,"body A":5,"wait":4},"s":50}
+{"cfg":"SHIP-16","start":5,"dmg":65,"kd":0,"planMs":160,"picks":{"face B":13,"body A":7,"body B":26,"face A":14,"block":32,"left":69,"right":8},"s":31}
+{"cfg":"SHIP-16","start":4,"dmg":89,"kd":1,"planMs":175,"picks":{"face A":23,"block":38,"body A":6,"body B":13,"left":48,"face B":16,"right":19,"wait":6},"s":35}
+{"cfg":"SHIP-16","start":6,"dmg":85,"kd":0,"planMs":210,"picks":{"body B":18,"left":66,"right":7,"face B":10,"face A":26,"block":37,"wait":1,"body A":4},"s":32}
+{"cfg":"SHIP-16","start":7,"dmg":65,"kd":0,"planMs":155,"picks":{"face B":8,"block":42,"body A":6,"left":66,"right":3,"face A":19,"body B":14,"wait":11},"s":33}
+{"cfg":"SHIP-16","start":8,"dmg":141,"kd":1,"planMs":163,"picks":{"face B":17,"left":50,"face A":25,"block":39,"body B":7,"right":20,"wait":6,"body A":5},"s":33}
+{"cfg":"SHIP-16","start":9,"dmg":65,"kd":0,"planMs":153,"picks":{"face B":12,"block":30,"left":47,"face A":15,"body B":21,"body A":5,"right":10,"wait":29},"s":31}

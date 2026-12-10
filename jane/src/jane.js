@@ -14,12 +14,14 @@ const POLICIES=[ // held presses: the console reads a button only when it is hel
   {name:'left',  pat:hold(BTN.LEFT,10,6)},
   {name:'right', pat:hold(BTN.RIGHT,10,6)},
   {name:'block', pat:[BTN.DOWN]},
+];   /* the live list: old Jane's moves without 'mash' (fair test: mash removal costs -0.7 ± 1.0; shorter look-ahead costs -30) */
+const PLAYBOOK=[
   {name:'mash',  pat:[BTN.A,0,BTN.B,0]},
   // from the guides (read 2026-12-10): dodge his punch, then counter while he is open; duck and counter; START throws the star uppercut once a star is earned
   {name:'dodge L + counter',pat:[...hold(BTN.LEFT,6,18),...hold(BTN.UP|BTN.A,8,4),...hold(BTN.UP|BTN.B,8,4),...hold(BTN.UP|BTN.A,8,8)]},
   {name:'dodge R + counter',pat:[...hold(BTN.RIGHT,6,18),...hold(BTN.UP|BTN.B,8,4),...hold(BTN.UP|BTN.A,8,4),...hold(BTN.UP|BTN.B,8,8)]},
   {name:'duck + counter',pat:[...hold(BTN.DOWN,4,4),...hold(BTN.DOWN,4,14),...hold(BTN.A,8,4),...hold(BTN.B,8,4),...hold(BTN.A,8,4)]},
-  {name:'star uppercut',pat:hold(BTN.START,8,8)}];
+  {name:'star uppercut',pat:hold(BTN.START,8,8)}];   /* kept, switched off: at a 64-128 frame window it did not beat old Jane (fair test) */
 class Cubit{ // inputs -> 4 quads x Q tanh units -> softmax over the moves; plain SGD with momentum
   constructor(nIn,nOut,Q=6,seed=7){ let s=seed>>>0; const r=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296-.5)*.4;
     this.nIn=nIn; this.nH=4*Q; this.nOut=nOut; this.W1=Float32Array.from({length:this.nH*nIn},r); this.b1=new Float32Array(this.nH);
@@ -40,7 +42,7 @@ class Jane{
   set cur(v){ this._cur=v; this.t0=this.t||0; this.busy=(this.t||0)+Math.max(this.every||16,this.P[v]?this.P[v].pat.length:16); }   /* a chosen move plays from its first frame to its last */
   due(){ return (this.t||0)>=(this.busy||0); }
   pad(){ const pat=this.P[this.cur].pat; return pat[((this.t||0)-(this.t0||0))%pat.length]; }
-  constructor(nes,opt={}){ this.nes=nes; this.P=opt.policies||POLICIES; this.H=opt.horizon||64; this.every=opt.every||16; this.blind=!!opt.blind;
+  constructor(nes,opt={}){ this.nes=nes; this.P=opt.policies||POLICIES; this.H=opt.horizon||32; this.every=opt.every||16; this.blind=!!opt.blind;
     this.goals=null; this.cur=0; this.t=0; this.mode=opt.mode||'plan'; this.feat=null; this.cubit=null; this.log=[]; this.lastScores=null; this.why=''; this.thinkFrames=0; }
   padFor(p,t){ const pat=this.P[p].pat; return pat[t%pat.length]; }
   rollout(S,p,frames){ const n=this.nes; n.load(S); for(let t=0;t<frames;t++){ n.pads[0]=this.padFor(p,t); n.runFrame(); } this.thinkFrames+=frames; return n.ram.slice(); }
@@ -86,4 +88,4 @@ class Jane{
       else { this.cur=0; this.why='waiting'; } }
     n.pads[0]=this.pad(); this.t++; }
 }
-if(typeof module!=='undefined') module.exports={Jane,Cubit,POLICIES,BTN};
+if(typeof module!=='undefined') module.exports={PLAYBOOK,Jane,Cubit,POLICIES,BTN};
