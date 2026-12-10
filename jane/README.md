@@ -214,3 +214,26 @@ AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: d
 - ✦ Doors go to the second room, so they no longer wait behind Patricia's study. First press at frame 379 (6 s); the title isn't on screen before about frame 300. First visit, title to real fight: **15 s** (was 25, and 142 in v1.9).
 - ✦ Safe mode (no back room): a spare emulator on the page runs the door test 6 frames per screen frame. Safe-mode first visit: doors at frames 241 and 601, real fight 51 s.
 - t_ko: 6/6 on one run; 5/6 on the other, where the known-bad control's setup failed (cause not captured, so it's flaky). It now prints the START log for the control run.
+
+## v3.0 — Claude played it, then redid Jane (2026-12-10)
+Asked: "now you play it and redo it".
+- **I played by hand** (`tests/claude/play.js`): the game paused between my moves while I looked at the screen. I never rewound; it's one continuous tape.
+  - First fight: one knockdown of Glass Joe in round 1. Then I threw 40 punches without looking, he blocked them all, and my hearts drained (2, then 0). I tried a star uppercut while exhausted, and my first eye script mistook "tired" for "fine". I was KO'd at 1:49 of round 2.
+  - Rematch: **TKO at 1:28.48 of round 1** (three knockdowns).
+  - The tape (`tests/claude/tape_rle.json`, 17,429 frames, button presses only) replays from power-on to the same RAM (fnv fa3b3875) headless and in the page.
+- **What I learned:**
+  - START opens the title, the fight card, the corner and the between-round screen.
+  - High guard → body, low guard → face. Look again after every punch, because he guards wherever you hit last.
+  - Blocked punches cost hearts. At 0, Mac turns pink, and only slipping a punch gets hearts back.
+  - Getting hit costs a star, so use stars at once.
+  - Knocked down → mash.
+- **✦ Claude's eye** (`tests/claude/eye.js`): those rules, reading only the screen. Written for **this cartridge**, not general.
+- **Fair test**, same 10 starts and 2,700 frames as Jane:
+  - Eye: mean damage 168.6, 19 knockdowns, plus a KO in start 4 (Joe never got up, which the damage score undercounts).
+  - Jane: 89.6 and 4.
+  - Paired difference +78 ± 23, p ≈ 0.008. **LIT.**
+- **The redo:**
+  - Jane now boxes with Claude's eye whenever the ring is on screen; the door test still handles menus. The ✦ CLAUDE'S EYE switch turns it off and gives her the old planner back.
+  - Toph's net learns to copy the eye from Jane's numbers alone. AMBER: untested.
+  - ▶ CLAUDE'S TAPE replays my game.
+  - Live, cold start: real fight in 15 s, 222 damage and 9 star uppercuts in 105 s, then **beat Glass Joe and advanced to the second opponent**. No errors.
