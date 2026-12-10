@@ -117,3 +117,22 @@ Punch-Out!! cartridge: `node tests/fight_state.js PO.nes state.json` then `node 
 - **Mapper 9 is fine in two cores.** `tests/probes/freeze_hunt.mjs` drives this core and JSNES 3.1.0 (Apache-2.0, its own mapper 9) into a real fight (12 s), then about 12 minutes of punching. Hard freezes (a frame that never ends) 0/0; soft freezes (picture unchanged 20 s while buttons are pressed) 0/0.
 - **Fix:** discovery runs in the worker, on its own copy of the machine. The game keeps playing while Patricia thinks (about 50 s for a discovery there). Worst main-thread stall over 2 minutes: **82 ms**, at a steady 61 fps. Without a worker, the old blocking path remains as a fallback.
 - Tests after the fix: title → real fight 42 s; t_ko 6/6.
+
+### v1.6.2 · Jane reads how Punch-Out is played (playbook proven headless; not yet in the page)
+
+**What the guides say (paraphrased; sources: StrategyWiki, the Punch-Out wiki, the NES manual, Prima's guide):** A and B are right and left body blows; Up plus A or B is a face jab; tapping left or right dodges; Down blocks, two Downs duck; START throws the star uppercut, but only once a star is earned. Hearts are stamina: they drop when Mac is hit, blocks, or has a punch blocked or dodged, and at zero he can't punch until dodging wins hearts back. So the game is played **dodge, then counter** while the opponent is open; stars come from well-timed counters. General advice: read the tells, don't mash, drill the situations that beat you.
+
+**`src/jane_playbook.js`** adds four moves from that: *dodge L + counter*, *dodge R + counter*, *duck + counter* and *star uppercut*. It looks 64 frames ahead (was 32) so a counter can pay off after the dodge, and it **commits**: a chosen move plays from its first frame to its last.
+
+**Head-to-head, headless, same live fight, 2 min each** (`tests/probes/playbook_bench.js`; truth = Joe's health `$398`, test-only):
+
+| start | Jane | damage to Joe | knockdowns |
+|---|---|---|---|
+| fight state | old (9 moves, 32 ahead) | 161 | 1 |
+| fight state | playbook (13 moves, 64 ahead, commit) | **288** | **3** |
+| +15 s | old | 65 | 0 |
+| +15 s | playbook | **128** | **1** |
+
+LIT for Glass Joe, round 1, two starting moments. Neither Jane got tired (hearts at 0).
+
+**Why it's not in the page yet (DEAD when wired in):** in the page, the game keeps running while the back room thinks. 13 moves × 64 frames = 832 imagined frames per decision, 3× the old cost, so her dodges arrive after the punch. Toph's net was also trained for 9 moves. In the page: the known knockdown was missed, and the title → fight test failed. Next: plan from where the game *will be* (predict ahead by the expected thinking time), or imagine fewer frames per move, then wire it in.
