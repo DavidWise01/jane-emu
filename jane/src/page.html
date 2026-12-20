@@ -79,7 +79,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v1.0</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v2.0+2</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -326,15 +326,16 @@ function eye(human){ if(!human) doorAsk(); if(human||!jane||!(driver==='jane'||d
   if(PAT.area<bar&&pressStart('eye')){   /* a still screen is a menu whatever its numbers do */ PAT.said='only '+(PAT.area*100).toFixed(1)+'% of the screen moved in 10 s (bar '+(bar*100).toFixed(1)+'%): pressing START'; } }
 // ---- one real frame: who holds the pad decides how it is pressed ----
 function oneFrame(){ const human=performance.now()-keyTime<3000;
-  if(human){ nes.pads[0]=keys; }
+  if(human){ nes.pads[0]=keys; if(PAT.next||PAT.forF){ PAT.next=null; PAT.forF=null; PAT.voided=true; PAT.handback=(PAT.handback||0)+1; PAT.said='you took the pad: the plan she was waiting on is void'; } }   /* ✦ handback (v2.0+2): a plan made before you took the pad is void */
   else if(hasGoals()&&(driver==='jane'||driver==='toph')){ const due=jane.due(); if(!jane.cubit){ const x=jane.features(); jane.cubit=new Cubit(x.length,jane.P.length); }
     if(due){ rotate(); patriciaCredit(); const x=jane.features();
       const fore=driver==='jane'&&mode==='worker'&&worker;
+      let staleNow=false; if(fore&&PAT.next&&PAT.next.forT===jane.t&&!(PAT.forF&&PAT.forF.forT===PAT.next.forT&&PAT.forF.f===nes.frames)){ staleNow=true; PAT.stale=(PAT.stale||0)+1; PAT.staleAt=nes.frames; (PAT.staleLog=PAT.staleLog||[]).push({f:nes.frames,want:PAT.forF?PAT.forF.f:null}); if(PAT.staleLog.length>50) PAT.staleLog.shift(); PAT.next=null; PAT.forF=null; PAT.voided=true; }   /* ✦ stamped plans (v2.0+2): Jane's counter pauses when you drive; the console doesn't. A plan is used only on the real frame it was made for. */
       if(fore&&PAT.next&&PAT.next.forT===jane.t){ jane.cur=PAT.next.best; PAT.next=null; PAT.fore=(PAT.fore||0)+1; (PAT.late=PAT.late||[]).push(0); if(PAT.late.length>30) PAT.late.shift(); jane.why='foreseen: planned for exactly this frame'; }
-      else if(driver==='toph'||waiting||fore){ if(fore){ (PAT.late=PAT.late||[]).push(1); if(PAT.late.length>30) PAT.late.shift(); PAT.miss=(PAT.miss||0)+1; PAT.missAt=nes.frames; PAT.next=null; } const p=jane.cubit.forward(x); let b=0; for(let k=1;k<p.length;k++) if(p[k]>p[b]) b=k; if(PAT.flatSince!=null) b=0; /* nothing matters here (a menu): press nothing; START belongs to the eye */ jane.cur=b; jane.followed=false;
+      else if(driver==='toph'||waiting||fore){ if(fore&&(staleNow||PAT.voided)){ PAT.voided=false; PAT.voids=(PAT.voids||0)+1; } else if(fore){ (PAT.late=PAT.late||[]).push(1); if(PAT.late.length>30) PAT.late.shift(); PAT.miss=(PAT.miss||0)+1; PAT.missAt=nes.frames; PAT.next=null; } const p=jane.cubit.forward(x); let b=0; for(let k=1;k<p.length;k++) if(p[k]>p[b]) b=k; if(PAT.flatSince!=null) b=0; /* nothing matters here (a menu): press nothing; START belongs to the eye */ jane.cur=b; jane.followed=false;
         if(driver==='toph'&&p[b]<.5&&PAT.advice!=null){ jane.cur=PAT.advice; jane.followed=true; if(ROTA.cur) ROTA.cur.followed++; } }
       if(!waiting&&mode==='worker'&&worker){ reqFeat=x; lastReq=driver==='toph'?jane.cur:null; waiting=true;
-        if(fore){ const pat=jane.P[jane.cur].pat, pads=[]; for(let k=jane.t;k<jane.busy;k++) pads.push(padMask(pat[(k-jane.t0)%pat.length]));   /* exactly what she will press until the next decision */
+        if(fore){ PAT.voided=false; PAT.forF={forT:jane.busy,f:nes.frames+(jane.busy-jane.t)}; const pat=jane.P[jane.cur].pat, pads=[]; for(let k=jane.t;k<jane.busy;k++) pads.push(padMask(pat[(k-jane.t0)%pat.length]));   /* exactly what she will press until the next decision */
           askPlan({state:nes.save(),goals:jane.goals,span:jane.span,cur:jane.cur,pads,forT:jane.busy}); }
         else askPlan({state:nes.save(),goals:jane.goals,span:jane.span,cur:jane.cur}); }
       PAT.prev={move:jane.cur, ram:nes.ram.slice()}; if(ROTA.cur) ROTA.cur.moves++; }
@@ -454,6 +455,7 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     else plain(); }; })();
 // ---- Claude's ideas, listed in the app (each marked ✦ where it lives) ----
 (function(){ const IDEAS=[
+  ['Handback and stamped plans (v2.0+2)','LIT','Found by checking Jane against a desktop agent: when you took the pad, her counter paused but her waiting plan did not, so after you let go she could play a plan made about 3 s earlier. Now your key press voids it, and every plan is stamped with the real frame it is for. Test on a toy cartridge, 8 takeovers: stale plans used 8 → 0, plans on their frame 92 → 92, window stays 16. With only the stamp, it catches all 8. Not yet run on Punch-Out.'],
   ['Two thinking rooms (v2.0)','AMBER','Two back rooms each score half of Jane\'s 8 moves, and the page merges the halves. Plans: median 258 → 193–235 ms, depending on the run. On a fast run she decides every 16 frames; on a slow one she stays at 32. Not fair-tested for damage yet.'],
   ['Late guard (v2.0)','AMBER','If more than 1 in 10 of her last 30 decisions arrive late (Toph filling in), widen her window 16 frames; under 3 in 100, narrow again. Added after a 16-frame run had 18% late.'],
   ['Door test in safe mode (v2.0)','LIT','With no back room, a spare emulator on the page plays the same two futures, 6 frames per screen frame, so nothing stalls. Safe mode, first visit: doors opened at frames 241 and 601, real fight at 51 s.'],

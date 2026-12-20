@@ -214,3 +214,11 @@ AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: d
 - ✦ Doors go to the second room, so they no longer wait behind Patricia's study. First press at frame 379 (6 s); the title isn't on screen before about frame 300. First visit, title to real fight: **15 s** (was 25, and 142 in v1.9).
 - ✦ Safe mode (no back room): a spare emulator on the page runs the door test 6 frames per screen frame. Safe-mode first visit: doors at frames 241 and 601, real fight 51 s.
 - t_ko: 6/6 on one run; 5/6 on the other, where the known-bad control's setup failed (cause not captured, so it's flaky). It now prints the START log for the control run.
+
+## v2.0+2 — handback and stamped plans (2026-12-20)
+- Found by checking Jane against a desktop agent ([jane-skydive JS-004](https://github.com/DavidWise01/jane-skydive/blob/main/evidence/JS-004.md)): when you take the pad, Jane's move counter pauses but a plan she is waiting on does not. After you let go she could play a plan made for a console about 3 s in the past.
+- Measured on the shipped v2.0+1 page with a toy cartridge and 8 takeovers: **8 of 8 stale plans used**, each 180–181 frames late.
+- ✦ Handback (Claude's idea): a key press voids the waiting plan. ✦ Stamped plans (Claude's idea): every plan request records the real frame it is for, and a plan is used only on that frame.
+- After: **0 stale plans used**, 92 plans on their exact frame (same as before), decision window stays 16 frames. The stamp alone, with handback switched off, catches all 8.
+- Retracted on the way: the first patch counted each voided plan as "late", so the late guard widened her window to 128 frames and she decided half as often (55 vs 100 decisions). A voided plan is no longer counted as late.
+- `core.js` and `jane.js` unchanged (same hashes); only `page.html` changed. Header badge corrected from v1.0. `tests/t_handback.py` builds its own toy cartridge; the v2.0+1 page is its known-bad. AMBER: not yet run on Punch-Out.
