@@ -81,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v2.2</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v2.3</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -91,7 +91,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
     <div class="stat"><small>FPS</small><b id="fps">60</b></div><div class="stat"><small>CLOCK</small><b id="clock">—</b></div><div class="stat"><small>SYNC</small><b id="sync">—</b></div><span class="sep"></span>
     <button class="plain reset" id="reset">↻ RESET</button></div>
    <div class="status"><span class="dot"></span> <b id="st1">READY</b> · <span id="st2">No cartridge loaded</span></div>
-   <div id="trio" hidden><canvas id="trioC" width="1080" height="150"></canvas><div class="trioN">✦ three loops, one map · each runs a -6 · b -4 · c -2 · d 0 · repeat, two ticks apart · at d 0 each re-presses the claims of the one before it, and only what lands the same goes on the map · the tilt and glow are ornament, the numbers are the record</div></div>
+   <div id="trio" hidden><canvas id="trioC" width="1080" height="160"></canvas><div class="trioN">✦ three loops, one map · each runs a -6 · b -4 · c -2 · d 0 · repeat, two ticks apart · at d 0 each re-presses the claims of the one before it, and only what lands the same goes on the map · no reward: "where am I" is the memory they move themselves, learned by pressing nothing vs pressing each button · the tilt and glow are ornament, the numbers are the record</div></div>
   </div>
   <div class="view" id="v-agents">
    <div class="h"><span class="crumb">02 <span>/</span> AGENTS</span><span class="big">WHO IS WATCHING</span></div>
@@ -175,7 +175,7 @@ function audioOn(){ if(SAFE.nosound) return; if(actx||!nes) return; try{ actx=ne
     for(let i=0;i<o.length;i++) o[i]=i<b.length&&$('snd').checked?(b[i]-mean)*1.6:0; if(nes) nes.apu.buf=b.slice(o.length).slice(-8192); }; node.connect(gain); } catch(e){} }
 function setSynth(){ if(nes){ nes.apu.synth=true; nes.apu.rate=actx?actx.sampleRate:44100; if(!nes.apu.buf) nes.apu.buf=[]; } }
 $('vol').oninput=()=>{ if(gain) gain.gain.value=$('vol').value/100*.8; };
-$('run').onclick=()=>{ if(!nes) return; running=!running; audioOn(); setSynth(); $('run').textContent=running?'❚❚ PAUSE':'▶ RUN'; $('st1').textContent=running?'RUNNING':'PAUSED'; };
+$('run').onclick=()=>{ if(!nes) return; running=!running; audioOn(); setSynth(); $('run').textContent=running?'❚❚ PAUSE':'▶ RUN'; $('st1').textContent=running?'RUNNING':'PAUSED'; if(running&&!NAV.on&&!NAV.off) navStart(); };   /* ✦ v2.3: no reward by default: running a cartridge starts the explorer */
 $('reset').onclick=()=>{ if(nes){ nes.reset(); $('st2').textContent='reset'; } };
 $('gear').onclick=()=>$('settings').classList.toggle('on'); $('forget').onclick=()=>{ try{ if(romKey) localStorage.removeItem(romKey); }catch(e){} $('st2').textContent='this room is forgotten; reload the cartridge to start fresh'; }; $('rot').onchange=e=>{ ROTA.on=e.target.checked; ROTA.cur=null; }; $('mode').onchange=e=>{ mode=e.target.value; if(jane) jane.pl=null; };
 $('save').onclick=()=>{ if(nes){ saved=nes.save(); $('st2').textContent='saved at frame '+nes.frames; } }; $('load').onclick=()=>{ if(nes&&saved){ nes.load(saved); if(jane) jane.pl=null; $('st2').textContent='restored frame '+nes.frames; } };
@@ -360,19 +360,19 @@ async function navStart(){ if(!nes){ $('st2').textContent='load a cartridge firs
   catch(e){ sims.length=0; for(let i=0;i<3;i++){ const s=new NES(romBytes.slice()); if(s.apu) s.apu.synth=false; sims.push(s); } NAV.core='JS'; }
   NAV.nav=new Trio(sims,{names:['Jane','Toph','Patricia']}); $('trio').hidden=false; Object.assign(NAV,{on:true,phase:'imagine',im:0,walk:0,path:null,step:null,land:0,miss:0,dirty:true}); $('navBtn').classList.add('on'); $('navBtn').textContent='◈ NAVIGATING';
   PAT.said='navigate: mapping this game in her head, then walking it'; }
-function navStop(){ NAV.on=false; $('trio').hidden=true; $('navBtn').classList.remove('on'); $('navBtn').textContent='◈ NAVIGATE'; }
-$('navBtn').onclick=()=>NAV.on?navStop():navStart();
+function navStop(){ NAV.on=false; NAV.off=true;   /* you switched it off: the old reward-seeking Jane plays until you switch it back */ $('trio').hidden=true; $('navBtn').classList.remove('on'); $('navBtn').textContent='◈ NAVIGATE'; }
+$('navBtn').onclick=()=>{ if(NAV.on) navStop(); else { NAV.off=false; navStart(); } };
 addEventListener('keydown',e=>{ if(e.code==='KeyN'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) NAV.on?navStop():navStart(); });
 function navReal(pad){ nes.pads[0]=pad; nes.runFrame(); realF.set(nes.frame); fpsN++; }
 function navTick(now){ const N=NAV.nav;
-  if(NAV.dirty){ N.see(nes.save(),nes.frame); NAV.dirty=false; NAV.path=null; NAV.step=null; }   // a·1: where am I on the map
+  if(NAV.dirty){ N.see(nes.save(),nes.frame,nes.ram); NAV.dirty=false; NAV.path=null; NAV.step=null; }   // a·1: where am I on the map
   if(NAV.phase==='imagine'){ const t0=performance.now(); while(performance.now()-t0<12&&NAV.im<NAV.BUDGET) NAV.im+=N.imagine(64);
     if(NAV.im>=NAV.BUDGET){ NAV.phase='walk'; NAV.walk=0; } last=now; return; }
   acc+=Math.min(50,now-last); while(acc>=16.64){ acc-=16.64;
     if(!NAV.step){ if(!NAV.path||!NAV.path.length) NAV.path=NAV.walk<NAV.BUDGET?N.route():null;
       if(!NAV.path||!NAV.path.length){ NAV.phase='imagine'; NAV.im=0; NAV.path=null; break; } NAV.step=NAV.path.shift(); NAV.k=0; }
     navReal(NAV.k<N.R?NAV.step.a:0); NAV.k++; NAV.walk++;   /* hold R frames, let go S, then look */
-    if(NAV.k>=N.R+N.S){ const sig=N.see(nes.save(),nes.frame); if(sig===NAV.step.to) NAV.land++; else { NAV.miss++; NAV.path=null; } NAV.step=null; } } }
+    if(NAV.k>=N.R+N.S){ const sig=N.see(nes.save(),nes.frame,nes.ram); if(sig===NAV.step.to) NAV.land++; else { NAV.miss++; NAV.path=null; } NAV.step=null; } } }
 // ---- the trio readout: three tilted rings, four stations each (-6 -4 -2 0), the agent's dot where it stands ----
 const TRIO_COL=['#ff8c2a','#2fd27a','#4aa3ff'];
 function drawTrio(){ const N=NAV.nav; if(!N||!N.agents) return; const c=$('trioC'), g2=c.getContext('2d'), W=c.width, H=c.height; g2.clearRect(0,0,W,H);
@@ -386,7 +386,8 @@ function drawTrio(){ const N=NAV.nav; if(!N||!N.agents) return; const c=$('trioC
     g2.fillStyle='#c9d6e3'; g2.font='12px ui-monospace,Menlo,monospace';
     g2.fillText('made '+ag.made+' · kept '+ag.ok+' · refused '+ag.bad,cx,cy+ry+36);
     if(k<2){ g2.strokeStyle='#33475e'; g2.beginPath(); g2.moveTo(cx+rx+14,cy); g2.lineTo(cx+360-rx-14,cy); g2.stroke(); g2.fillStyle='#6f8297'; g2.fillText('checks →',cx+180,cy-6); } });
-  g2.fillStyle='#6f8297'; g2.textAlign='left'; g2.fillText('tick '+N.t+' · map '+N.map.size+' places · Patricia checks Jane',8,H-6); }
+  const hx=a=>a.map(i=>'$'+i.toString(16).padStart(2,'0')).join(' ')||'—';
+  g2.fillStyle='#6f8297'; g2.textAlign='left'; g2.fillText('tick '+N.t+' · map '+N.map.size+' places · tracking '+hx(N.tr.T)+' · dropped as not-a-place '+hx(N.dropped||[])+' · surprises '+(N.surprises||0)+' · no reward',8,H-6); }
 let tick=0;
 function loop(now){ requestAnimationFrame(loop);
   if(nes&&running&&NAV.on&&!(performance.now()-keyTime<3000)) navTick(now);
@@ -404,7 +405,7 @@ function loop(now){ requestAnimationFrame(loop);
     $('sync').textContent=!nes?'—':!running?'IDLE':NAV.on&&!(performance.now()-keyTime<3000)?(NAV.phase==='imagine'?'MAPS':'WALKS'):(performance.now()-keyTime<3000)?'YOU':mode==='wait'&&driver==='jane'?'WAITS':waiting?'THINKING':'LIVE'; drawCards();
     document.querySelectorAll('td.now').forEach(td=>td.textContent=nes?nes.ram[+td.dataset.b]:'-'); if($('v-agents').classList.contains('on')){ bars(); ramView(); } }
   if($('v-agents').classList.contains('on')) drawCubit(now); }
-window.__jane={NAV, navStart:()=>navStart(), get nes(){ return nes; }, get jane(){ return jane; }, realF, setDriver:w=>setDriver(w), ROTA, PAT, saveRoom:()=>saveRoom(), get romKey(){ return romKey; }, setMode:m=>{ mode=m; }, run:()=>{ running=true; }}; // for the browser test
+window.__jane={NAV, navStart:()=>navStart(), navStop:()=>navStop(), get nes(){ return nes; }, get jane(){ return jane; }, realF, setDriver:w=>setDriver(w), ROTA, PAT, saveRoom:()=>saveRoom(), get romKey(){ return romKey; }, setMode:m=>{ mode=m; }, run:()=>{ running=true; }}; // for the browser test
 renderGoals(); requestAnimationFrame(loop);
 
 // ---- avatars: original portraits. The rings and dots are the element's real electron shells (H 1 · O 2,6 · N 2,5); the spin is ornament, faster while that one drives ----
@@ -497,6 +498,7 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     else plain(); }; })();
 // ---- Claude's ideas, listed in the app (each marked ✦ where it lives) ----
 (function(){ const IDEAS=[
+  ['No reward, track what you move (v2.3)','AMBER','You said: explore and track with no reward. Now the explorer starts the moment a cartridge runs, and "where am I" is game memory, not pixels: bytes that change when it presses buttons but not when it presses nothing. Bytes that change by themselves (timers, animation) are ignored, so a shimmering map no longer fakes new places. A byte that never helps predict where a button leads is dropped. A press that changes a byte nobody has seen move triggers a closer look (that is how it found the gate). Animated test maze: 65 places vs 19.5 for the old pixel eye. AMBER: on the still maze the pixel eye still reaches more, it ties random on average, and it has not been run on a real cartridge.'],
   ['Three loops that check each other (v2.2)','LIT','Your countdown a -6 · b -4 · c -2 · d 0, run by Jane, Toph and Patricia two ticks apart, so only one stands at d 0 at a time. Each writes claims, never the map; at d 0 the next one re-presses them and only what lands the same goes on the map. A lying agent alone: every real step missed. The same liar inside the trio: its false claims refused, the map audited clean, every real step landed. Cost: checking takes frames, so the trio maps less than one agent on the same budget. Not yet run on Punch-Out.'],
   ['◈ Navigate any game (v2.1)','LIT','Your loop {{ a·1 SEE [[ b·2 ACT (( c·3 REPEAT | d·1 REMEMBER / SEE | )) ]] }}, built: she maps the game in a hidden console (a button never tried in a remembered place first), then walks the real console to places she has never stood, checking every step. Nothing in it knows the game. Maze test, same frames for both: she reached 86 of 87 places, random play 64 ± 14. My first two versions lost to random; the map that is never thrown away is what won. Not yet run on Punch-Out.'],
   ['Handback and stamped plans (v2.0+2)','LIT','Found by checking Jane against a desktop agent: when you took the pad, her counter paused but her waiting plan did not, so after you let go she could play a plan made about 3 s earlier. Now your key press voids it, and every plan is stamped with the real frame it is for. Test on a toy cartridge, 8 takeovers: stale plans used 8 → 0, plans on their frame 92 → 92, window stays 16. With only the stamp, it catches all 8. Not yet run on Punch-Out.'],

@@ -278,3 +278,31 @@ Countdown -6 -4 -2 0 in order for all three, lap after lap; never two at d 0. Pa
 - Also: a 1-frame **settle** after each hold (let go before looking), because a game may draw before it moves. After a takeover of arbitrary length, the screen lagged a frame and the page trio missed 49 of 252 steps. With the settle: 0 misses. Its side hypothesis, that the lag also caused the wrong map entries, **failed** (16 remained); fix 3 was the cause.
 
 Retracted checks (DEAD, then replaced): "Patricia refuses *most* of Toph's claims" (449 of 942; the kept ones are true). "The single agent's map is clean" (16 wrong; it was not). "An honest trio refuses nothing" (1 of about 3,200; refusing an unreproducible claim is the job).
+
+## v2.3 — no reward: explore, and track what you move (2026-12-20)
+The user loaded a real cartridge (an animated world map) and saw the page do "a whole lot of nothing". He was right on three counts. The reward-seeking Jane was playing by default: Patricia "studied the cartridge" for numbers to push, and Toph trained on them. The no-reward explorer was a button nobody had pressed. And its eye was pixels, which a shimmering map defeats. His rule: **the agents must explore and track with no reward.**
+- **No reward by default.** RUN starts the three-agent explorer. The reward-seeking Jane plays only if you switch ◈ NAVIGATE off.
+- **TRACK: "where am I" = the memory you move yourself.** Learned by probing in the hidden console, with nothing about the game given:
+  1. Press nothing for 60 frames: bytes that change by themselves (timers, animation, dice) are noise.
+  2. Press each button for one step, then again after a short wait: bytes that differ from pressing nothing are yours. Bytes that depend on *when* you pressed, not where you are, are not.
+  3. **Surprise:** a press that changes a byte nobody has seen move triggers a probe from the moment before it. That is how it found the gate.
+  4. **Needed to predict:** drop a byte; if places that now look alike never disagree about where a button leads (20+ comparisons), it was scratch, not place. A two-value byte (a switch) is never dropped: it may matter in one rare place.
+- On the test maze, with nothing given, it tracks x ($00), y ($01), the gate ($08) and the gate-drawn flag ($0A), and drops the scratch byte ($0B) and the death counter ($0F). The frame counter ($09) never gets in.
+
+**Test** (`tests/t_track.js`, 2 seeds, 36,000 frames each, probes counted in the budget). The maze now has an **animated** version (`make_maze.py --animate`): the backdrop colour changes every frame. Standing still, the pixel eye sees 16 "places".
+
+| | Plain maze | Animated maze |
+| --- | ---: | ---: |
+| TRACK (no reward) | 65.0 (min 57) | **65.0 (min 57)** |
+| Pixel eye (v2.2) | **87.0** | 19.5 (map of 760 "places") |
+| Random buttons | 57.0 (min 45, max 69) | 57.0 |
+
+Every TRACK step landed as predicted (463/463). Real page (`t_nav_page.py`, now on the animated maze, 60 s, takeover in the middle): **87 of 87 places, 186/186 steps, no reward agent ever ran, 12 LIT.** Trio with TRACK on the animated maze in node: 0 refused claims, 0 missed steps.
+
+**DEAD / open, said plainly:** TRACK does **not** beat random in every seed: one seed of two got through the gate. On a still screen the pixel eye still reaches more. It is the eye that survives animation, not yet the best eye. Not run on a real cartridge here (none in the repo); the user's cartridge is the real test.
+
+**Bugs found on the way (fixed):**
+1. Re-keying carried old map entries across, entries learned when one key hid several places (impossible jumps: (7,7) → (5,3)). Now places keep their saved moments and the presses are relearned.
+2. A probe borrowed the hidden console in the middle of an imagined chain, and the chain went on from the probe's last moment. Now a probe ends the chain.
+3. A wrong guess, kept on the record: "scratch bytes depend on timing" (a delayed-press test). It didn't remove them. Prediction did.
+- `t_handback.py` now switches the explorer off first (it tests reward-Jane's planner): LIT, 92 on their frame, window 16. `t_nav.js` keeps the pixel eye on purpose (it measures the v2.1 loop).

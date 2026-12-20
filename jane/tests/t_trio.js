@@ -19,15 +19,15 @@ async function run(kind,seed){
   const real=new core.NES(rom); real.apu.synth=false; for(let i=0;i<10;i++) real.runFrame();
   const nav=kind.startsWith('TRIO') ? new Trio([await wnes(),await wnes(),await wnes()],{rng:r,repeat:R,liar:kind==='TRIO-LIAR'?1:-1,names:['Jane','Toph','Patricia']})
                                     : new Navigator(await wnes(),{rng:r,repeat:R,liar:kind==='NAV-LIAR'});
-  nav.see(real.save(),real.frame);
+  nav.see(real.save(),real.frame,real.ram); S.frames+=nav.extra||0;
   while(S.frames<TOTAL){
     S.frames+=nav.imagine(Math.min(BUDGET,TOTAL-S.frames));
     let walk=0;
     while(walk<BUDGET&&S.frames<TOTAL){ const path_=nav.route(); if(!path_) break;
       for(const st of path_){ if(S.frames>=TOTAL) break; real.pads[0]=st.a; for(let i=0;i<R;i++){ real.runFrame(); S.frames++; S.pos.add(real.ram[0]+','+real.ram[1]); } real.pads[0]=0; for(let i=0;i<nav.S;i++){ real.runFrame(); S.frames++; S.pos.add(real.ram[0]+','+real.ram[1]); } walk+=R+nav.S;
-        const sig=nav.see(real.save(),real.frame); if(sig===st.to) S.landed++; else { S.missed++; break; } } } }
+        const sig=nav.see(real.save(),real.frame,real.ram); S.frames+=nav.extra||0; if(sig===st.to) S.landed++; else { S.missed++; break; } } } }
   { const au=await wnes(); let edges=0, wrong=0;   // audit: re-press every map entry on a fresh console
-    for(const c of nav.map.values()) for(const [a,to] of c.out){ edges++; au.load(c.s); au.pads[0]=a; for(let i=0;i<R;i++) au.runFrame(); au.pads[0]=0; for(let i=0;i<nav.S;i++) au.runFrame(); if(navSee(au.frame,false)!==to) wrong++; }
+    for(const c of nav.map.values()) for(const [a,to] of c.out){ edges++; au.load(c.s); au.pads[0]=a; for(let i=0;i<R;i++) au.runFrame(); au.pads[0]=0; for(let i=0;i<nav.S;i++) au.runFrame(); if(nav.look(au)!==to) wrong++; }
     S.audit={edges,wrong}; }
   if(nav.agents){ S.agents=nav.agents.map(a=>({name:a.name,made:a.made,ok:a.ok,bad:a.bad,checked:a.checked})); S.maxD=nav.maxD; S.seq=nav.agents.map(a=>a.trace); }
   return S; }

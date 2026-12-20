@@ -10,22 +10,67 @@ const NAV_ACTIONS=[0,16,32,64,128,1,2,17,33,65,129];   // none · up down left r
 function navSee(frame,blind){ if(blind) return '-';   // known-bad: a blind eye sees one cell everywhere
   let s=''; for(let by=0;by<15;by++) for(let bx=0;bx<16;bx++){ let t=0; for(let k=0;k<16;k++) t+=frame[(by*16+(k>>2)*4+1)*256+bx*16+(k&3)*4+1]&63; s+=String.fromCharCode(48+(t>>3)); }   // 127 levels (v2.2): at 8 levels a small sprite could vanish into a block's level, and two places shared one cell
   return s; }
+// ---- TRACK (v2.3): SEE by memory, not pixels, and only the memory YOU move. No reward anywhere.
+// Probe from a saved moment: press nothing for 60 frames, and every byte that changes by itself (timers, animation, dice) is noise.
+// Then press each button for one step: every byte that ends up different from pressing nothing is yours.
+// Then press each button again after a short wait: a byte that comes out different depends on WHEN, not WHERE (scratch, stack), so it is not mine either.
+// "Where am I" = the bytes that are yours and mostly hold still on their own.
+// Last, a byte stays in "where am I" only if it is NEEDED TO PREDICT: drop it, and if places that now look alike never disagree
+// about where a button leads (20+ comparisons, 0 disagreements), it was scratch, not place. The gate survives this; a scratch byte does not. Bytes with many values are read at 1/8 resolution.
+class Tracker{
+  constructor(){ this.probes=0; this.unst=new Uint16Array(2048); this.ctrl=new Uint16Array(2048); this.jit=new Uint16Array(2048); this.drop=new Set(); this.sur=new Uint8Array(2048); this.seen=Array.from({length:2048},()=>new Set()); this.T=[]; this.q=new Uint8Array(2048); this.ver=0; }
+  key(ram){ let s=''; for(const i of this.T) s+=String.fromCharCode(48+(ram[i]>>this.q[i])); return s||'_'; }
+  update(){ const T=[], q=new Uint8Array(2048);
+    for(let i=0;i<2048;i++) if(this.ctrl[i]>0&&this.unst[i]<this.probes*.5&&this.jit[i]<=this.ctrl[i]*.25&&!this.drop.has(i)){ T.push(i); q[i]=this.seen[i].size>16?3:0; }
+    const same=T.length===this.T.length&&T.every((x,k)=>x===this.T[k]&&q[x]===this.q[x]); this.T=T; this.q=q; if(!same) this.ver++; return !same; } }
 class Navigator{
-  constructor(sim,opt={}){ this.sim=sim; this.R=opt.repeat||8; this.S=opt.settle==null?1:opt.settle; this.L=opt.steps||16; this.stick=opt.stick==null?.75:opt.stick; this.blind=!!opt.blind; this.noReturn=!!opt.noReturn;
+  constructor(sim,opt={}){ this.sim=sim; this.R=opt.repeat||8; this.eye=opt.eye||'track'; this.tr=new Tracker(); this.newSince=0; this.S=opt.settle==null?1:opt.settle; this.L=opt.steps||16; this.stick=opt.stick==null?.75:opt.stick; this.blind=!!opt.blind; this.noReturn=!!opt.noReturn;
     this.rng=opt.rng||Math.random; this.liar=!!opt.liar; this.map=new Map(); this.walked=new Set(); this.here=null; this.cur=null; this.spent=0; this.misses=0; this.steps=0; }
   remember(sig,state){ let c=this.map.get(sig); if(!c){ c={sig,s:state,n:0,out:new Map(),born:this.spent}; this.map.set(sig,c); } return c; }   // d·1
-  see(state,frame){ const sig=navSee(frame,this.blind); this.remember(sig,state); this.here=sig; this.walked.add(sig); return sig; }   // a·1, real console
+  look(n){ return this.blind?'-':this.eye==='pixel'?navSee(n.frame,false):this.tr.key(n.ram); }   // a·1: the one place the eye is chosen
+  probe(state){ const n=this.sim, R=this.R, S=this.S, t=this.tr; let spent=0;   // TRACK: what moves by itself, what moves because I pressed
+    n.load(state); const r0=n.ram.slice(); n.pads[0]=0; for(let f=0;f<60;f++) n.runFrame(); spent+=60; const r1=n.ram;
+    for(let i=0;i<2048;i++){ if(r1[i]!==r0[i]) t.unst[i]++; if(t.seen[i].size<=16) t.seen[i].add(r0[i]); }
+    const step=a=>{ n.load(state); n.pads[0]=a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<S;f++) n.runFrame(); spent+=R+S; return n.ram.slice(); };
+    const late=(a,k)=>{ n.load(state); n.pads[0]=0; for(let f=0;f<k;f++) n.runFrame(); n.pads[0]=a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<S;f++) n.runFrame(); spent+=k+R+S; return n.ram.slice(); };
+    const base=step(0); let k=1+(t.probes*3)%7;
+    for(const a of NAV_ACTIONS) if(a){ const r=step(a), r2=late(a,k); k=1+(k+2)%7;
+      for(let i=0;i<2048;i++){ if(r[i]!==base[i]) t.ctrl[i]++; if(r[i]!==r2[i]) t.jit[i]++; } }   // mine = responds the same if I press a few frames later
+    t.probes++; return spent; }
+  retrack(){ // the tracked bytes changed: every remembered place gets its key again from its own saved moment
+    if(!this.tr.update()) return; const n=this.sim, old=this.map, re=new Map(), nm=new Map();
+    for(const c of old.values()){ n.load(c.s); const k=this.tr.key(n.ram); re.set(c.sig,k); if(!nm.has(k)) nm.set(k,{sig:k,s:c.s,n:c.n,out:new Map(),born:c.born}); }
+    // the presses are NOT carried over: each was learned from whichever moment wore the old key, and old keys could hide several places (v2.3 bug: impossible jumps). Relearn them.
+    this.map=nm; this.walked=new Set([...this.walked].map(x=>re.get(x)).filter(Boolean)); if(this.here) this.here=re.get(this.here); this.cur=null; this.onRekey&&this.onRekey(); }
+  surprised(r0,r1){ const t=this.tr; if(this.eye!=='track') return false;   // a press changed a byte nobody has seen move, by itself or by a button: probe the moment before it
+    for(let i=0;i<2048;i++) if(r0[i]!==r1[i]&&t.ctrl[i]===0&&!t.drop.has(i)&&t.unst[i]<t.probes*.5&&t.sur[i]<2){ t.sur[i]++; return true; } return false; }
+  minimize(){ const T=this.tr.T; if(this.eye!=='track'||T.length<2) return false;
+    for(let j=0;j<T.length;j++){ const red=k=>k.slice(0,j)+k.slice(j+1), groups=new Map();
+      for(const c of this.map.values()){ const r=red(c.sig); let g=groups.get(r); if(!g) groups.set(r,g=[]); g.push(c); }
+      let comps=0, conf=0;
+      for(const g of groups.values()) if(g.length>1){ const seen=new Map(); for(const c of g) for(const [a,to] of c.out){ const rt=red(to); if(seen.has(a)){ comps++; if(seen.get(a)!==rt){ conf++; break; } } else seen.set(a,rt); } if(conf) break; }
+      if(comps<20||conf) continue; if(new Set([...this.map.keys()].map(k=>k[j])).size<3) continue;   // a switch (two values) may matter in one rare place: never drop it
+      this.tr.drop.add(T[j]); this.tr.T=T.slice(0,j).concat(T.slice(j+1)); this.tr.ver++; this.dropped=(this.dropped||[]).concat(T[j]);   // merge: the presses agree, so they carry over
+      const nm=new Map(); for(const c of this.map.values()){ const k=red(c.sig); if(!nm.has(k)) nm.set(k,{sig:k,s:c.s,n:c.n,out:new Map(),born:c.born}); }
+      for(const c of this.map.values()){ const f=nm.get(red(c.sig)); for(const [a,to] of c.out) if(!f.out.has(a)) f.out.set(a,red(to)); }
+      this.map=nm; this.walked=new Set([...this.walked].map(red)); if(this.here) this.here=red(this.here); this.cur=null; this.onRekey&&this.onRekey(); return true; }
+    return false; }
+  see(state,frame,ram){ if(this.eye==='track'&&!this.tr.probes){ this.extra=(this.extra||0)+this.probe(state); this.tr.update(); }   // first look: learn what is mine
+    const sig=this.blind?'-':this.eye==='pixel'?navSee(frame,false):this.tr.key(ram); this.remember(sig,state); this.here=sig; this.walked.add(sig); return sig; }   // a·1, real console
   untried(c){ return NAV_ACTIONS.filter(a=>!c.out.has(a)); }
   pick(){ let tot=0; const w=[]; for(const c of this.map.values()){ const u=NAV_ACTIONS.length-c.out.size; if(!u) continue; const x=u/(c.n+1); w.push([c,x]); tot+=x; }   // cells with buttons never tried there
     if(!w.length){ for(const c of this.map.values()){ const x=1/Math.sqrt(c.n+1); w.push([c,x]); tot+=x; } }   // all mapped: wander
     let r=this.rng()*tot; for(const [c,x] of w) if((r-=x)<=0) return c; return w[w.length-1][0]; }
-  imagine(frames){ const n=this.sim; let spent=0;   // explore in the imagined console
+  imagine(frames){ const n=this.sim; let spent=0; while(this.minimize());   // explore in the imagined console; first, forget any byte that predicts nothing
     while(spent<frames&&this.map.size){
+      if(this.eye==='track'&&(this.tr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probe(this.pick().s); this.cur=null; this.retrack(); continue; }   // keep learning what is mine; the probe moved the console, so any chain in progress is void (v2.3 bug)
       if(!this.cur||this.cur.k>=this.L){ const c=this.pick(); c.n++; if(!this.noReturn||!this.cur) n.load(c.s); this.cur={k:0,from:c.sig,a:0}; }
       const cur=this.cur, u=this.untried(this.map.get(cur.from));   // b·2: a button never pressed here first; otherwise keep the last one 3 times in 4
       if(u.length) cur.a=u[Math.floor(this.rng()*u.length)]; else if(cur.k===0||this.rng()>this.stick) cur.a=NAV_ACTIONS[Math.floor(this.rng()*NAV_ACTIONS.length)];
-      n.pads[0]=cur.a; for(let i=0;i<this.R;i++) n.runFrame(); n.pads[0]=0; for(let i=0;i<this.S;i++) n.runFrame(); spent+=this.R+this.S; cur.k++;   // c·3, then let go S frames so the screen catches up
-      const sig=navSee(n.frame,this.blind); const had=this.map.has(sig); this.remember(sig,had?null:n.save());   // d·1 → a·1
+      const pre=this.eye==='track'?n.save():null, r0=pre?n.ram.slice():null;
+      n.pads[0]=cur.a; for(let i=0;i<this.R;i++) n.runFrame(); n.pads[0]=0; for(let i=0;i<this.S;i++) n.runFrame(); spent+=this.R+this.S; cur.k++;
+      if(pre&&this.surprised(r0,n.ram)){ spent+=this.probe(pre); this.surprises=(this.surprises||0)+1; this.cur=null; this.retrack(); continue; }   // c·3, then let go S frames so the screen catches up
+      const sig=this.look(n); const had=this.map.has(sig); this.remember(sig,had?null:n.save()); if(!had) this.newSince++;   // d·1 → a·1
       this.map.get(cur.from).out.set(this.liar?NAV_SHIFT(cur.a):cur.a,sig); cur.from=sig; }   // known-bad liar: writes down the wrong button
     this.spent+=spent; return spent; }
   route(){ // shortest known presses from where the real console is to the nearest cell it has never stood on
@@ -47,10 +92,12 @@ class Trio extends Navigator{
   constructor(sims,opt={}){ super(sims[0],opt); this.t=0; this.pend=new Set(); this.L=opt.steps||4; this.dLog=[];
     this.agents=sims.map((sim,k)=>({k,sim,name:(opt.names||['A','B','C'])[k],cur:null,claims:[],inbox:[],made:0,ok:0,bad:0,checked:0,liar:opt.liar===k,quad:0,trace:[]})); }
   phase(k){ return (this.t+2*k)%8; }
+  onRekey(){ this.pend.clear(); for(const ag of this.agents){ ag.claims=[]; ag.inbox=[]; ag.cur=null; } }
   nothingLeft(){ for(const c of this.map.values()) if(c.out.size<NAV_ACTIONS.length) return false; return true; }
-  imagine(frames){ let spent=0; if(!this.map.size) return 0;
+  imagine(frames){ let spent=0; if(!this.map.size) return 0; while(this.minimize());
     let idle=0;
     while(spent<frames&&idle<16){ let atD=0, before=spent;
+      if(this.eye==='track'&&(this.tr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probe(this.pick().s); this.retrack(); continue; }
       for(const ag of this.agents){ const p=this.phase(ag.k); ag.quad=p>>1; if(p&1) continue; if(p===6) atD++; spent+=this.quad(ag,p); }
       this.dLog.push(atD); if(this.dLog.length>64) this.dLog.shift(); this.maxD=Math.max(this.maxD||0,atD); this.t++; idle=spent>before?0:idle+1; }   // two idle laps: stop, never spin
     this.spent+=spent; return spent; }
@@ -61,7 +108,10 @@ class Trio extends Navigator{
       const free=u.length?u:NAV_ACTIONS.filter(a=>!this.pend.has(c.sig+'|'+a)&&!c.out.has(a));
       ag.cur.a=free.length?free[Math.floor(this.rng()*free.length)]:(this.nothingLeft()?NAV_ACTIONS[Math.floor(this.rng()*NAV_ACTIONS.length)]:null); return 0; }   // all tried everywhere: wander
     if(p===4){ let spent=0, from=ag.cur.from, a=ag.cur.a; if(a==null) return 0; n.load(ag.cur.s);   // c -2 REPEAT: claims only, never into ground already mapped or claimed
-      for(let i=0;i<this.L;i++){ n.pads[0]=a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<this.S;f++) n.runFrame(); spent+=R+this.S; const to=navSee(n.frame,this.blind);
+      for(let i=0;i<this.L;i++){ const pre=this.eye==='track'?n.save():null, r0=pre?n.ram.slice():null;
+        n.pads[0]=a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<this.S;f++) n.runFrame(); spent+=R+this.S;
+        if(pre&&this.surprised(r0,n.ram)){ const sim=this.sim; this.sim=n; spent+=this.probe(pre); this.sim=sim; this.surprises=(this.surprises||0)+1; this.retrack(); return spent; }
+        const to=this.look(n);
         const w=ag.liar?NAV_SHIFT(a):a; ag.claims.push({from,a:w,to}); this.pend.add(from+'|'+w); ag.made++; from=to;
         const c=this.map.get(to); let u=c?this.untried(c):NAV_ACTIONS.slice(); u=u.filter(x=>!this.pend.has(to+'|'+x));
         if(!u.length) break; a=(u.includes(a)&&this.rng()<this.stick)?a:u[Math.floor(this.rng()*u.length)]; }
@@ -69,7 +119,7 @@ class Trio extends Navigator{
     let spent=0; const prev=this.agents[(ag.k+this.agents.length-1)%this.agents.length];   // d 0 REMEMBER: check the agent before me
     for(const cl of ag.inbox){ this.pend.delete(cl.from+'|'+cl.a); const c=this.map.get(cl.from); ag.checked++; if(!c){ prev.bad++; continue; }
       if(c.out.has(cl.a)){ this.dup=(this.dup||0)+1; if(c.out.get(cl.a)===cl.to) prev.ok++; else prev.bad++; continue; }   // the map holds only checked entries: compare, no press
-      n.load(c.s); n.pads[0]=cl.a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<this.S;f++) n.runFrame(); spent+=R+this.S; const to=navSee(n.frame,this.blind);
-      if(to===cl.to){ prev.ok++; this.remember(to,this.map.has(to)?null:n.save()); c.out.set(cl.a,to); } else prev.bad++; }
+      n.load(c.s); n.pads[0]=cl.a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<this.S;f++) n.runFrame(); spent+=R+this.S; const to=this.look(n);
+      if(to===cl.to){ prev.ok++; if(!this.map.has(to)) this.newSince++; this.remember(to,this.map.has(to)?null:n.save()); c.out.set(cl.a,to); } else prev.bad++; }
     ag.inbox=[]; this.agents[(ag.k+1)%this.agents.length].inbox.push(...ag.claims); ag.claims=[]; return spent; } }
-if(typeof module!=='undefined') module.exports={Navigator,Trio,navSee,NAV_ACTIONS,NAV_SHIFT,TRIO_COUNTDOWN};
+if(typeof module!=='undefined') module.exports={Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_SHIFT,TRIO_COUNTDOWN};

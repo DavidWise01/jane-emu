@@ -5,8 +5,8 @@
 import sys, os, subprocess, tempfile, json
 from playwright.sync_api import sync_playwright
 page_path = sys.argv[1]; secs = int(sys.argv[2]) if len(sys.argv) > 2 else 60
-rom = os.path.join(tempfile.gettempdir(), 'jane_maze.nes')
-subprocess.check_call(['python3', os.path.join(os.path.dirname(__file__), 'make_maze.py'), rom], stdout=subprocess.DEVNULL)
+rom = os.path.join(tempfile.gettempdir(), 'jane_maze_anim.nes')   # v2.3: the ANIMATED maze, as a real game's map shimmers
+subprocess.check_call(['python3', os.path.join(os.path.dirname(__file__), 'make_maze.py'), rom, '--animate'], stdout=subprocess.DEVNULL)
 res = []
 def chk(n, c): res.append(bool(c)); print(('  LIT  ' if c else '  DEAD ') + n)
 with sync_playwright() as p:
@@ -15,8 +15,8 @@ with sync_playwright() as p:
     pg.goto('file://' + page_path); pg.set_input_files('.romin >> nth=0', rom)
     pg.wait_for_function('window.__jane.nes', timeout=20000); pg.click('#run'); pg.wait_for_timeout(500)
     pg.evaluate("window.__pos=new Set(); setInterval(()=>{ const n=__jane.nes; __pos.add(n.ram[0]+','+n.ram[1]); },20)")
-    pg.click('#navBtn'); pg.wait_for_function('__jane.NAV.on&&__jane.NAV.nav', timeout=10000)
-    chk('NAV starts from the button, imagining on the ' + pg.evaluate('__jane.NAV.core') + ' core', pg.evaluate('__jane.NAV.core') == 'WASM')
+    pg.wait_for_function('__jane.NAV.on&&__jane.NAV.nav', timeout=10000)   # v2.3: RUN starts it; no button
+    chk('RUN alone starts the no-reward explorer, imagining on the ' + pg.evaluate('__jane.NAV.core') + ' core', pg.evaluate('__jane.NAV.core') == 'WASM')
     half = secs // 2
     pg.wait_for_timeout(half * 1000)
     before = pg.evaluate('({land:__jane.NAV.land, miss:__jane.NAV.miss})')
@@ -32,10 +32,13 @@ with sync_playwright() as p:
     chk('the trio readout is showing', pg.is_visible('#trio'))
     r = pg.evaluate("({places:__pos.size, land:__jane.NAV.land, miss:__jane.NAV.miss, map:__jane.NAV.nav.map.size, walked:__jane.NAV.nav.walked.size, gate:__jane.nes.ram[8], status:document.getElementById('st2').textContent})")
     print('   ', json.dumps(r))
-    chk(f"the real console stood on {r['places']} of 87 reachable places in {secs} s", r['places'] >= 40)
+    chk(f"the real console stood on {r['places']} of 87 reachable places in {secs} s (animated maze, no reward)", r['places'] >= 30)
+    tk = pg.evaluate("({T:__jane.NAV.nav.tr.T, gate:__jane.NAV.nav.tr.T.includes(8)})")
+    chk(f"it tracks the position bytes it found itself: {['$%02x' % i for i in tk['T']]}", 0 in tk['T'] and 1 in tk['T'] and 9 not in tk['T'])
     chk(f"every step landed where the map said ({r['land']}/{r['land'] + r['miss']})", r['miss'] == 0 and r['land'] > 0)
     chk('after you hand the pad back she carries on', resumed)
     chk('the status line shows the map', '◈' in r['status'] and 'map' in r['status'])
+    chk('the reward agent did not run: Patricia never studied the cartridge for numbers', not pg.evaluate('!!(__jane.jane&&__jane.jane.goals&&Object.values(__jane.jane.goals).flat().length)'))
     pg.screenshot(path=os.path.join(tempfile.gettempdir(), 'nav_page.png'))
     chk('no page errors', not errs); [print('   ', e) for e in errs[:5]]
     b.close()

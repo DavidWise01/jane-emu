@@ -7,6 +7,7 @@
 //   BLIND     NAV with a blind eye: every screen is the same cell                          (known-bad: must reach less)
 //   CORRUPT   NAV walking with every button in the map shifted by one                     (known-bad: steps must miss)
 //   NORETURN  NAV whose imagination never jumps back to a remembered cell                 (ablation, reported)
+// v2.3: this test keeps the PIXEL eye (it measures the v2.1 loop); t_track.js measures the tracking eye.
 // usage: node t_nav.js [seeds=6] [total=36000] [budget=800]
 const fs=require('fs'), path=require('path'), cp=require('child_process');
 const core=require('../src/core.js'), {makeWNES}=require('../src/wnes.js'), {Navigator,navSee,NAV_ACTIONS}=require('../src/nav.js');
@@ -24,8 +25,8 @@ async function run(kind,seed){
     let a=0; while(S.frames<TOTAL){ if(r()>.75) a=NAV_ACTIONS[Math.floor(r()*NAV_ACTIONS.length)]; n.pads[0]=a; for(let i=0;i<R;i++){ n.runFrame(); S.frames++; track(n,S); } }
     return S; }
   const real=new core.NES(rom); real.apu.synth=false; for(let i=0;i<10;i++) real.runFrame();
-  const nav=new Navigator(await wnes(),{rng:r,repeat:R,blind:kind==='BLIND',noReturn:kind==='NORETURN'});
-  nav.see(real.save(),real.frame);
+  const nav=new Navigator(await wnes(),{rng:r,repeat:R,blind:kind==='BLIND',noReturn:kind==='NORETURN',eye:'pixel'});
+  nav.see(real.save(),real.frame,real.ram); S.frames+=nav.extra||0;
   while(S.frames<TOTAL){
     S.frames+=nav.imagine(Math.min(BUDGET,TOTAL-S.frames)); S.cycles++;
     let walk=0;   // then walk as many frames as were imagined: to the nearest new cell, again and again
@@ -33,7 +34,7 @@ async function run(kind,seed){
       if(kind==='CORRUPT') path=path.map(st=>({a:NAV_ACTIONS[(NAV_ACTIONS.indexOf(st.a)+1)%NAV_ACTIONS.length],to:st.to}));   // known-bad: the map's buttons are wrong
       let off=false;
       for(const st of path){ if(S.frames>=TOTAL) break; real.pads[0]=st.a; for(let i=0;i<R;i++){ real.runFrame(); S.frames++; track(real,S); } real.pads[0]=0; for(let i=0;i<nav.S;i++){ real.runFrame(); S.frames++; track(real,S); } walk+=R+nav.S;
-        const sig=nav.see(real.save(),real.frame); if(sig===st.to) S.landed++; else { S.missed++; off=true; break; } }   // a·1 after every step; off the map = re-plan
+        const sig=nav.see(real.save(),real.frame,real.ram); S.frames+=nav.extra||0; if(sig===st.to) S.landed++; else { S.missed++; off=true; break; } }   // a·1 after every step; off the map = re-plan
       if(off&&kind==='CORRUPT'&&S.missed>200) break; } }
   S.cells=nav.map.size; return S; }
 (async()=>{ const kinds=['NAV','RANDOM','BLIND','CORRUPT','NORETURN'], R_={}; const t0=Date.now();

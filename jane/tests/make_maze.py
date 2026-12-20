@@ -3,7 +3,7 @@ A 16x14 maze drawn on screen; the player is one sprite. Hold a direction: one ce
 Standing on the key K and pressing A opens the gate G; the lower half is reachable only through it.
 Ten pits (drawn as bars) send the player back to the start, as dying does in most games; the gate stays open.
 RAM (ground truth for the TEST only, the agent never reads it): $00 x, $01 y, $08 gate (1 = open), $0F deaths.
-usage: python3 make_maze.py out.nes   -> prints the maze and reachable-cell counts
+usage: python3 make_maze.py out.nes [--animate]   -> prints the maze and reachable-cell counts
 """
 import json, os, subprocess, sys
 from collections import deque
@@ -246,6 +246,7 @@ nmi:
  lda #1
  sta drawn
 nogd:
+ ANIM
  ; sprite 0
  lda py
  asl a
@@ -402,7 +403,7 @@ pitmap: .byte PITBYTES
  .word nmi, reset, irq
 """
 
-def build(path):
+def build(path, animate=False):
     src = SRC.replace('MAZEBYTES', ','.join(f'${b:02X}' for b in maze_bytes())).replace('PITBYTES', ','.join(f'${b:02X}' for b in pit_bytes()))
     consts = dict(SX=START[0], SY=START[1], KX=KEY[0], KY=KEY[1], GX=GATE[0], GY=GATE[1])
     head = ''.join(f'{k}={v}\n' for k, v in consts.items())
@@ -416,6 +417,9 @@ def build(path):
             a = nt_addr(x, y) + k
             draw += f' lda #${a >> 8:02X}\n sta $2006\n lda #${a & 255:02X}\n sta $2006\n lda #3\n sta $2007\n sta $2007\n'
     src = src.replace(' PITDRAW\n', draw)
+    # animate: the backdrop colour changes every frame, as water and trees shimmer on a real game's map (the agent must not mistake it for travel)
+    anim = ' lda #$3F\n sta $2006\n lda #$00\n sta $2006\n lda frame\n and #$0F\n ora #$10\n sta $2007\n' if animate else ''
+    src = src.replace(' ANIM\n', anim)
     data, sym = rom(head + src, ops(), t0 + t1 + t2 + t3)
     open(path, 'wb').write(data)
     return sym
@@ -425,7 +429,7 @@ PITS = pits()
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else 'maze.nes'
-    build(out)
+    build(out, animate='--animate' in sys.argv)
     closed, opened = reach(False), reach(True)
     print('\n'.join(''.join('P' if (x, y) in PITS else c for x, c in enumerate(r)) for y, r in enumerate(MAZE)))
     print(f'reachable with gate closed: {len(closed)} cells; with gate open: {len(opened)}; behind the gate: {len(opened - closed)}')
