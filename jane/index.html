@@ -51,6 +51,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:34px;padding:24p
 .idea{display:inline-block;color:#ffd23f;font-size:12px;margin-left:4px;text-shadow:0 0 6px rgba(255,210,63,.7);cursor:help}
 #ideasBtn{position:fixed;left:14px;bottom:56px;z-index:99;font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:9px 14px;border-radius:999px;border:1px solid #c9a227;background:#fffbea;color:#8a6a00;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #ideas{position:fixed;left:14px;bottom:100px;z-index:99;width:min(620px,92vw);max-height:72vh;overflow:auto;background:#fffdf5;border:2px solid #c9a227;border-radius:12px;padding:14px 16px;font:13px/1.5 Georgia,serif;color:#222;box-shadow:0 10px 30px rgba(0,0,0,.2);display:none}
+#trio{margin-top:10px;border:1px solid #cfe7dc;border-radius:12px;background:#0b1220;padding:8px 10px}#trio canvas{width:100%;height:auto;display:block}#trio .trioN{font:11px ui-monospace,Menlo,monospace;color:#8fb3a3;margin-top:4px;line-height:1.4}
 #navBtn.on{background:#1e9e6a;color:#fff;border-color:#1e9e6a}
 #ideas h4{margin:0 0 .3rem;font:700 13px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#8a6a00}#ideas .i{border-top:1px solid #eadfb8;padding:7px 0}#ideas .i b{font-family:ui-monospace,Menlo,monospace;font-size:12px}
 #ideas .s{float:right;font:700 10px ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:2px 6px;border-radius:4px}.s.LIT{background:#dff5e6;color:#17643a}.s.AMBER{background:#fff0cc;color:#8a5a00}.s.ORN{background:#ece8ff;color:#4b3c99}
@@ -80,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v2.1</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v2.2</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -90,6 +91,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
     <div class="stat"><small>FPS</small><b id="fps">60</b></div><div class="stat"><small>CLOCK</small><b id="clock">—</b></div><div class="stat"><small>SYNC</small><b id="sync">—</b></div><span class="sep"></span>
     <button class="plain reset" id="reset">↻ RESET</button></div>
    <div class="status"><span class="dot"></span> <b id="st1">READY</b> · <span id="st2">No cartridge loaded</span></div>
+   <div id="trio" hidden><canvas id="trioC" width="1080" height="150"></canvas><div class="trioN">✦ three loops, one map · each runs a -6 · b -4 · c -2 · d 0 · repeat, two ticks apart · at d 0 each re-presses the claims of the one before it, and only what lands the same goes on the map · the tilt and glow are ornament, the numbers are the record</div></div>
   </div>
   <div class="view" id="v-agents">
    <div class="h"><span class="crumb">02 <span>/</span> AGENTS</span><span class="big">WHO IS WATCHING</span></div>
@@ -570,19 +572,19 @@ const WASM_B64="AGFzbQEAAAABOApgAABgA39/fwF/YAABf2AFf39/f38AYAF/AGACf38AYAF/AX9g
 </script>
 <script id="nav">// NAV · hand Jane any game and she finds her way around it. Nothing in here knows the game: it sees pixels and presses buttons.
 // The loop, in the user's notation:  {{ quad a · sector 1 · SEE  [[ quad b · sector 2 · ACT  (( quad c · sector 3 · REPEAT | quad d · sector 1 · REMEMBER / SEE | )) ]] }}
-//   a·1 SEE      the screen becomes a cell: 16×15 blocks, 16 samples each, mean colour index in 8 levels. SEE also says where on the map the real console is.
+//   a·1 SEE      the screen becomes a cell: 16×15 blocks, 16 samples each, summed colour index in 127 levels (8 until v2.2: too coarse, see README). SEE also says where on the map the real console is.
 //   b·2 ACT      in imagination: go back to a remembered cell with buttons never tried there and try one; when all are tried, keep the last button 3 times in 4. On the real console: the next step of the shortest known path.
-//   c·3 REPEAT   hold it R frames; in imagination, L presses per visit
+//   c·3 REPEAT   hold it R frames, then let go S frames before looking (a game may draw before it moves; v2.2 found this); in imagination, L presses per visit
 //   d·1 REMEMBER a map that is never thrown away: every cell with a save state, every press as cell → button → cell. SEE reads it (same sector: d feeds a).
 // Recursive: every cell found is a new place to explore from, and the real console walks to the edge of what is known, which moves the edge.
 // Cyclic: REMEMBER hands back to SEE. The walls | | are the edge between the imagined console and the real one: only button presses cross it.
 const NAV_ACTIONS=[0,16,32,64,128,1,2,17,33,65,129];   // none · up down left right · A · B · A+direction   (START is the door test's job)
 function navSee(frame,blind){ if(blind) return '-';   // known-bad: a blind eye sees one cell everywhere
-  let s=''; for(let by=0;by<15;by++) for(let bx=0;bx<16;bx++){ let t=0; for(let k=0;k<16;k++) t+=frame[(by*16+(k>>2)*4+1)*256+bx*16+(k&3)*4+1]&63; s+=String.fromCharCode(48+(t>>7)); }
+  let s=''; for(let by=0;by<15;by++) for(let bx=0;bx<16;bx++){ let t=0; for(let k=0;k<16;k++) t+=frame[(by*16+(k>>2)*4+1)*256+bx*16+(k&3)*4+1]&63; s+=String.fromCharCode(48+(t>>3)); }   // 127 levels (v2.2): at 8 levels a small sprite could vanish into a block's level, and two places shared one cell
   return s; }
 class Navigator{
-  constructor(sim,opt={}){ this.sim=sim; this.R=opt.repeat||8; this.L=opt.steps||16; this.stick=opt.stick==null?.75:opt.stick; this.blind=!!opt.blind; this.noReturn=!!opt.noReturn;
-    this.rng=opt.rng||Math.random; this.map=new Map(); this.walked=new Set(); this.here=null; this.cur=null; this.spent=0; this.misses=0; this.steps=0; }
+  constructor(sim,opt={}){ this.sim=sim; this.R=opt.repeat||8; this.S=opt.settle==null?1:opt.settle; this.L=opt.steps||16; this.stick=opt.stick==null?.75:opt.stick; this.blind=!!opt.blind; this.noReturn=!!opt.noReturn;
+    this.rng=opt.rng||Math.random; this.liar=!!opt.liar; this.map=new Map(); this.walked=new Set(); this.here=null; this.cur=null; this.spent=0; this.misses=0; this.steps=0; }
   remember(sig,state){ let c=this.map.get(sig); if(!c){ c={sig,s:state,n:0,out:new Map(),born:this.spent}; this.map.set(sig,c); } return c; }   // d·1
   see(state,frame){ const sig=navSee(frame,this.blind); this.remember(sig,state); this.here=sig; this.walked.add(sig); return sig; }   // a·1, real console
   untried(c){ return NAV_ACTIONS.filter(a=>!c.out.has(a)); }
@@ -594,16 +596,55 @@ class Navigator{
       if(!this.cur||this.cur.k>=this.L){ const c=this.pick(); c.n++; if(!this.noReturn||!this.cur) n.load(c.s); this.cur={k:0,from:c.sig,a:0}; }
       const cur=this.cur, u=this.untried(this.map.get(cur.from));   // b·2: a button never pressed here first; otherwise keep the last one 3 times in 4
       if(u.length) cur.a=u[Math.floor(this.rng()*u.length)]; else if(cur.k===0||this.rng()>this.stick) cur.a=NAV_ACTIONS[Math.floor(this.rng()*NAV_ACTIONS.length)];
-      n.pads[0]=cur.a; for(let i=0;i<this.R;i++) n.runFrame(); spent+=this.R; cur.k++;   // c·3
+      n.pads[0]=cur.a; for(let i=0;i<this.R;i++) n.runFrame(); n.pads[0]=0; for(let i=0;i<this.S;i++) n.runFrame(); spent+=this.R+this.S; cur.k++;   // c·3, then let go S frames so the screen catches up
       const sig=navSee(n.frame,this.blind); const had=this.map.has(sig); this.remember(sig,had?null:n.save());   // d·1 → a·1
-      this.map.get(cur.from).out.set(cur.a,sig); cur.from=sig; }
+      this.map.get(cur.from).out.set(this.liar?NAV_SHIFT(cur.a):cur.a,sig); cur.from=sig; }   // known-bad liar: writes down the wrong button
     this.spent+=spent; return spent; }
   route(){ // shortest known presses from where the real console is to the nearest cell it has never stood on
     if(!this.here) return null; const prev=new Map([[this.here,null]]), q=[this.here];
     for(let i=0;i<q.length;i++){ const s=q[i]; if(!this.walked.has(s)){ const path=[]; let x=s; while(prev.get(x)){ const [p,a]=prev.get(x); path.unshift({a,to:x}); x=p; } return path; }
       for(const [a,t] of this.map.get(s).out) if(!prev.has(t)){ prev.set(t,[s,a]); q.push(t); } }
     return null; } }
-if(typeof module!=='undefined') module.exports={Navigator,navSee,NAV_ACTIONS};
+// ---- TRIO · three agents, one map, each checks the one before it ----
+// The countdown {{ a -6 · b -4 · c -2 · d 0 · repeat }}: each agent spends 2 ticks per quad, 8 per lap, and the three start 2 ticks apart,
+// so at any tick they stand in three different quads and at most one is at d. d = 0 is the only place the shared map is written.
+//   a -6 SEE      pick a remembered place with buttons never tried there
+//   b -4 ACT      pick the button
+//   c -2 REPEAT   press it (and keep going, L presses) on my own console; write each result down as a CLAIM, not into the map
+//   d  0 REMEMBER re-press every claim the agent before me handed over, on my console; what lands the same goes into the map; pass my claims on
+// Ring: agent 0's claims are checked by 1, 1's by 2, 2's by 0. Nobody writes the map unchecked.
+function NAV_SHIFT(a){ return NAV_ACTIONS[(NAV_ACTIONS.indexOf(a)+1)%NAV_ACTIONS.length]; }
+const TRIO_COUNTDOWN=['-6','-4','-2','0'];
+class Trio extends Navigator{
+  constructor(sims,opt={}){ super(sims[0],opt); this.t=0; this.pend=new Set(); this.L=opt.steps||4; this.dLog=[];
+    this.agents=sims.map((sim,k)=>({k,sim,name:(opt.names||['A','B','C'])[k],cur:null,claims:[],inbox:[],made:0,ok:0,bad:0,checked:0,liar:opt.liar===k,quad:0,trace:[]})); }
+  phase(k){ return (this.t+2*k)%8; }
+  nothingLeft(){ for(const c of this.map.values()) if(c.out.size<NAV_ACTIONS.length) return false; return true; }
+  imagine(frames){ let spent=0; if(!this.map.size) return 0;
+    let idle=0;
+    while(spent<frames&&idle<16){ let atD=0, before=spent;
+      for(const ag of this.agents){ const p=this.phase(ag.k); ag.quad=p>>1; if(p&1) continue; if(p===6) atD++; spent+=this.quad(ag,p); }
+      this.dLog.push(atD); if(this.dLog.length>64) this.dLog.shift(); this.maxD=Math.max(this.maxD||0,atD); this.t++; idle=spent>before?0:idle+1; }   // two idle laps: stop, never spin
+    this.spent+=spent; return spent; }
+  quad(ag,p){ const n=ag.sim, R=this.R; if(p!==0&&!ag.cur) return 0;   // joins at its first a -6
+    if(ag.trace.length<16) ag.trace.push(TRIO_COUNTDOWN[p>>1]);
+    if(p===0){ const c=this.pick(); c.n++; ag.cur={from:c.sig,s:c.s,a:0}; return 0; }   // a -6 SEE
+    if(p===2){ const c=this.map.get(ag.cur.from), u=this.untried(c).filter(a=>!this.pend.has(c.sig+'|'+a));   // b -4 ACT: never a button someone already claimed here
+      const free=u.length?u:NAV_ACTIONS.filter(a=>!this.pend.has(c.sig+'|'+a)&&!c.out.has(a));
+      ag.cur.a=free.length?free[Math.floor(this.rng()*free.length)]:(this.nothingLeft()?NAV_ACTIONS[Math.floor(this.rng()*NAV_ACTIONS.length)]:null); return 0; }   // all tried everywhere: wander
+    if(p===4){ let spent=0, from=ag.cur.from, a=ag.cur.a; if(a==null) return 0; n.load(ag.cur.s);   // c -2 REPEAT: claims only, never into ground already mapped or claimed
+      for(let i=0;i<this.L;i++){ n.pads[0]=a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<this.S;f++) n.runFrame(); spent+=R+this.S; const to=navSee(n.frame,this.blind);
+        const w=ag.liar?NAV_SHIFT(a):a; ag.claims.push({from,a:w,to}); this.pend.add(from+'|'+w); ag.made++; from=to;
+        const c=this.map.get(to); let u=c?this.untried(c):NAV_ACTIONS.slice(); u=u.filter(x=>!this.pend.has(to+'|'+x));
+        if(!u.length) break; a=(u.includes(a)&&this.rng()<this.stick)?a:u[Math.floor(this.rng()*u.length)]; }
+      return spent; }
+    let spent=0; const prev=this.agents[(ag.k+this.agents.length-1)%this.agents.length];   // d 0 REMEMBER: check the agent before me
+    for(const cl of ag.inbox){ this.pend.delete(cl.from+'|'+cl.a); const c=this.map.get(cl.from); ag.checked++; if(!c){ prev.bad++; continue; }
+      if(c.out.has(cl.a)){ this.dup=(this.dup||0)+1; if(c.out.get(cl.a)===cl.to) prev.ok++; else prev.bad++; continue; }   // the map holds only checked entries: compare, no press
+      n.load(c.s); n.pads[0]=cl.a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<this.S;f++) n.runFrame(); spent+=R+this.S; const to=navSee(n.frame,this.blind);
+      if(to===cl.to){ prev.ok++; this.remember(to,this.map.has(to)?null:n.save()); c.out.set(cl.a,to); } else prev.bad++; }
+    ag.inbox=[]; this.agents[(ag.k+1)%this.agents.length].inbox.push(...ag.claims); ag.claims=[]; return spent; } }
+if(typeof module!=='undefined') module.exports={Navigator,Trio,navSee,NAV_ACTIONS,NAV_SHIFT,TRIO_COUNTDOWN};
 </script>
 <script>
 'use strict';
@@ -834,11 +875,11 @@ function oneFrame(){ const human=performance.now()-keyTime<3000;
 // checking after every step that the screen is the one the map predicted. A key press hands you the pad; when you let go she finds herself on the map again.
 const NAV={on:false,phase:'imagine',im:0,walk:0,path:null,step:null,k:0,land:0,miss:0,dirty:true,nav:null,BUDGET:800};
 async function navStart(){ if(!nes){ $('st2').textContent='load a cartridge first'; return; }
-  let sim=null; try{ const W=new Function(document.getElementById('wnes').textContent+';return {makeWNES,WasmNES,b64bytes,WASM_B64};')(); sim=new W.WasmNES(await W.makeWNES(W.b64bytes(W.WASM_B64),romBytes,{parseINES,OPS,OPNAME})); NAV.core='WASM'; }
-  catch(e){ sim=new NES(romBytes.slice()); if(sim.apu) sim.apu.synth=false; NAV.core='JS'; }
-  NAV.nav=new Navigator(sim,{}); Object.assign(NAV,{on:true,phase:'imagine',im:0,walk:0,path:null,step:null,land:0,miss:0,dirty:true}); $('navBtn').classList.add('on'); $('navBtn').textContent='◈ NAVIGATING';
+  const sims=[]; try{ const W=new Function(document.getElementById('wnes').textContent+';return {makeWNES,WasmNES,b64bytes,WASM_B64};')(); for(let i=0;i<3;i++) sims.push(new W.WasmNES(await W.makeWNES(W.b64bytes(W.WASM_B64),romBytes,{parseINES,OPS,OPNAME}))); NAV.core='WASM'; }
+  catch(e){ sims.length=0; for(let i=0;i<3;i++){ const s=new NES(romBytes.slice()); if(s.apu) s.apu.synth=false; sims.push(s); } NAV.core='JS'; }
+  NAV.nav=new Trio(sims,{names:['Jane','Toph','Patricia']}); $('trio').hidden=false; Object.assign(NAV,{on:true,phase:'imagine',im:0,walk:0,path:null,step:null,land:0,miss:0,dirty:true}); $('navBtn').classList.add('on'); $('navBtn').textContent='◈ NAVIGATING';
   PAT.said='navigate: mapping this game in her head, then walking it'; }
-function navStop(){ NAV.on=false; $('navBtn').classList.remove('on'); $('navBtn').textContent='◈ NAVIGATE'; }
+function navStop(){ NAV.on=false; $('trio').hidden=true; $('navBtn').classList.remove('on'); $('navBtn').textContent='◈ NAVIGATE'; }
 $('navBtn').onclick=()=>NAV.on?navStop():navStart();
 addEventListener('keydown',e=>{ if(e.code==='KeyN'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) NAV.on?navStop():navStart(); });
 function navReal(pad){ nes.pads[0]=pad; nes.runFrame(); realF.set(nes.frame); fpsN++; }
@@ -849,8 +890,22 @@ function navTick(now){ const N=NAV.nav;
   acc+=Math.min(50,now-last); while(acc>=16.64){ acc-=16.64;
     if(!NAV.step){ if(!NAV.path||!NAV.path.length) NAV.path=NAV.walk<NAV.BUDGET?N.route():null;
       if(!NAV.path||!NAV.path.length){ NAV.phase='imagine'; NAV.im=0; NAV.path=null; break; } NAV.step=NAV.path.shift(); NAV.k=0; }
-    navReal(NAV.step.a); NAV.k++; NAV.walk++;
-    if(NAV.k>=N.R){ const sig=N.see(nes.save(),nes.frame); if(sig===NAV.step.to) NAV.land++; else { NAV.miss++; NAV.path=null; } NAV.step=null; } } }
+    navReal(NAV.k<N.R?NAV.step.a:0); NAV.k++; NAV.walk++;   /* hold R frames, let go S, then look */
+    if(NAV.k>=N.R+N.S){ const sig=N.see(nes.save(),nes.frame); if(sig===NAV.step.to) NAV.land++; else { NAV.miss++; NAV.path=null; } NAV.step=null; } } }
+// ---- the trio readout: three tilted rings, four stations each (-6 -4 -2 0), the agent's dot where it stands ----
+const TRIO_COL=['#ff8c2a','#2fd27a','#4aa3ff'];
+function drawTrio(){ const N=NAV.nav; if(!N||!N.agents) return; const c=$('trioC'), g2=c.getContext('2d'), W=c.width, H=c.height; g2.clearRect(0,0,W,H);
+  const ph=(performance.now()/4000)%(2*Math.PI);   /* ornament: a slow sway */
+  N.agents.forEach((ag,k)=>{ const cx=180+k*360, cy=62, rx=110, ry=34+6*Math.sin(ph+k), col=TRIO_COL[k];
+    g2.strokeStyle=col; g2.globalAlpha=.35; g2.lineWidth=2; g2.beginPath(); g2.ellipse(cx,cy,rx,ry,0,0,2*Math.PI); g2.stroke(); g2.globalAlpha=1;
+    for(let q=0;q<4;q++){ const an=-Math.PI/2+q*Math.PI/2, x=cx+rx*Math.cos(an), y=cy+ry*Math.sin(an), on=ag.quad===q;
+      g2.fillStyle=on?col:'#1d2a3a'; g2.shadowColor=col; g2.shadowBlur=on?18:0; g2.beginPath(); g2.arc(x,y,on?9:5,0,2*Math.PI); g2.fill(); g2.shadowBlur=0;
+      g2.fillStyle=on?'#fff':'#6f8297'; g2.font='12px ui-monospace,Menlo,monospace'; g2.textAlign='center'; g2.fillText('abcd'[q]+' '+TRIO_COUNTDOWN[q],x+(q===1?34:q===3?-34:0),y+(q===0?-14:q===2?24:4)); }
+    g2.fillStyle=col; g2.font='bold 13px ui-monospace,Menlo,monospace'; g2.fillText(ag.name.toUpperCase()+(ag.liar?' (LIAR TEST)':''),cx,cy+4);
+    g2.fillStyle='#c9d6e3'; g2.font='12px ui-monospace,Menlo,monospace';
+    g2.fillText('made '+ag.made+' · kept '+ag.ok+' · refused '+ag.bad,cx,cy+ry+36);
+    if(k<2){ g2.strokeStyle='#33475e'; g2.beginPath(); g2.moveTo(cx+rx+14,cy); g2.lineTo(cx+360-rx-14,cy); g2.stroke(); g2.fillStyle='#6f8297'; g2.fillText('checks →',cx+180,cy-6); } });
+  g2.fillStyle='#6f8297'; g2.textAlign='left'; g2.fillText('tick '+N.t+' · map '+N.map.size+' places · Patricia checks Jane',8,H-6); }
 let tick=0;
 function loop(now){ requestAnimationFrame(loop);
   if(nes&&running&&NAV.on&&!(performance.now()-keyTime<3000)) navTick(now);
@@ -864,7 +919,7 @@ function loop(now){ requestAnimationFrame(loop);
   last=now; for(let i=0;i<61440;i++){ const p=NES_PALETTE[realF[i]&63], o=i*4; img.data[o]=p[0]; img.data[o+1]=p[1]; img.data[o+2]=p[2]; img.data[o+3]=255; } g.putImageData(img,0,0);
   if(now-fpsT>1000){ $('fps').textContent=fpsN; fpsN=0; fpsT=now; }
   if((tick++&7)===0){ if(nes){ const s=Math.floor(nes.frames/60); $('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
-    if(NAV.on&&NAV.nav){ const N=NAV.nav; $('st2').textContent='◈ '+(NAV.phase==='imagine'?'imagining '+NAV.im+'/'+NAV.BUDGET+' frames':'walking')+' · map '+N.map.size+' places · stood on '+N.walked.size+' · steps as predicted '+NAV.land+'/'+(NAV.land+NAV.miss)+' · '+NAV.core; }
+    if(NAV.on&&NAV.nav){ drawTrio(); const N=NAV.nav; $('st2').textContent='◈ '+(NAV.phase==='imagine'?'imagining '+NAV.im+'/'+NAV.BUDGET+' frames':'walking')+' · map '+N.map.size+' places · stood on '+N.walked.size+' · steps as predicted '+NAV.land+'/'+(NAV.land+NAV.miss)+' · '+NAV.core; }
     $('sync').textContent=!nes?'—':!running?'IDLE':NAV.on&&!(performance.now()-keyTime<3000)?(NAV.phase==='imagine'?'MAPS':'WALKS'):(performance.now()-keyTime<3000)?'YOU':mode==='wait'&&driver==='jane'?'WAITS':waiting?'THINKING':'LIVE'; drawCards();
     document.querySelectorAll('td.now').forEach(td=>td.textContent=nes?nes.ram[+td.dataset.b]:'-'); if($('v-agents').classList.contains('on')){ bars(); ramView(); } }
   if($('v-agents').classList.contains('on')) drawCubit(now); }
@@ -961,6 +1016,7 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     else plain(); }; })();
 // ---- Claude's ideas, listed in the app (each marked ✦ where it lives) ----
 (function(){ const IDEAS=[
+  ['Three loops that check each other (v2.2)','LIT','Your countdown a -6 · b -4 · c -2 · d 0, run by Jane, Toph and Patricia two ticks apart, so only one stands at d 0 at a time. Each writes claims, never the map; at d 0 the next one re-presses them and only what lands the same goes on the map. A lying agent alone: every real step missed. The same liar inside the trio: its false claims refused, the map audited clean, every real step landed. Cost: checking takes frames, so the trio maps less than one agent on the same budget. Not yet run on Punch-Out.'],
   ['◈ Navigate any game (v2.1)','LIT','Your loop {{ a·1 SEE [[ b·2 ACT (( c·3 REPEAT | d·1 REMEMBER / SEE | )) ]] }}, built: she maps the game in a hidden console (a button never tried in a remembered place first), then walks the real console to places she has never stood, checking every step. Nothing in it knows the game. Maze test, same frames for both: she reached 86 of 87 places, random play 64 ± 14. My first two versions lost to random; the map that is never thrown away is what won. Not yet run on Punch-Out.'],
   ['Handback and stamped plans (v2.0+2)','LIT','Found by checking Jane against a desktop agent: when you took the pad, her counter paused but her waiting plan did not, so after you let go she could play a plan made about 3 s earlier. Now your key press voids it, and every plan is stamped with the real frame it is for. Test on a toy cartridge, 8 takeovers: stale plans used 8 → 0, plans on their frame 92 → 92, window stays 16. With only the stamp, it catches all 8. Not yet run on Punch-Out.'],
   ['Two thinking rooms (v2.0)','AMBER','Two back rooms each score half of Jane\'s 8 moves, and the page merges the halves. Plans: median 258 → 193–235 ms, depending on the run. On a fast run she decides every 16 frames; on a slow one she stays at 32. Not fair-tested for damage yet.'],

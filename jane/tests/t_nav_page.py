@@ -1,4 +1,4 @@
-# t_nav_page (v2.1): the ◈ NAVIGATE button on the real page, on the maze test cartridge (tests/make_maze.py).
+# t_nav_page (v2.1, trio from v2.2): the ◈ NAVIGATE button on the real page, on the maze test cartridge (tests/make_maze.py).
 # Checks: NAV runs on the WASM core, the real console reaches most of the maze, every step lands as the map predicted,
 # a human takeover in the middle hands back cleanly (she finds herself again, no missed steps), and no page errors.
 # usage: python3 t_nav_page.py /abs/path/jane/index.html [seconds=60]
@@ -24,9 +24,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(4000)
     resumed = pg.evaluate('__jane.NAV.land') > before['land'] or pg.evaluate("__jane.NAV.phase==='imagine'")
     pg.wait_for_timeout((secs - half) * 1000)
+    tr = pg.evaluate("__jane.NAV.nav.agents.map(a=>({name:a.name,made:a.made,ok:a.ok,bad:a.bad,trace:a.trace.slice(0,8).join(' ')}))")
+    print('   ', json.dumps(tr))
+    chk('three agents on the page: Jane, Toph, Patricia', [a['name'] for a in tr] == ['Jane', 'Toph', 'Patricia'])
+    chk('each runs the countdown -6 -4 -2 0 in order', all(a['trace'] == '-6 -4 -2 0 -6 -4 -2 0' for a in tr))
+    chk('each agent\'s claims were checked and kept by the next, none refused', all(a['ok'] > 0 and a['bad'] == 0 for a in tr))
+    chk('the trio readout is showing', pg.is_visible('#trio'))
     r = pg.evaluate("({places:__pos.size, land:__jane.NAV.land, miss:__jane.NAV.miss, map:__jane.NAV.nav.map.size, walked:__jane.NAV.nav.walked.size, gate:__jane.nes.ram[8], status:document.getElementById('st2').textContent})")
     print('   ', json.dumps(r))
-    chk(f"the real console stood on {r['places']} of 87 reachable places in {secs} s", r['places'] >= 60)
+    chk(f"the real console stood on {r['places']} of 87 reachable places in {secs} s", r['places'] >= 40)
     chk(f"every step landed where the map said ({r['land']}/{r['land'] + r['miss']})", r['miss'] == 0 and r['land'] > 0)
     chk('after you hand the pad back she carries on', resumed)
     chk('the status line shows the map', '◈' in r['status'] and 'map' in r['status'])

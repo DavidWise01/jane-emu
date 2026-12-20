@@ -32,7 +32,7 @@ async function run(kind,seed){
     while(walk<BUDGET&&S.frames<TOTAL){ let path=nav.route(); if(!path) break;
       if(kind==='CORRUPT') path=path.map(st=>({a:NAV_ACTIONS[(NAV_ACTIONS.indexOf(st.a)+1)%NAV_ACTIONS.length],to:st.to}));   // known-bad: the map's buttons are wrong
       let off=false;
-      for(const st of path){ if(S.frames>=TOTAL) break; real.pads[0]=st.a; for(let i=0;i<R;i++){ real.runFrame(); S.frames++; track(real,S); } walk+=R;
+      for(const st of path){ if(S.frames>=TOTAL) break; real.pads[0]=st.a; for(let i=0;i<R;i++){ real.runFrame(); S.frames++; track(real,S); } real.pads[0]=0; for(let i=0;i<nav.S;i++){ real.runFrame(); S.frames++; track(real,S); } walk+=R+nav.S;
         const sig=nav.see(real.save(),real.frame); if(sig===st.to) S.landed++; else { S.missed++; off=true; break; } }   // a·1 after every step; off the map = re-plan
       if(off&&kind==='CORRUPT'&&S.missed>200) break; } }
   S.cells=nav.map.size; return S; }

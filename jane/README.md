@@ -253,3 +253,28 @@ Imagined on the WASM core, walked on the JS core, so every landed step is also a
 Also found: `t_handback.py` fails on a busy machine (window 96–128) because slow plans trip the late guard. That is the late guard doing its job, not the handback fix: it passes on a quiet machine (92 on their frame, window 16) with v2.0+2 and v2.1 alike. Run timing tests alone.
 
 AMBER: not yet run on Punch-Out. A boxing ring has few places to walk to, and the screen changes with the fight, not the route, so expect the map to fill with fight frames rather than places.
+
+## v2.2 — three loops that check each other (2026-12-20)
+The user's schedule `a -6 · b -4 · c -2 · d 0 · repeat`, run by **Jane, Toph and Patricia**, each a full SEE → ACT → REPEAT → REMEMBER loop (`Trio` in `src/nav.js`). ◈ NAVIGATE now runs the trio; the single agent (`Navigator`) stays for tests.
+- **The countdown is a phase offset.** Each agent spends 2 ticks per quad, 8 per lap. The three start 2 ticks apart, so at any tick they stand in three different quads and **at most one is at d 0**. d 0 is the only place the shared map is written, so writes never collide.
+- **Claims, not writes.** At c -2 an agent presses on its own hidden console and writes down claims. At d 0 the next agent re-presses each claim the previous one handed over, on *its* console, from the map's saved state. Only what lands the same goes on the map. Ring: Toph checks Jane, Patricia checks Toph, Jane checks Patricia.
+- ✦ Readout under the status line: three rings with four stations (a -6, b -4, c -2, d 0), each agent's dot where it stands, and claims made · kept · refused. The tilt and glow are ornament; the numbers are the record.
+
+**Test** (`tests/t_trio.js`, maze from `tests/make_maze.py`, 3 seeds, 20,000 frames each, same total frames for every agent):
+
+| Agent | Places (of 87) | Steps as predicted | Map audit: entries re-pressed on a fresh console, wrong |
+| --- | ---: | ---: | ---: |
+| One agent, no checking | 69.7 ± 5.2 | 445 / 445 | 1 of 3996 |
+| Trio | 47.3 ± 6.5 | 235 / 235 | **0 of 3195** |
+| Known-bad: one agent writing the wrong button | 1 | 0 / 3204 | 373 of 643 |
+| Trio with Toph writing the wrong button | 32.3 ± 3.4 | **134 / 134** | **0 of 2542** |
+
+Countdown -6 -4 -2 0 in order for all three, lap after lap; never two at d 0. Patricia refused 602 of Toph's lies. The 653 she kept name the wrong button but lead where they say (two buttons into the same wall), so the map stays true. **Cost:** checking takes frames, so the trio maps less than one agent on the same budget. Real page (`tests/t_nav_page.py`, 60 s, takeover in the middle): 87 of 87 places, 158/158 steps, the three countdowns as specified, 10 LIT.
+
+**Found and fixed on the way (all three in the record):**
+1. **Duplicate work.** 53% of claims (265 of 496) were already on the map when checked: agents could not see each other's pending claims. Now they can, chains stop at known ground, and a claim the map already holds is compared, not re-pressed. Duplicates: 6 of 499. Trio places 28 → 56.
+2. **A freeze.** With every button tried everywhere, all three agents could pick nothing, and `imagine()` spun forever (seen as a hung page test). Now an agent wanders when nothing is left, and two idle laps end the call.
+3. **SEE was too coarse (the important one).** Different positions shared one cell: at 8 levels per block, a small sprite could vanish into a block's level. The single agent had 15–16 wrong map entries without any liar; the trio refused the same cases. SEE now keeps 127 levels: wrong entries 16 → 1, and the v2.1 test now reaches **87 of 87 places in every seed** (was 86.2). The finer eye is also more easily disturbed by animation (AMBER for Punch-Out).
+- Also: a 1-frame **settle** after each hold (let go before looking), because a game may draw before it moves. After a takeover of arbitrary length, the screen lagged a frame and the page trio missed 49 of 252 steps. With the settle: 0 misses. Its side hypothesis, that the lag also caused the wrong map entries, **failed** (16 remained); fix 3 was the cause.
+
+Retracted checks (DEAD, then replaced): "Patricia refuses *most* of Toph's claims" (449 of 942; the kept ones are true). "The single agent's map is clean" (16 wrong; it was not). "An honest trio refuses nothing" (1 of about 3,200; refusing an unreproducible claim is the job).
