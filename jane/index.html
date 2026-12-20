@@ -81,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v2.3</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v2.3.1</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -935,8 +935,11 @@ addEventListener('keydown',e=>{ if(e.code==='KeyN'&&!e.repeat&&!(e.target&&/INPU
 function navReal(pad){ nes.pads[0]=pad; nes.runFrame(); realF.set(nes.frame); fpsN++; }
 function navTick(now){ const N=NAV.nav;
   if(NAV.dirty){ N.see(nes.save(),nes.frame,nes.ram); NAV.dirty=false; NAV.path=null; NAV.step=null; }   // a·1: where am I on the map
-  if(NAV.phase==='imagine'){ const t0=performance.now(); while(performance.now()-t0<12&&NAV.im<NAV.BUDGET) NAV.im+=N.imagine(64);
-    if(NAV.im>=NAV.BUDGET){ NAV.phase='walk'; NAV.walk=0; } last=now; return; }
+  if(NAV.phase==='imagine'){ if(!NAV.t0) NAV.t0=now; const t0=performance.now(); while(performance.now()-t0<10&&NAV.im<NAV.BUDGET) NAV.im+=N.imagine(64);
+    acc+=Math.min(50,now-last); last=now; while(acc>=16.64){ acc-=16.64; navReal(0); }   /* v2.3.1: the real game keeps running (no buttons) while they think: it must boot, and the screen must live */
+    if(NAV.im>=NAV.BUDGET||now-NAV.t0>1500){ NAV.phase='walk'; NAV.walk=0; NAV.t0=0; NAV.dirty=true;   /* thinking ends on budget OR after 1.5 s, never hangs */
+      if(!N.tr.T.length) N.tr.probes=0; }   /* nothing tracked yet (probed before the game booted): look again from the live game */
+    return; }
   acc+=Math.min(50,now-last); while(acc>=16.64){ acc-=16.64;
     if(!NAV.step){ if(!NAV.path||!NAV.path.length) NAV.path=NAV.walk<NAV.BUDGET?N.route():null;
       if(!NAV.path||!NAV.path.length){ NAV.phase='imagine'; NAV.im=0; NAV.path=null; break; } NAV.step=NAV.path.shift(); NAV.k=0; }
@@ -1067,6 +1070,7 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     else plain(); }; })();
 // ---- Claude's ideas, listed in the app (each marked ✦ where it lives) ----
 (function(){ const IDEAS=[
+  ['Fix: the emulator froze on RUN (v2.3.1)','LIT','My v2.3 made RUN start the explorer at power-on and paused the game while it thought. A paused game never boots; a game that never boots gives the explorer nothing to track; with nothing tracked, thinking never finished. Deadlock: a black screen, 0 frames. Now the game always runs while they think, thinking stops after 1.5 s at most, and if nothing is tracked yet it looks again from the live game.'],
   ['No reward, track what you move (v2.3)','AMBER','You said: explore and track with no reward. Now the explorer starts the moment a cartridge runs, and "where am I" is game memory, not pixels: bytes that change when it presses buttons but not when it presses nothing. Bytes that change by themselves (timers, animation) are ignored, so a shimmering map no longer fakes new places. A byte that never helps predict where a button leads is dropped. A press that changes a byte nobody has seen move triggers a closer look (that is how it found the gate). Animated test maze: 65 places vs 19.5 for the old pixel eye. AMBER: on the still maze the pixel eye still reaches more, it ties random on average, and it has not been run on a real cartridge.'],
   ['Three loops that check each other (v2.2)','LIT','Your countdown a -6 · b -4 · c -2 · d 0, run by Jane, Toph and Patricia two ticks apart, so only one stands at d 0 at a time. Each writes claims, never the map; at d 0 the next one re-presses them and only what lands the same goes on the map. A lying agent alone: every real step missed. The same liar inside the trio: its false claims refused, the map audited clean, every real step landed. Cost: checking takes frames, so the trio maps less than one agent on the same budget. Not yet run on Punch-Out.'],
   ['◈ Navigate any game (v2.1)','LIT','Your loop {{ a·1 SEE [[ b·2 ACT (( c·3 REPEAT | d·1 REMEMBER / SEE | )) ]] }}, built: she maps the game in a hidden console (a button never tried in a remembered place first), then walks the real console to places she has never stood, checking every step. Nothing in it knows the game. Maze test, same frames for both: she reached 86 of 87 places, random play 64 ± 14. My first two versions lost to random; the map that is never thrown away is what won. Not yet run on Punch-Out.'],

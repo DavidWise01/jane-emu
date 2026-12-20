@@ -306,3 +306,10 @@ Every TRACK step landed as predicted (463/463). Real page (`t_nav_page.py`, now 
 2. A probe borrowed the hidden console in the middle of an imagined chain, and the chain went on from the probe's last moment. Now a probe ends the chain.
 3. A wrong guess, kept on the record: "scratch bytes depend on timing" (a delayed-press test). It didn't remove them. Prediction did.
 - `t_handback.py` now switches the explorer off first (it tests reward-Jane's planner): LIT, 92 on their frame, window 16. `t_nav.js` keeps the pixel eye on purpose (it measures the v2.1 loop).
+
+## v2.3.1 — fix: the emulator froze on RUN (2026-12-20)
+Reported by the user: "it broke the emu portion loading". Reproduced on a mapper-4 (MMC3) build of the test maze: **0 real frames in 8 s** after RUN.
+- **Cause (my v2.3):** RUN started the explorer at power-on, and the explorer paused the real game while it thought. A paused game never boots. Probing a game that hasn't booted finds no byte the buttons move, so nothing was tracked. With nothing tracked every moment looks the same, so thinking never reached its budget and the game stayed paused. Deadlock. Mapper 0 limped along (180 frames in 8 s) only because a few frames ran before the explorer started.
+- **Fix:** (1) the real game always runs, with no buttons, while the agents think; (2) a thinking phase ends on budget **or** after 1.5 s; (3) if nothing is tracked yet, it probes again from the live game before walking.
+- **After:** mapper 4, 359 frames in the first 8 s, 7 bytes tracked, 16/16 steps; 25 s: 1,202 frames, 59 places, 66/66 steps. Page test on the animated maze: **13 LIT**, 87 of 87 places, 197/197 steps, 3,374 frames in 60 s.
+- **Cost, said plainly:** a running game drifts in hidden timing away from the moments the map was built from. One 60 s run had 3 refused claims (of about 2,100) and 1 missed step (of 207), both caught (claims refused, walk re-planned); the next had 0 and 0. `t_nav_page.py` now allows up to 1% refused and requires at least 99% of steps landed, instead of exactly zero. It also checks the game keeps running (at least 30 fps). `t_handback.py`: LIT.
