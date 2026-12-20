@@ -222,3 +222,34 @@ AMBER: about +20% over old Jane on few, noisy runs. Not the 2× seen headless: d
 - After: **0 stale plans used**, 92 plans on their exact frame (same as before), decision window stays 16 frames. The stamp alone, with handback switched off, catches all 8.
 - Retracted on the way: the first patch counted each voided plan as "late", so the late guard widened her window to 128 frames and she decided half as often (55 vs 100 decisions). A voided plan is no longer counted as late.
 - `core.js` and `jane.js` unchanged (same hashes); only `page.html` changed. Header badge corrected from v1.0. `tests/t_handback.py` builds its own toy cartridge; the v2.0+1 page is its known-bad. AMBER: not yet run on Punch-Out.
+
+## v2.1 — ◈ navigate any game (2026-12-20)
+The user's loop, built: `{{ quad a · sector 1 · SEE [[ quad b · sector 2 · ACT (( quad c · sector 3 · REPEAT | quad d · sector 1 · REMEMBER / SEE | )) ]] }}`. Code: `src/nav.js` (inlined by `build.py`, checked byte for byte).
+- **a·1 SEE**: the screen becomes a cell (16×15 blocks, 16 samples each, mean colour in 8 levels). SEE also locates the real console on the map.
+- **b·2 ACT**: in imagination, go back to a remembered cell that still has a button never tried there, and try it. On the real console, take the next step of the shortest known path to a place it has never stood.
+- **c·3 REPEAT**: hold each button 8 frames.
+- **d·1 REMEMBER**: a map that is never thrown away, holding every cell with a save state and every press as cell → button → cell. It shares sector 1 with SEE because it is what SEE reads. The walls `| |` are the edge between the imagined console and the real one: only button presses cross.
+- Nothing in it knows the game. It sees pixels and presses buttons. The real console never rewinds; only the imagined one does.
+- ✦ **◈ NAVIGATE** button (or N): IMAGINE (the game waits while a hidden WASM console maps 800 frames), then WALK (the real console walks the map for as long again). Every step is checked against the map's prediction; a miss means re-plan. A key press hands you the pad; when you let go she finds herself on the map again.
+
+**Test** (`tests/t_nav.js`, game `tests/make_maze.py`: a maze written for this test, with 87 reachable places, a key, a locked gate and 10 pits that send you back to the start). Same total emulated frames for every agent (36,000, imagined frames included), 6 seeds:
+
+| Agent | Places reached (of 87) | Behind the gate (of 30) | Steps as predicted |
+| --- | ---: | ---: | ---: |
+| NAV | **86.2 ± 0.4** (min 86) | 29.0 | 1018 / 1018 |
+| Random buttons | 61.3 ± 15.7 (max 78) | 13.2 | — |
+| Known-bad: blind eye | 0 | 0 | — |
+| Known-bad: map buttons shifted by one | 1 | 0 | 0 / 1440 |
+| Ablation: imagination never returns to a remembered cell | 8.5 ± 10.6 | 0 | 1162 / 12552 |
+
+Imagined on the WASM core, walked on the JS core, so every landed step is also a cross-core check. Real page (`tests/t_nav_page.py`, 60 s with a takeover in the middle): 86 of 87 places, 174/174 steps, no errors.
+
+**How it got there (two versions retracted):**
+1. Memory reset every cycle, one route per cycle: lost to random on an open maze (59 vs 73 places).
+2. Pits added (dying sends you back, as in most games; chosen by a fixed rule before any agent ran): about a tie (62 vs 64).
+3. Map kept forever, walk to the nearest new place, but imagination still mashed at random: worse (24). It walked only 132 steps because the map grew too slowly.
+4. Imagination tries buttons never tried in a place first: **86 vs 61**. The never-forgotten map is the half of the loop that won.
+
+Also found: `t_handback.py` fails on a busy machine (window 96–128) because slow plans trip the late guard. That is the late guard doing its job, not the handback fix: it passes on a quiet machine (92 on their frame, window 16) with v2.0+2 and v2.1 alike. Run timing tests alone.
+
+AMBER: not yet run on Punch-Out. A boxing ring has few places to walk to, and the screen changes with the fight, not the route, so expect the map to fill with fight frames rather than places.
