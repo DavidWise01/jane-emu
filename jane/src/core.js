@@ -180,7 +180,7 @@ class NES{
   // ---- PPU, one dot ----
   ppuDot(){
     const on=(this.mask&0x18)!==0, s=this.scan, d=this.dot;
-    if(s<240){ if(d===1&&on) this.renderLine(s); if(d===this.hitDot){ this.status|=0x40; this.hitDot=-1; }
+    if(s<240){ if(d===1){ if(on) this.renderLine(s); else this.frame.fill(this.pal[0],s*256,s*256+256); }   /* v2.6: rendering off shows the backdrop colour, as the hardware does (was: the last picture stayed) */ if(d===this.hitDot){ this.status|=0x40; this.hitDot=-1; }
       if(on){ if(d===256) this.incY(); else if(d===257) this.v=(this.v&0xfbe0)|(this.t&0x041f); if(d===260&&(this.ctrl&0x18)) this.map.scanline(); } }
     else if(s===241&&d===1){ this.status|=0x80; if(this.ctrl&0x80) this.nmiPend=true; this.frames++; if(this.hooks.frame) this.hooks.frame(this); }
     else if(s===261){ if(d===1){ this.status&=0x1f; this.hitDot=-1; }

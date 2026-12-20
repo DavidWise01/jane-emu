@@ -45,15 +45,26 @@ class ScreenEye{
   key(fc){ let s=''; for(let b=0;b<240;b++) s+=this.mask[b]?'.':String.fromCharCode(48+fc[b]); return s; }
   units(){ const u=[]; for(let b=0;b<240;b++) u.push(b); return u; } }
 class Navigator{
-  constructor(sim,opt={}){ this.sim=sim; this.R=opt.repeat||8; this.A=opt.actions||NAV_ACTIONS; this.eye=opt.eye||'track'; this.tr=new Tracker(); this.scr=new ScreenEye(); this.lastFC=null; this.newSince=0; this.S=opt.settle==null?1:opt.settle; this.L=opt.steps||16; this.stick=opt.stick==null?.75:opt.stick; this.blind=!!opt.blind; this.noReturn=!!opt.noReturn;
+  constructor(sim,opt={}){ this.sim=sim; this.R=opt.repeat||8; this.fixedLook=!!opt.fixedLook; this.A=opt.actions||NAV_ACTIONS; this.eye=opt.eye||'track'; this.tr=new Tracker(); this.scr=new ScreenEye(); this.lastFC=null; this.newSince=0; this.S=opt.settle==null?1:opt.settle; this.L=opt.steps||16; this.stick=opt.stick==null?.75:opt.stick; this.blind=!!opt.blind; this.noReturn=!!opt.noReturn;
     this.rng=opt.rng||Math.random; this.liar=!!opt.liar; this.map=new Map(); this.walked=new Set(); this.here=null; this.cur=null; this.spent=0; this.misses=0; this.steps=0; }
+  // WAIT UNTIL STILL (v2.6): after a press, let go and keep looking until the screen (or her tracked memory) holds still for 3 frames, at most 48.
+  // A world map walks the player for many frames after one tap; a level entrance blacks out for longer. Looking 1 frame after letting go saw mid-walk.
+  stillSig(n){ if(this.eye==='track') return this.tr.key(n.ram); if(this.eye==='pixel') return navSee(n.frame,false);
+    const f=n.frame, hist=new Uint16Array(64); for(let i=0;i<61440;i+=7) hist[f[i]&63]++; let r0=0; for(let i=1;i<64;i++) if(hist[i]>hist[r0]) r0=i; let r1=r0?0:1; for(let i=0;i<64;i++) if(i!==r0&&hist[i]>hist[r1]) r1=i;
+    let h=2166136261>>>0; const m=this.scr.mask;   // every 2nd pixel of every block not marked noise, as its colour RANK (cycling a colour is not motion)
+    for(let y=0;y<240;y+=2){ const by=(y>>4)*16; for(let x=0;x<256;x+=2){ if(m[by+(x>>4)]) continue; const v=f[y*256+x]&63; h=Math.imul(h^(v===r0?1:v===r1?2:3),16777619)>>>0; } } return h; }
+  blank(n){ const f=n.frame, hist=new Uint16Array(64); let t=0; for(let i=0;i<61440;i+=13){ hist[f[i]&63]++; t++; } let m=0; for(let i=0;i<64;i++) if(hist[i]>m) m=hist[i]; return m>=t*.97; }   // one colour covers the screen: a fade, not a place
+  stepper(a){ const R=this.R, S=this.S, MAX=48, BLANK=300, self=this; let k=0, prev=null, stable=0;
+    return { pad:()=>k<R?a:0, after:n=>{ k++; if(k<R) return false; if(self.fixedLook) return k>=R+S;   /* known-bad for tests: the v2.5 look */ if(k<R+BLANK&&self.blank(n)){ stable=0; prev=null; return false; }   /* a blank screen is never a place: keep waiting (the game is busy, not still) */
+      const s=self.stillSig(n); stable=s===prev?stable+1:0; prev=s; return (k>=R+S&&stable>=2)||k>=R+MAX; } }; }
+  act(n,a){ const st=this.stepper(a); let spent=0; for(;;){ n.pads[0]=st.pad(); n.runFrame(); spent++; if(st.after(n)) return spent; } }
   remember(sig,state,fc){ let c=this.map.get(sig); if(!c){ c={sig,s:state,n:0,out:new Map(),born:this.spent,fc:fc||null}; this.map.set(sig,c); } return c; }   // d·1
   look(n){ if(this.blind) return '-'; if(this.eye==='screen'){ this.lastFC=screenShape(n.frame); return this.scr.key(this.lastFC); } return this.eye==='pixel'?navSee(n.frame,false):this.tr.key(n.ram); }   // a·1: the one place the eye is chosen
   probe(state){ const n=this.sim, R=this.R, S=this.S, t=this.tr; let spent=0;   // TRACK: what moves by itself, what moves because I pressed
     n.load(state); const r0=n.ram.slice(); n.pads[0]=0; for(let f=0;f<60;f++) n.runFrame(); spent+=60; const r1=n.ram;
     for(let i=0;i<2048;i++){ if(r1[i]!==r0[i]) t.unst[i]++; if(t.seen[i].size<=16) t.seen[i].add(r0[i]); }
-    const step=a=>{ n.load(state); n.pads[0]=a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<S;f++) n.runFrame(); spent+=R+S; return n.ram.slice(); };
-    const late=(a,k)=>{ n.load(state); n.pads[0]=0; for(let f=0;f<k;f++) n.runFrame(); n.pads[0]=a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<S;f++) n.runFrame(); spent+=k+R+S; return n.ram.slice(); };
+    const step=a=>{ n.load(state); spent+=this.act(n,a); return n.ram.slice(); };
+    const late=(a,k)=>{ n.load(state); n.pads[0]=0; for(let f=0;f<k;f++) n.runFrame(); spent+=k+this.act(n,a); return n.ram.slice(); };
     const base=step(0); let k=1+(t.probes*3)%7;
     for(const a of this.A) if(a){ const r=step(a), r2=late(a,k); k=1+(k+2)%7;
       for(let i=0;i<2048;i++){ if(r[i]!==base[i]) t.ctrl[i]++; if(r[i]!==r2[i]) t.jit[i]++; } }   // mine = responds the same if I press a few frames later
@@ -62,7 +73,7 @@ class Navigator{
     n.load(state); n.pads[0]=0; n.runFrame(); spent++; const f0=screenShape(n.frame), chg=new Uint8Array(240);
     for(let t=0;t<10;t++){ for(let f=0;f<6;f++) n.runFrame(); spent+=6; const f1=screenShape(n.frame); for(let b=0;b<240;b++) if(f1[b]!==f0[b]) chg[b]=1; }
     for(let b=0;b<240;b++) if(chg[b]) e.noise[b]++;
-    const step=a=>{ n.load(state); n.pads[0]=a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<S;f++) n.runFrame(); spent+=R+S; return screenShape(n.frame); };
+    const step=a=>{ n.load(state); spent+=this.act(n,a); return screenShape(n.frame); };
     const base=step(0); for(const a of this.A) if(a){ const r=step(a); for(let b=0;b<240;b++) if(r[b]!==base[b]) e.mine[b]++; }
     e.probes++; return spent; }
   rekeyScreen(){ if(!this.scr.update()) return; const old=this.map, re=new Map(), nm=new Map();   // re-key every place from the shape it was seen with
@@ -76,8 +87,10 @@ class Navigator{
   surprised(r0,r1){ const t=this.tr; if(this.eye!=='track') return false;   // a press changed a byte nobody has seen move, by itself or by a button: probe the moment before it
     for(let i=0;i<2048;i++) if(r0[i]!==r1[i]&&t.ctrl[i]===0&&!t.drop.has(i)&&t.unst[i]<t.probes*.5&&t.sur[i]<2){ t.sur[i]++; return true; } return false; }
   noteMiss(pred,got){ if(this.eye==='screen'){ if(!pred||!got||pred.length!==got.length) return false; const e=this.scr; let out=false;
+      let diff=0; for(let b=0;b<240;b++) if(pred[b]!==got[b]) diff++; if(diff>48) return false;   /* most of the screen is different: wrong place, not a bad block */
       for(let b=0;b<240;b++) if(pred[b]!==got[b]&&++e.mis[b]>=3&&!e.struck.has(b)){ e.struck.add(b); out=true; } if(out) this.rekeyScreen(); return out; } // a real step landed somewhere else than the map said: every tracked byte that differs gets a strike; 3 strikes and it is not place
     if(this.eye!=='track'||!pred||!got||pred.length!==got.length) return false; const t=this.tr; let out=false;
+    { let diff=0; for(let j=0;j<pred.length;j++) if(pred[j]!==got[j]) diff++; if(diff>Math.max(2,pred.length/2)) return false; }   // most bytes differ: wrong place, not a bad byte
     for(let j=0;j<t.T.length;j++) if(pred[j]!==got[j]){ const i=t.T[j]; if(++t.mis[i]>=3&&!t.drop.has(i)){ t.drop.add(i); (this.struck=this.struck||[]).push(i); out=true; } }
     if(out) this.retrack(); return out; }   // retrack sees the drop and re-keys every place
   minimize(){ const T=this.tr.T; if(this.eye!=='track'||T.length<2) return false;
@@ -108,7 +121,7 @@ class Navigator{
       const cur=this.cur, u=this.untried(this.map.get(cur.from));   // b·2: a button never pressed here first; otherwise keep the last one 3 times in 4
       if(u.length) cur.a=u[Math.floor(this.rng()*u.length)]; else if(cur.k===0||this.rng()>this.stick) cur.a=this.A[Math.floor(this.rng()*this.A.length)];
       const pre=this.eye==='track'?n.save():null, r0=pre?n.ram.slice():null;
-      n.pads[0]=cur.a; for(let i=0;i<this.R;i++) n.runFrame(); n.pads[0]=0; for(let i=0;i<this.S;i++) n.runFrame(); spent+=this.R+this.S; cur.k++;
+      spent+=this.act(n,cur.a); cur.k++;
       if(pre&&this.surprised(r0,n.ram)){ spent+=this.probe(pre); this.surprises=(this.surprises||0)+1; this.cur=null; this.retrack(); continue; }   // c·3, then let go S frames so the screen catches up
       const sig=this.look(n); const had=this.map.has(sig); this.remember(sig,had?null:n.save(),this.lastFC); if(!had) this.newSince++;   // d·1 → a·1
       this.map.get(cur.from).out.set(this.liar?NAV_SHIFT(cur.a):cur.a,sig); cur.from=sig; }   // known-bad liar: writes down the wrong button
@@ -150,7 +163,7 @@ class Trio extends Navigator{
       ag.cur.a=free.length?free[Math.floor(this.rng()*free.length)]:(this.nothingLeft()?this.A[Math.floor(this.rng()*this.A.length)]:null); return 0; }   // all tried everywhere: wander
     if(p===4){ let spent=0, from=ag.cur.from, a=ag.cur.a; if(a==null) return 0; n.load(ag.cur.s);   // c -2 REPEAT: claims only, never into ground already mapped or claimed
       for(let i=0;i<this.L;i++){ const pre=this.eye==='track'?n.save():null, r0=pre?n.ram.slice():null;
-        n.pads[0]=a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<this.S;f++) n.runFrame(); spent+=R+this.S;
+        spent+=this.act(n,a);
         if(pre&&this.surprised(r0,n.ram)){ const sim=this.sim; this.sim=n; spent+=this.probe(pre); this.sim=sim; this.surprises=(this.surprises||0)+1; this.retrack(); return spent; }
         const to=this.look(n);
         const w=ag.liar?NAV_SHIFT(a):a; ag.claims.push({from,a:w,to}); this.pend.add(from+'|'+w); ag.made++; from=to;
@@ -160,7 +173,7 @@ class Trio extends Navigator{
     let spent=0; const prev=this.agents[(ag.k+this.agents.length-1)%this.agents.length];   // d 0 REMEMBER: check the agent before me
     for(const cl of ag.inbox){ this.pend.delete(cl.from+'|'+cl.a); const c=this.map.get(cl.from); ag.checked++; if(!c){ prev.bad++; continue; }
       if(c.out.has(cl.a)){ this.dup=(this.dup||0)+1; if(c.out.get(cl.a)===cl.to) prev.ok++; else prev.bad++; continue; }   // the map holds only checked entries: compare, no press
-      n.load(c.s); n.pads[0]=cl.a; for(let f=0;f<R;f++) n.runFrame(); n.pads[0]=0; for(let f=0;f<this.S;f++) n.runFrame(); spent+=R+this.S; const to=this.look(n);
+      n.load(c.s); spent+=this.act(n,cl.a); const to=this.look(n);
       if(to===cl.to){ prev.ok++; if(!this.map.has(to)) this.newSince++; this.remember(to,this.map.has(to)?null:n.save(),this.lastFC); c.out.set(cl.a,to); } else prev.bad++; }
     ag.inbox=[]; this.agents[(ag.k+1)%this.agents.length].inbox.push(...ag.claims); ag.claims=[]; return spent; } }
 if(typeof module!=='undefined') module.exports={screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN};

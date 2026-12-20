@@ -353,3 +353,23 @@ The user: "build a way for jane to see the screen". **JANE'S EYE** (`ScreenEye` 
 Page (`t_nav_page.py`, now checking the eye: self found, noise under 240 blocks, window drawn): **13 LIT, 1 DEAD**, 56 of 87 places in 60 s, 3,765 frames. `t_handback.py`: LIT.
 
 **DEAD / open:** the screen eye's steps miss **5–19%** (the 99% check fails, on purpose left strict). Cause, seen directly in the eye window: the cycling floor colour sometimes equals the pits' colour ($16) for a frame, the ranks shuffle, and standing still gives 2 shapes instead of 1. Those pit blocks end up struck out as noise. On the plain colour-cycling maze the memory eye still reaches more (62 vs 52).
+
+## v2.6 — walk the world map, enter the level (2026-12-20)
+The user, on a real cartridge: "she still can't navigate to world 1 and enter". New test cartridge `tests/make_world.py` copies the two mechanics involved. **Walk:** one tap and the player walks by himself, 16 frames, ignoring buttons. **Enter:** A on the level panel switches the picture off for 48 frames, then the player is inside the level (37 places no walk reaches).
+
+Three causes, all fixed:
+1. **She looked too soon.** One frame after letting go, she saw the player mid-walk (8 frames from arriving). Now every press, imagined, checked or real, goes through one rule: **hold, let go, wait until the screen holds still for 3 frames** (compared pixel by pixel as colour ranks, noise blocks left out; at most 48 frames). Same rule on the real console, frame by frame.
+2. **My emulator lied about blackouts.** When a game switches rendering off (games do, entering levels), the hardware shows the backdrop colour; both of Jane's cores **kept the last picture on screen**. The blackout looked exactly like standing on the panel, to her and to the player. Fixed in `core.js` and `nes.c` (one line each); `nes.wasm` rebuilt with `clang --target=wasm32 -O3 -nostdlib -Wl,--no-entry -Wl,--export-all` (23,710 bytes, same size as before). JS core = WASM core on every pixel, RAM and register for 1,800 frames on all four test cartridges. Not re-run here: the public hardware test ROMs (not on this machine).
+3. **A blank screen is never a place.** If one colour covers at least 97% of the screen, she keeps waiting (up to 300 frames). Also, strikes now punish only local mistakes: if most of the screen or most bytes differ, she is in the wrong place, not looking through a bad block.
+
+**Test** (`tests/t_world.js`, 2 seeds, 36,000 frames):
+
+| | Entered the level | Places | Inside the level (of 37) | Steps as predicted |
+| --- | ---: | ---: | ---: | ---: |
+| Screen eye, wait until still | **2/2** | **82.0** | **36.0** | 480/480 |
+| Screen eye, old look | 2/2 | 64.5 | 10.0 | 630/647 |
+| Memory eye, wait until still | 2/2 | 71.0 | 19.0 | 354/354 |
+| Memory eye, old look | 0/2 | 3.0 | 0 | 11/21 |
+| Random buttons | 1/2 | 54.5 | 10.5 | — |
+
+Before fix 2, the same test was **0 LIT / 4 DEAD** (screen eye entered 0/2). Real page, world cartridge, 60 s: entered by herself and explored inside, 118/118 steps. `t_nav_page.py`: 13 LIT / 1 DEAD on one run (the failing check was not captured), **14 LIT / 0 DEAD** on the next (87 of 87 places, 171/171 steps). `t_handback.py`: LIT. Not re-run under v2.6: `t_eye.js`, `t_any.js`, `t_trio.js`. Not yet run on SMB3.

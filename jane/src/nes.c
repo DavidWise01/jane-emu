@@ -271,7 +271,7 @@ static void renderLine(int y){
 }
 static void ppuDot(void){
   int on=(m.mask&0x18)!=0, s=m.scan, d=m.dot;
-  if(s<240){ if(d==1&&on) renderLine(s); if(d==m.hitDot){ m.status|=0x40; m.hitDot=-1; }
+  if(s<240){ if(d==1){ if(on) renderLine(s); else { for(int x=0;x<256;x++) frame[s*256+x]=m.pal[0]; } }   /* v2.6: rendering off shows the backdrop colour */ if(d==m.hitDot){ m.status|=0x40; m.hitDot=-1; }
     if(on){ if(d==256) incY(); else if(d==257) m.v=(m.v&0xfbe0)|(m.t&0x041f); if(d==260&&(m.ctrl&0x18)) mapScanline(); } }
   else if(s==241&&d==1){ m.status|=0x80; if(m.ctrl&0x80) m.nmiPend=1; m.frames++; }
   else if(s==261){ if(d==1){ m.status&=0x1f; m.hitDot=-1; }
