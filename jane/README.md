@@ -332,3 +332,24 @@ The user: "jane should be able to play any game". She could not. Her explorer ha
 She found and tracks the "game started" byte ($10) on her own. Real page, mapper-4 title cartridge, 40 s: she pressed START by herself and walked the maze, 80/80 steps, no errors. `t_nav_page.py` (animated maze): **13 LIT**, but **68 of 87** places in 60 s, down from 87: 17 buttons per place cost exploration. `t_handback.py`: LIT.
 
 **DEAD / open:** 2.2% of steps still miss in `t_any` (the 99% check fails; it went from 38 misses to 7 with strikes, not to 0). On the title maze random play covers more than she does (61 vs 46). She takes about 3,000 frames to find START; random takes about 300.
+
+## v2.5 — Jane sees the screen (2026-12-20)
+The user: "build a way for jane to see the screen". **JANE'S EYE** (`ScreenEye` in `src/nav.js`) uses pixels only, no game memory.
+- **Rank, not colour.** Each frame the colours are ranked by how common they are (commonest, second, rare). The screen is 16×15 blocks; each block is described by its count of second-commonest and rare samples. Colour cycling changes a colour's value, not its rank, and a player sprite is almost always a rare colour.
+- **Noise:** in imagination she presses nothing and watches; blocks that change by themselves are left out. **Strikes:** a block that makes real steps miss 3 times becomes noise too.
+- **Self:** the blocks that change when she takes a real step are where she is: the gold crosshair.
+- On the page: the **JANE'S EYE** window shows the screen in her ranks (dark = commonest, mid = second, bright = rare), red hatching on ignored blocks, a gold wash on blocks that answer her buttons, and the crosshair. **👁 SCREEN / 🧠 MEMORY** switches eyes; SCREEN is the default.
+
+**First try, retracted:** "background vs thing" (background = the commonest colour). On the test maze the commonest colour was the **walls**, so floor and player were both "thing", and moving one cell changed 0 blocks. She was blind to herself: 12.5 places, 25/99 steps.
+
+**Test** (`tests/t_eye.js`, 2 seeds, 36,000 frames, the same 17 buttons for every eye):
+
+| | Colour-cycling maze | Title + colour-cycling maze |
+| --- | ---: | ---: |
+| SCREEN eye (v2.5) | 52.0 places, 245/262 steps | **53.0**, START by herself 2/2, 150/185 steps |
+| MEMORY eye (v2.3) | **62.0**, 300/301 steps | 46.0, 306/313 steps |
+| old COLOUR eye (v2.2) | 16.5 (658 fake places) | — |
+
+Page (`t_nav_page.py`, now checking the eye: self found, noise under 240 blocks, window drawn): **13 LIT, 1 DEAD**, 56 of 87 places in 60 s, 3,765 frames. `t_handback.py`: LIT.
+
+**DEAD / open:** the screen eye's steps miss **5–19%** (the 99% check fails, on purpose left strict). Cause, seen directly in the eye window: the cycling floor colour sometimes equals the pits' colour ($16) for a frame, the ranks shuffle, and standing still gives 2 shapes instead of 1. Those pit blocks end up struck out as noise. On the plain colour-cycling maze the memory eye still reaches more (62 vs 52).
