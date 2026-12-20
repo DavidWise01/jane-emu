@@ -3,7 +3,7 @@ A 16x14 maze drawn on screen; the player is one sprite. Hold a direction: one ce
 Standing on the key K and pressing A opens the gate G; the lower half is reachable only through it.
 Ten pits (drawn as bars) send the player back to the start, as dying does in most games; the gate stays open.
 RAM (ground truth for the TEST only, the agent never reads it): $00 x, $01 y, $08 gate (1 = open), $0F deaths.
-usage: python3 make_maze.py out.nes [--animate]   -> prints the maze and reachable-cell counts
+usage: python3 make_maze.py out.nes [--animate] [--title]   -> prints the maze and reachable-cell counts
 """
 import json, os, subprocess, sys
 from collections import deque
@@ -101,6 +101,7 @@ row=$0C
 col=$0D
 half=$0E
 deaths=$0F
+started=$10
 .org $C000
 reset:
  sei
@@ -255,6 +256,7 @@ nogd:
  asl a
  clc
  adc #19
+ TITLESPR
  sta $0200
  lda #1
  sta $0201
@@ -287,6 +289,7 @@ rd: lda $4016
  dex
  bne rd
  inc frame
+ TITLEGATE
  ; A on the key opens the gate
  lda pad
  and #$80
@@ -403,7 +406,7 @@ pitmap: .byte PITBYTES
  .word nmi, reset, irq
 """
 
-def build(path, animate=False):
+def build(path, animate=False, title=False):
     src = SRC.replace('MAZEBYTES', ','.join(f'${b:02X}' for b in maze_bytes())).replace('PITBYTES', ','.join(f'${b:02X}' for b in pit_bytes()))
     consts = dict(SX=START[0], SY=START[1], KX=KEY[0], KY=KEY[1], GX=GATE[0], GY=GATE[1])
     head = ''.join(f'{k}={v}\n' for k, v in consts.items())
@@ -420,6 +423,9 @@ def build(path, animate=False):
     # animate: the backdrop colour changes every frame, as water and trees shimmer on a real game's map (the agent must not mistake it for travel)
     anim = ' lda #$3F\n sta $2006\n lda #$00\n sta $2006\n lda frame\n and #$0F\n ora #$10\n sta $2007\n' if animate else ''
     src = src.replace(' ANIM\n', anim)
+    # title: nothing happens until START, as on almost every real cartridge's title screen; the player is hidden until then
+    src = src.replace(' TITLESPR\n', ' ldx started\n bne showspr\n lda #$F8\nshowspr:\n' if title else '')
+    src = src.replace(' TITLEGATE\n', ' lda started\n bne go\n lda pad\n and #$10\n beq jdone\n lda #1\n sta started\njdone: jmp done\ngo:\n' if title else '')
     data, sym = rom(head + src, ops(), t0 + t1 + t2 + t3)
     open(path, 'wb').write(data)
     return sym
@@ -429,7 +435,7 @@ PITS = pits()
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else 'maze.nes'
-    build(out, animate='--animate' in sys.argv)
+    build(out, animate='--animate' in sys.argv, title='--title' in sys.argv)
     closed, opened = reach(False), reach(True)
     print('\n'.join(''.join('P' if (x, y) in PITS else c for x, c in enumerate(r)) for y, r in enumerate(MAZE)))
     print(f'reachable with gate closed: {len(closed)} cells; with gate open: {len(opened)}; behind the gate: {len(opened - closed)}')

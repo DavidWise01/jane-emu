@@ -313,3 +313,22 @@ Reported by the user: "it broke the emu portion loading". Reproduced on a mapper
 - **Fix:** (1) the real game always runs, with no buttons, while the agents think; (2) a thinking phase ends on budget **or** after 1.5 s; (3) if nothing is tracked yet, it probes again from the live game before walking.
 - **After:** mapper 4, 359 frames in the first 8 s, 7 bytes tracked, 16/16 steps; 25 s: 1,202 frames, 59 places, 66/66 steps. Page test on the animated maze: **13 LIT**, 87 of 87 places, 197/197 steps, 3,374 frames in 60 s.
 - **Cost, said plainly:** a running game drifts in hidden timing away from the moments the map was built from. One 60 s run had 3 refused claims (of about 2,100) and 1 missed step (of 207), both caught (claims refused, walk re-planned); the next had 0 and 0. `t_nav_page.py` now allows up to 1% refused and requires at least 99% of steps landed, instead of exactly zero. It also checks the game keeps running (at least 30 fps). `t_handback.py`: LIT.
+
+## v2.4 — any game: START, SELECT and run (2026-12-20)
+The user: "jane should be able to play any game". She could not. Her explorer had no **START** or **SELECT** (left to the old reward-Jane's door test, which never runs in explore mode). Almost every cartridge opens on a title screen that waits for START, so on nearly any real game she would sit at the title forever. She also could not hold **B + direction**, which is how you run in most platformers.
+- **17 buttons:** none · up/down/left/right · A · B · A+direction · B+direction · START · SELECT. Nothing tells her what any of them does.
+- **Strikes:** when a real step lands somewhere other than the map said, each tracked byte that differs gets a strike, and 3 strikes drop it. That catches scratch that depends on timing in ways the delayed-press probe misses (it shows up only 1 time in 8).
+- New test cartridge option `make_maze.py --title`: nothing happens until START, and the player is hidden until then.
+
+**Test** (`tests/t_any.js`, title + animated maze, 2 seeds, 36,000 frames):
+
+| | Past the title? | Places (after START) | Steps as predicted |
+| --- | --- | ---: | ---: |
+| v2.4 buttons | **2/2, by herself** (frame ≈ 3,000) | 46.0 (min 35) | 306/313 |
+| Known-bad: v2.3 buttons (no START) | **0/2** | 0 | — |
+| Random buttons | 2/2 (frame ≈ 300) | 61.0 | — |
+| v2.4 buttons, animated maze without title | — | 62.0 (v2.3 buttons: 65.0) | 300/301 |
+
+She found and tracks the "game started" byte ($10) on her own. Real page, mapper-4 title cartridge, 40 s: she pressed START by herself and walked the maze, 80/80 steps, no errors. `t_nav_page.py` (animated maze): **13 LIT**, but **68 of 87** places in 60 s, down from 87: 17 buttons per place cost exploration. `t_handback.py`: LIT.
+
+**DEAD / open:** 2.2% of steps still miss in `t_any` (the 99% check fails; it went from 38 misses to 7 with strikes, not to 0). On the title maze random play covers more than she does (61 vs 46). She takes about 3,000 frames to find START; random takes about 300.
