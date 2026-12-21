@@ -544,3 +544,39 @@ The user, with a screenshot of another trainer on SMB3: "see how it has the line
 **Not tested yet:** movers and d/dt; anything on SMB3 itself.
 
 Page checks: `t_nav_page.py` 14 LIT / 0 DEAD · `t_handback.py` LIT · `t_pool_page.py` 5 LIT / 0 DEAD · `t_feel.js` 6 LIT / 0 DEAD.
+
+## v3.3: running memory (2026-12-21)
+The user: "jane should have access to the running memory of the emu".
+
+**`memOf(console)`** (nav.js): live views, not copies, the same for both cores:
+- RAM (2 KB), the sprite table OAM (64 × 4 B), the background tile maps (VRAM, 4 KB), the palette (32 B) and the cartridge's save RAM (8 KB).
+- The WASM core's memory is one flat block, read at fixed offsets.
+- On the page: `__jane.mem()`.
+
+**What she does with it:**
+- **Things from the sprite table** (`oamThings`): each shown sprite (y below $EF) is a box; touching boxes are one thing. A stack of 4 or more identical sprites is parked, not shown.
+- **Her:** the thing within 24 px of her eye's guess whose tiles she has been before. Votes are per tile, so a walking animation doesn't split her. If a thing holds some of her tiles and some not, it's two sprites touching, and she splits it.
+- **Rays:** they now start exactly at her sprite and reach every other sprite.
+  - A sprite that moved since the last look is a `mover`; `d/dt` is how fast its distance changes.
+  - Pixel objects under a sprite are left out, so nothing is counted twice.
+  - Without memory (the [on]/[off] toggle), rays work from the pixels as in v3.2.
+
+**RUNNING MEMORY panel:**
+- RAM's 2,048 bytes as a 64×32 heat map. Brightness is the value; orange means it changed just now; a gold outline marks a byte her memory eye found she moves.
+- Below it, the 64 sprite slots: gold is her, blue is shown.
+- Hovering a byte shows its address and value.
+- It's drawn every 4th frame (about 10 fps cheaper than every 2nd).
+
+**New test cartridge option:** `make_world.py --walker`, a second sprite that walks by itself along the bottom-left corridor (OAM slot 1, x 32 to 128 and back, RAM $15).
+
+**Measured** (`tests/t_memory.js`; truth is the cartridge's own RAM, read only by the test): **7 LIT / 0 DEAD**
+- **Both cores:** after the WASM core loads a moment from the JS core, their RAM, OAM, VRAM and palette matched byte for byte on 300 of 300 frames.
+  - The first version compared them from power-on and failed: the cores start about a frame apart. Jane never compares them that way.
+- **Her sprite:** from guesses up to 16 px off, found within 1 px on 60 of 60 squares.
+  - The first version got 59/60: the walker stood on top of her and the two merged. That led to the tile votes and the split.
+- **The walker:** tagged a mover on 236 of 236 frames, its `{{x,y}}` within 1 px on 236 of 236, and `d/dt` the right sign on 234 of 234.
+- **Known-bad:** a WASM view read 1 byte off matched on 0 of 300 frames; a sprite table read 1 byte off found her on 0 of 60 squares.
+
+**Not done:** walls from the background tile maps (they need the scroll position; pixels still find the walls); 8×16 sprites are read only on the JS core.
+
+Regressions: `t_rays.js` 5/0 · `t_feel.js` 6/0 · `t_nav_page.py` 14/0 · `t_handback.py` LIT · `t_pool_page.py` 5/0.

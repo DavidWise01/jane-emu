@@ -31,6 +31,8 @@ col=$0D
 half=$0E
 ny=$0F
 stage=$10
+wx=$15
+wdir=$16
 ilo=$11
 ihi=$12
 opad=$13
@@ -129,6 +131,7 @@ put: sta $2007
  sta opad
  lda #STAGE0
  sta stage
+ WALKINIT
  ldx #0
  lda #$F8
 hide: sta $0200,x
@@ -195,6 +198,7 @@ sprite:
  clc
  adc #4
  sta $0203
+ WALKER
  lda #$02
  sta $4014
  lda #0
@@ -499,9 +503,41 @@ NT_SEL = ''' lda stage
 ntm: lda #$80
 nts:
 '''
-def build(path, alive=False, intro=False):
+# --walker (v3.3): a second sprite that walks by itself along the bottom-left corridor, x 32..128 and back, 1 px a frame
+# (OAM entry 1). Something that moves on its own, for testing movers, d/dt, and what Jane reads from the sprite table.
+WALK_INIT = ''' lda #32
+ sta wx
+ lda #1
+ sta wdir
+'''
+WALKER = ''' lda wdir
+ beq wl
+ inc wx
+ lda wx
+ cmp #128
+ bne wdone
+ lda #0
+ sta wdir
+ beq wdone
+wl: dec wx
+ lda wx
+ cmp #32
+ bne wdone
+ lda #1
+ sta wdir
+wdone: lda #131
+ sta $0204
+ lda #6
+ sta $0205
+ lda #0
+ sta $0206
+ lda wx
+ sta $0207
+'''
+def build(path, alive=False, intro=False, walker=False):
     src = SRC.replace('MAZEBYTES', ','.join(f'${b:02X}' for b in M.maze_bytes()))
     src = src.replace(' DRAW\n', tile(LEVEL, 2) + tile(M.GATE, 3))
+    src = src.replace(' WALKINIT\n', WALK_INIT if walker else '').replace(' WALKER\n', WALKER if walker else '')
     src = src.replace(' INTRONT\n', INTRO_NT if intro else '').replace(' NTSEL\n', NT_SEL if intro else ' lda #$80\n')
     src = src.replace(' INTROGATE\n', INTRO_GATE if intro else '').replace(' INTROVIS\n', INTRO_VIS if intro else '')
     src = src.replace(' ALIVEBG\n', ALIVE_BG if alive else '').replace(' ALIVESPR\n', ALIVE_SPR if alive else '')
@@ -513,5 +549,5 @@ def build(path, alive=False, intro=False):
     open(path, 'wb').write(data)
 
 if __name__ == '__main__':
-    build(next((a for a in sys.argv[1:] if not a.startswith('--')), 'world.nes'), alive='--alive' in sys.argv, intro='--intro' in sys.argv)
+    build(next((a for a in sys.argv[1:] if not a.startswith('--')), 'world.nes'), alive='--alive' in sys.argv, intro='--intro' in sys.argv, walker='--walker' in sys.argv)
     up = M.reach(False); print(f'level panel at {LEVEL} reachable: {LEVEL in up}; walking reaches {len(up)} cells; inside the level: {len(M.reach(True) - up)} cells, only by entering')

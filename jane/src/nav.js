@@ -279,6 +279,22 @@ Navigator.prototype.feel=function(){ const n=this.sim, here=this.here, c=this.ma
 Navigator.prototype.applyFeel=function(out){ const c=this.map.get(out.at); this.feelers=out; (this.feelAt||(this.feelAt=new Map())).set(out.at,out); if(!c) return;
   for(const r of out.z) if(r.door&&r.moved){ const t=c.out.get(r.a), tc=t&&this.map.get(t); if(tc&&!tc.door){ tc.door=true; this.doors=(this.doors||0)+1; this.doorN.set(r.a,(this.doorN.get(r.a)||0)+1); } }
   if(out.moment){ c.moment=true; for(const t of c.out.values()){ const tc=this.map.get(t); if(tc&&!tc.door&&t!==out.at) tc.moment=true; } } };
+// ---- RUNNING MEMORY (v3.3, the user's "jane should have access to the running memory of the emu"). Live views, not copies,
+// of the console she is looking at, the same for both cores: RAM (2 KB), the sprite table OAM (64 sprites x 4 bytes), the background
+// tile maps (VRAM, 4 KB), the palette (32 B), and the cartridge's save RAM (PRG-RAM, 8 KB).
+function memOf(n){ if(n&&n.w&&n.w.mem){ const b=n.w.mem(), o=n.w.base; return {ram:b.subarray(o,o+2048),vram:b.subarray(o+2048,o+6144),pal:b.subarray(o+6144,o+6176),oam:b.subarray(o+6176,o+6432),prg:b.subarray(o+6432,o+14624)}; }
+  return n?{ram:n.ram,vram:n.vram,pal:n.pal,oam:n.oam,prg:n.map&&n.map.prgRam,tall:!!(n.ctrl&0x20)}:null; }   // tall: 8x16 sprites (PPU control bit 5; the JS core only)
+// the sprite table as things: each shown sprite (y below $EF) is an 8x8 box; boxes that touch are one thing (a metasprite).
+// A stack of 4 or more identical sprites is parked, not shown (some games park unused sprites on screen with a blank tile).
+function oamThings(oam,tall){ const h=tall?16:8, sp=[]; for(let i=0;i<64;i++){ const y=oam[i*4]; if(y>=0xEF) continue; sp.push({i,x:oam[i*4+3],y:y+1,t:oam[i*4+1],a:oam[i*4+2]}); }
+  const dup=new Map(); for(const p of sp){ const k=p.x+','+p.y+','+p.t; dup.set(k,(dup.get(k)||0)+1); } const vis=sp.filter(p=>dup.get(p.x+','+p.y+','+p.t)<4);
+  const par=vis.map((_,i)=>i), f=i=>par[i]===i?i:(par[i]=f(par[i]));
+  for(let a=0;a<vis.length;a++) for(let b=a+1;b<vis.length;b++){ const A=vis[a], B=vis[b]; if(A.x<=B.x+9&&B.x<=A.x+9&&A.y<=B.y+h+1&&B.y<=A.y+h+1) par[f(a)]=f(b); }
+  const g=new Map(); vis.forEach((p,i)=>{ const r=f(i); if(!g.has(r)) g.set(r,[]); g.get(r).push(p); });
+  return [...g.values()].map(ps=>{ const x0=Math.min(...ps.map(p=>p.x)), y0=Math.min(...ps.map(p=>p.y)), x1=Math.max(...ps.map(p=>p.x))+8, y1=Math.max(...ps.map(p=>p.y))+h;
+    return {x0,y0,x1,y1,cx:(x0+x1)/2,cy:(y0+y1)/2,n:ps.length,slots:ps.map(p=>p.i),pal:ps[0].a&3,sig:[...new Set(ps.map(p=>p.t))].sort((a,b)=>a-b).join('.'),ps,h}; }); }
+function thingOf(ps,h){ const x0=Math.min(...ps.map(p=>p.x)), y0=Math.min(...ps.map(p=>p.y)), x1=Math.max(...ps.map(p=>p.x))+8, y1=Math.max(...ps.map(p=>p.y))+h;
+  return {x0,y0,x1,y1,cx:(x0+x1)/2,cy:(y0+y1)/2,n:ps.length,slots:ps.map(p=>p.i),pal:ps[0].a&3,sig:[...new Set(ps.map(p=>p.t))].sort((a,b)=>a-b).join('.'),ps,h}; }
 // ---- RAYS {{x,y:z}} (v3.2, the user's screenshot of another trainer: "see how it has the lines from the character to define the
 // environment"). From where she is, lines to what her eye can pick out on the screen, each labelled {{x,y:z}}: x and y the offset in
 // pixels (right and down are +), z the straight-line distance. Drawn in her feeler colours: x leg orange, y leg green, z line blue.
@@ -289,7 +305,7 @@ Navigator.prototype.applyFeel=function(out){ const c=this.map.get(out.at); this.
 //   object  a small region (4 to 192 cells) of a non-terrain colour that is not her: a line to its middle, with line of sight
 //   mover   an object most of whose cells move by themselves (her eye's noise mask)
 // d/dt: how fast z changed since the last look, matched to the nearest object of the same tag (negative = getting closer).
-function sceneRays(frame,self,mask,prev,t){ const Q=4, CW=256/Q, CH=240/Q, BIG=192, col=new Int16Array(CW*CH);   // 4-pixel cells: at 8, an 8x8 sprite that straddles cells owned none of them (tested)
+function sceneRays(frame,self,mask,prev,t,mem){ const Q=4, CW=256/Q, CH=240/Q, BIG=192, col=new Int16Array(CW*CH);   // 4-pixel cells: at 8, an 8x8 sprite that straddles cells owned none of them (tested)
   const h=new Uint8Array(64); for(let cy=0;cy<CH;cy++) for(let cx=0;cx<CW;cx++){ let best=-1, bn=0; for(let yy=0;yy<Q;yy++) for(let xx=0;xx<Q;xx++){ const v=frame[(cy*Q+yy)*256+cx*Q+xx]&63; if(++h[v]>bn){ bn=h[v]; best=v; } }
     for(let yy=0;yy<Q;yy++) for(let xx=0;xx<Q;xx++) h[frame[(cy*Q+yy)*256+cx*Q+xx]&63]=0; col[cy*CW+cx]=best; }
   const reg=new Int32Array(CW*CH).fill(-1), regs=[];
@@ -299,9 +315,21 @@ function sceneRays(frame,self,mask,prev,t){ const Q=4, CW=256/Q, CH=240/Q, BIG=1
   // SNAP: her eye's crosshair is rough (it is the middle of her last move). The sprite she is: the small region, not of a terrain
   // colour, nearest that guess (within 24 px), favouring the colour she has been before. Its middle is where the rays start.
   const terr0=new Set(regs.filter(r=>r.cells.length>BIG).map(r=>r.c)), sv=new Map(prev&&prev.selfVotes||[]); let me=null, snapped=false;
-  { let best=null, bs=-1e9; for(const r of regs){ if(terr0.has(r.c)||r.cells.length>BIG) continue; let mx=0,my=0; for(const j of r.cells){ mx+=(j%CW)*Q+Q/2; my+=((j/CW)|0)*Q+Q/2; } mx/=r.cells.length; my/=r.cells.length;
+  // with the running memory, the sprite table says exactly where each sprite is: snap to the thing nearest the guess (within 24 px)
+  const things=mem&&mem.oam?oamThings(mem.oam,mem.tall):null; let meT=null;
+  // which one is her: the thing whose tiles she has been before (voted every look), then the nearest. Nearest alone snapped to a walker
+  // passing by (tested: 1 square in 60)
+  const tv=new Map(prev&&prev.tileVotes||[]);
+  // her tiles: the most-voted signature's tiles. A thing that holds some of hers and some not is two things touching: split it
+  // (votes are per TILE, not per set of tiles: a walking animation changes the set every few frames)
+  if(things&&tv.size){ let tn=0; for(const v of tv.values()) tn=Math.max(tn,v); const mine=new Set([...tv].filter(([,v])=>v>=tn/4).map(([k])=>+k));
+    for(let i=things.length-1;i>=0;i--){ const T=things[i], a=T.ps.filter(p=>mine.has(p.t)), b=T.ps.filter(p=>!mine.has(p.t)); if(a.length&&b.length&&tn>=3){ things.splice(i,1,thingOf(a,T.h),thingOf(b,T.h)); } } }
+  if(things&&!self.exact){ let bs=-1e9; for(const T of things){ const d=Math.hypot(T.cx-sx,T.cy-sy); if(d>24) continue; const sc=Math.min(T.ps.reduce((a,p)=>a+(tv.get(p.t)||0),0)/T.ps.length,8)*6-d; if(sc>bs){ bs=sc; meT=T; } }
+    if(meT){ sx=meT.cx; sy=meT.cy; snapped='oam'; for(const p of meT.ps) tv.set(p.t,(tv.get(p.t)||0)+1); } }
+  if(!meT) { let best=null, bs=-1e9; for(const r of regs){ if(terr0.has(r.c)||r.cells.length>BIG) continue; let mx=0,my=0; for(const j of r.cells){ mx+=(j%CW)*Q+Q/2; my+=((j/CW)|0)*Q+Q/2; } mx/=r.cells.length; my/=r.cells.length;
       const d=Math.hypot(mx-sx,my-sy); if(d>24||self.exact) continue; const sc=(sv.get(r.c)||0)*4-d; if(sc>bs){ bs=sc; best={r,mx,my}; } }
     if(best){ me=best.r; sx=best.mx; sy=best.my; snapped=true; sv.set(best.r.c,(sv.get(best.r.c)||0)+1); } }
+  if(meT&&!me){ const r=regs[reg[((Math.min(239,sy)/Q)|0)*CW+((Math.min(255,sx)/Q)|0)]]; if(r&&!terr0.has(r.c)&&r.cells.length<=BIG) me=r; }
   const si=((sy/Q)|0)*CW+((sx/Q)|0); if(!me) me=regs[reg[si]];
   // her own region: if it is small (her sprite), the floor is the region that borders it most
   // the floor: vote among 16 points on a ring around her middle (6 and 10 px out), counting only big regions. Her sprite can overlap
@@ -320,14 +348,20 @@ function sceneRays(frame,self,mask,prev,t){ const Q=4, CW=256/Q, CH=240/Q, BIG=1
     for(let k=0;k<400;k++){ x+=ux; y+=uy; if(x<0||y<0||x>255||y>239) break; if(isWall(((y/Q)|0)*CW+((x/Q)|0))){ hit=[x,y]; break; } }
     if(hit) mk('wall',hit[0],hit[1],{dir:nm,los:'CLEAR'}); }
   // objects: small regions other than hers
-  for(const r of regs){ if(r===me||terr.has(r.c)||r.cells.length<4) continue; let mx=0, my=0, mv=0; for(const j of r.cells){ mx+=(j%CW)*Q+Q/2; my+=((j/CW)|0)*Q+Q/2; const b=((((j/CW)|0)*Q)>>4)*16+(((j%CW)*Q)>>4); if(mask&&mask[b]) mv++; }
+  const underSprite=(x,y)=>things&&things.some(T=>x>=T.x0-2&&x<=T.x1+2&&y>=T.y0-2&&y<=T.y1+2);
+  const los=(mx,my,skip)=>{ const n=Math.ceil(Math.hypot(mx-sx,my-sy)); for(let k=1;k<n;k++){ const x=sx+(mx-sx)*k/n, y=sy+(my-sy)*k/n; if(x<0||y<0||x>255||y>239) break; const i=((y/Q)|0)*CW+((x/Q)|0); if(skip&&skip(x,y)) break; if(isWall(i)) return 'BLOCKED'; } return 'CLEAR'; };
+  if(things) for(const T of things){ if(T===meT) continue; const pv=prev&&prev.things; let moved=false, dzdt=null;
+    if(pv){ let bp=null, bd=12; for(const P of pv){ const d=Math.hypot(P.cx-T.cx,P.cy-T.cy); if(d<bd){ bd=d; bp=P; } } if(bp&&(bp.cx!==T.cx||bp.cy!==T.cy)) moved=true;
+      if(bp&&t>prev.t){ const z0=Math.hypot(bp.cx-prev.sx,bp.cy-prev.sy), z1=Math.hypot(T.cx-sx,T.cy-sy); dzdt=(z1-z0)/(t-prev.t); } }
+    mk(moved?'mover':'sprite',T.cx,T.cy,{los:los(T.cx,T.cy,(x,y)=>x>=T.x0&&x<T.x1&&y>=T.y0&&y<T.y1),cells:T.n,from:'oam',slots:T.slots,dzdt}); }
+  for(const r of regs){ if(r===me||terr.has(r.c)||r.cells.length<4) continue; if(things){ let mx=0,my=0; for(const j of r.cells){ mx+=(j%CW)*Q+Q/2; my+=((j/CW)|0)*Q+Q/2; } if(underSprite(mx/r.cells.length,my/r.cells.length)) continue; } let mx=0, my=0, mv=0; for(const j of r.cells){ mx+=(j%CW)*Q+Q/2; my+=((j/CW)|0)*Q+Q/2; const b=((((j/CW)|0)*Q)>>4)*16+(((j%CW)*Q)>>4); if(mask&&mask[b]) mv++; }
     mx/=r.cells.length; my/=r.cells.length; let los='CLEAR'; const n=Math.ceil(Math.hypot(mx-sx,my-sy));
     for(let k=1;k<n;k++){ const x=sx+(mx-sx)*k/n, y=sy+(my-sy)*k/n, i=((y/Q)|0)*CW+((x/Q)|0); if(reg[i]===r.id) break; if(isWall(i)){ los='BLOCKED'; break; } }
     mk(mv>r.cells.length/2?'mover':'object',mx,my,{los,cells:r.cells.length,colour:r.c}); }
   // d/dt against the last look
-  for(const o of out) if(o.tag!=='wall'&&prev&&prev.list){ let best=null, bd=24; for(const p of prev.list) if(p.tag===o.tag){ const d=Math.hypot(p.dx+prev.sx-(o.dx+sx),p.dy+prev.sy-(o.dy+sy)); if(d<bd){ bd=d; best=p; } } if(best&&t>prev.t) o.dzdt=(o.z-best.z)/(t-prev.t); }
+  for(const o of out) if(o.tag!=='wall'&&o.from!=='oam'&&prev&&prev.list){ let best=null, bd=24; for(const p of prev.list) if(p.tag===o.tag){ const d=Math.hypot(p.dx+prev.sx-(o.dx+sx),p.dy+prev.sy-(o.dy+sy)); if(d<bd){ bd=d; best=p; } } if(best&&t>prev.t) o.dzdt=(o.z-best.z)/(t-prev.t); }
   for(const o of out) o.pri=(o.tag==='mover'?40:o.tag==='object'?25:10)+(o.los==='CLEAR'?20:0)+Math.max(0,30-o.z/8)+(o.dzdt<0?15:0);
-  out.sort((a,b)=>b.pri-a.pri); return {list:out,sx,sy,t,floor:floor.c,votes:[...VOTES],selfVotes:[...sv],snapped}; }
+  out.sort((a,b)=>b.pri-a.pri); return {list:out,sx,sy,t,floor:floor.c,votes:[...VOTES],selfVotes:[...sv],snapped,things,me:meT,tileVotes:[...tv]}; }
 // ---- MEMORY POOL (v3.0, the user's "start a memory pool"): what she has learned about a game outlives the page.
 // One pool per game (keyed by the cartridge's SHA-256) and per eye, shared by Jane, Toph, Patricia and the ghosts, kept in the browser.
 // It holds the map (each place's key, saved moment, presses out of it, doorway mark), where she has stood, and the eye's own learning.
@@ -358,4 +392,4 @@ Navigator.prototype.poolIn=function(p,checks){ if(!p||p.v!==POOL_VERSION||p.eye!
   this.map=map; this.walked=new Set(p.walked); this.doorN=new Map(p.doorN); this.tryN=new Map(p.tryN); this.effN=new Map(p.effN); this.doors=p.doors; this.lives=p.lives;
   this.here=null; this.cur=null; this.sceneProbes=9; this.fromPool={places:map.size,checked:k,saved:p.saved}; this.onRekey&&this.onRekey();
   return {ok:true,places:map.size,checked:k}; };
-if(typeof module!=='undefined') module.exports={ghostRun,feelRun,sceneRays,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={ghostRun,feelRun,sceneRays,memOf,oamThings,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
