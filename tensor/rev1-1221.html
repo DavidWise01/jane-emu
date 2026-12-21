@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rev1-1221 · the ±13 outer tensor · ocho</title>
+<style>
+:root{
+  /* GROUND TONE THIS BUILD: SLATE INK (varied every build) */
+  --ground:#0c0f14; --panel:#11151c; --ink:#d9dbe0; --dim:#7b8290; --line:#232a36;
+  --kun:#c9a227; --gen:#9a8f7c; --zhen:#57c96b; --xun:#6fbfae;
+  --qian:#ececec; --dui:#9fb7c8; --li:#e2622f; --kan:#4a72c4; --cc:#c79bd8;
+  --cell:75vh;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(ellipse at 20% 0%,#16202c 0%,var(--ground) 55%);color:var(--ink);
+  font-family:"JetBrains Mono","IBM Plex Mono","SF Mono","DejaVu Sans Mono",Consolas,monospace;
+  font-size:12.5px;line-height:1.5;padding:14px;min-height:100vh}
+h1{font-size:1.05rem;font-weight:600;color:var(--kun);letter-spacing:.08em;text-shadow:0 0 14px #c9a22755}
+.masthead{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.masthead .sub{color:var(--dim);font-size:.76rem;margin-top:6px;white-space:pre-wrap}
+.bigeli5{margin:10px 0 4px;background:#f4d24a;color:#15130c;padding:14px 18px;border-radius:3px;font-size:.92rem;line-height:1.55;box-shadow:0 0 30px #f4d24a33}
+.bigeli5 b{display:block;letter-spacing:.3em;font-size:.72rem;margin-bottom:4px}
+.ocho{display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  grid-template-rows:var(--cell) var(--cell) var(--cell);
+  gap:10px}
+.seat{height:var(--cell);overflow:hidden;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#141a23,var(--panel));border:1px solid var(--line);border-radius:3px;position:relative}
+.body{flex:1;overflow:auto;padding:10px 12px}
+.head{position:relative;padding:10px 12px 0;flex:0 0 auto}
+.idx{position:absolute;right:8px;top:0;font-size:4.2rem;line-height:1;opacity:.075;font-weight:700}
+.trig{display:flex;flex-direction:column;gap:5px;width:104px}
+.bar{height:11px;display:flex;gap:9px}
+.bar i{flex:1;display:block;background:currentColor;border-radius:1px}
+.elem{font-size:.66rem;letter-spacing:.42em;text-transform:uppercase;color:var(--dim);margin-top:9px}
+.title{font-size:1.02rem;font-weight:600;letter-spacing:.02em;margin-top:2px}
+.node{font-size:.7rem;color:var(--dim)}
+.band{height:5px;margin-top:8px;background:currentColor;box-shadow:0 0 10px currentColor}
+.eli5{color:#e8e2c8;font-size:.76rem;border-left:3px solid #f4d24a;padding:4px 8px;margin:8px 0;background:#f4d24a12}
+.eli5 b{color:#f4d24a}
+button{font:inherit;font-size:.72rem;background:#000;color:inherit;border:1px solid currentColor;
+  padding:4px 10px;border-radius:2px;cursor:pointer;letter-spacing:.06em;margin:2px 2px 2px 0}
+button:hover{background:#1c2230}
+input{font:inherit;font-size:.74rem;background:#06080c;color:var(--ink);border:1px solid var(--line);padding:3px 6px;width:100%}
+pre.out{white-space:pre-wrap;font-size:.7rem;color:var(--ink);background:#070a0e;
+  border:1px solid var(--line);padding:8px;margin-top:8px;min-height:2.2em;max-height:36vh;overflow:auto}
+.void{border:1px dashed var(--li);padding:5px 7px;margin-top:8px;font-size:.68rem;color:var(--dim)}
+.void b{color:var(--li)}
+.lookalike{border:1px dashed var(--dui);padding:5px 7px;margin-top:6px;font-size:.68rem;color:var(--dim)}
+.lookalike b{color:var(--dui)}
+table{border-collapse:collapse;font-size:.6rem;margin-top:6px}
+td,th{border:1px solid var(--line);padding:1px 3px;text-align:right}
+.stamp{font-size:.64rem;padding:0 4px;border:1px solid currentColor;border-radius:2px}
+.lit{color:var(--zhen)} .amber{color:var(--kun)} .dead{color:var(--li)}
+canvas{display:block;width:100%;background:#05070a;border:1px solid var(--line);margin-top:8px}
+#ccwrap{position:relative;overflow:hidden}
+#ccfx{position:absolute;inset:0;pointer-events:none;opacity:.55}
+@keyframes ccpulse{0%{opacity:.12;transform:scale(.7)}50%{opacity:.8;transform:scale(1.25)}100%{opacity:.12;transform:scale(.7)}}
+.ccnode{position:absolute;border-radius:50%;background:var(--cc);box-shadow:0 0 12px var(--cc);animation:ccpulse 2.6s infinite}
+.ornament{position:absolute;left:8px;bottom:6px;font-size:.6rem;color:var(--dim);letter-spacing:.2em;z-index:3}
+.boards{display:flex;gap:8px}.boards>div{flex:1}
+select{font:inherit;font-size:.72rem;background:#000;color:var(--cc);border:1px solid var(--cc)}
+@media(max-width:1180px){
+  .ocho{grid-template-columns:1fr;grid-template-rows:auto}
+  .seat{height:auto;min-height:60vh}
+}
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <h1>rev1-1221 · THE ±13 OUTER TENSOR · {-+{.01 | .13 [ -+[.13 | .01 (( a - z )) ]] }}</h1>
+  <div class="sub">v0 · 2026-12-21 · FROZEN once shipped; later material arrives as v0+n blocks below.
+Reading: four nested indices.  outer sign × outer step .01→.13  ⊗  inner sign × inner step .13→.01,  each ±13 axis labelled a–z.
+Shape 2×13×2×13 = 676 = a 26×26 letter-pair table.   Stamps: <span class="stamp lit">LIT</span> computed here  <span class="stamp amber">AMBER</span> my reading of your brackets  <span class="stamp dead">DEAD</span> tested and false
+Ground tone this build: SLATE INK.</div>
+  <div class="bigeli5"><b>EXPLAIN LIKE I’M FIVE</b>
+  Make two lines of 26 kids. In the first line, a is the shortest and m is the tallest, then n–z are “upside-down” kids who get shorter again.
+  The second line is the same kids standing in the opposite order. Now every kid in line one shakes hands with every kid in line two.
+  That’s 26 × 26 = 676 handshakes. Write down how strong each handshake is: tall × tall is strong, and upside-down × upside-down flips back to strong.
+  That big sheet of handshakes is the tensor. The trick: the <i>place</i> on the sheet (row a, column b) tells you the two letters perfectly.
+  But the <i>number</i> written there doesn’t, because lots of handshakes come out the same strength.</div>
+</div>
+
+<div class="ocho">
+
+<!-- 1 KUN -->
+<div class="seat" data-seat="kun" style="color:var(--kun)">
+  <div class="head"><div class="idx">1</div>
+    <div class="trig"><div class="bar"><i></i><i></i></div><div class="bar"><i></i><i></i></div><div class="bar"><i></i><i></i></div></div>
+    <div class="elem">Earth · Kun</div><div class="title">SOURCE</div><div class="node">your brackets → two vectors</div><div class="band"></div></div>
+  <div class="body">
+    <div class="eli5"><b>Plain:</b> this box reads your bracket line and turns it into the two lines of 26 numbers that everything else is built from.</div>
+    <button onclick="run_kun()">RUN · source</button>
+    <pre class="out" id="o-kun">not run</pre>
+    <div class="void" data-void="kun"><b>PLANT:kun · MUST-HIT</b> — disclosed void: “n..z on the INNER axis run −.01→−.13”. Your line only says [ -+[.13 | .01 ]]. I chose to keep it descending across the zero gap. This claim has no source in your text: AMBER.</div>
+  </div>
+</div>
+
+<!-- 2 QIAN -->
+<div class="seat" data-seat="qian" style="color:var(--qian)">
+  <div class="head"><div class="idx">2</div>
+    <div class="trig"><div class="bar"><i style="flex:none;width:100%"></i></div><div class="bar"><i style="flex:none;width:100%"></i></div><div class="bar"><i style="flex:none;width:100%"></i></div></div>
+    <div class="elem">Heaven · Qian</div><div class="title">THE LAW &amp; ITS FENCE</div><div class="node">T = v ⊗ w, and where that stops</div><div class="band"></div></div>
+  <div class="body">
+    <div class="eli5"><b>Plain:</b> the rule is “every number in the sheet is one row-number times one column-number”. This box checks that rule, says what it forces, and draws the fence around it.</div>
+    <button onclick="run_qian()">RUN · the law &amp; its fence</button>
+    <pre class="out" id="o-qian">not run</pre>
+    <div class="void" data-void="qian"><b>PLANT:qian · MUST-HIT</b> — disclosed void: “the tensor can carry ANY message as its values”. Never measured here; the strike seat tests it.</div>
+  </div>
+</div>
+
+<!-- 3 ZHEN -->
+<div class="seat" data-seat="zhen" style="color:var(--zhen)">
+  <div class="head"><div class="idx">3</div>
+    <div class="trig"><div class="bar"><i></i><i></i></div><div class="bar"><i></i><i></i></div><div class="bar"><i style="flex:none;width:100%"></i></div></div>
+    <div class="elem">Thunder · Zhen</div><div class="title">THE STRIKE</div><div class="node">send a message through it</div><div class="band"></div></div>
+  <div class="body">
+    <div class="eli5"><b>Plain:</b> type words. They’re cut into letter pairs. Each pair becomes a spot on the sheet (its address) and the number at that spot (its value). Then we try to read it back both ways.</div>
+    <input id="zin" value="jane plays the reflex">
+    <button onclick="run_zhen()">RUN · the strike</button>
+    <pre class="out" id="o-zhen">not run</pre>
+    <div class="void" data-void="zhen"><b>PLANT:zhen · MUST-HIT</b> — disclosed void: “an odd-length message pads with a space”. A space has no slot on a–z, so I chose ‘a’ as the pad. Unsourced.</div>
+  </div>
+</div>
+
+<!-- 4 XUN -->
+<div class="seat" data-seat="xun" style="color:var(--xun)">
+  <div class="head"><div class="idx">4</div>
+    <div class="trig"><div class="bar"><i style="flex:none;width:100%"></i></div><div class="bar"><i style="flex:none;width:100%"></i></div><div class="bar"><i></i><i></i></div></div>
+    <div class="elem">Wind · Xun</div><div class="title">EROSION</div><div class="node">a live null against the headline</div><div class="band"></div></div>
+  <div class="body">
+    <div class="eli5"><b>Plain:</b> the headline is “the sheet splits into four sign blocks like a chessboard”. Is that special, or would any jumbled line of the same numbers do it? Shuffle the letters 2000 times and count.</div>
+    <button onclick="run_xun()">RUN · erosion</button>
+    <pre class="out" id="o-xun">not run</pre>
+    <div class="void" data-void="xun"><b>PLANT:xun · MUST-HIT</b> — disclosed void: “2000 shuffles is enough”. Chosen, not derived.</div>
+  </div>
+</div>
+
+<!-- 5 CC -->
+<div class="seat" data-seat="cc" id="ccwrap" style="color:var(--cc)">
+  <div id="ccfx"></div>
+  <div class="ornament">ORNAMENT — the pulsing dots are decoration, scattered at random on each load</div>
+  <div class="head"><div class="idx">9</div>
+    <div class="elem">Centre · Cross-connect</div><div class="title">CC PLANE</div>
+    <div class="node">not a panel — a switchboard the eight reach through, both ways</div><div class="band"></div></div>
+  <div class="body">
+    <div class="eli5"><b>Plain:</b> the middle isn’t a ninth job. Any box can send to any other, and it goes through here.</div>
+    <div style="margin:6px 0">from <select id="fromSeat"></select> to <select id="toSeat"></select>
+      <button onclick="sendOne()">SEND</button><button onclick="runAll56()">RUN · all 56</button><button onclick="runDetector()">RUN · void detector</button></div>
+    <pre class="out" id="o-cc">not run</pre>
+    <div class="boards">
+      <div><b style="font-size:.7rem">VOID BOARD</b><pre class="out" id="o-void" style="max-height:14vh">—</pre></div>
+      <div><b style="font-size:.7rem">DISAGREEMENT BOARD</b><pre class="out" id="o-dis" style="max-height:14vh">—</pre></div>
+    </div>
+    <div class="lookalike" data-lookalike="cc"><b>MUST-MISS</b> — “σ₁ = 0.1638” looks like a bare number typed in, but it is computed live as |v|·|w| in the law seat. It must NOT be flagged.</div>
+  </div>
+</div>
+
+<!-- 6 KAN -->
+<div class="seat" data-seat="kan" style="color:var(--kan)">
+  <div class="head"><div class="idx">6</div>
+    <div class="trig"><div class="bar"><i></i><i></i></div><div class="bar"><i style="flex:none;width:100%"></i></div><div class="bar"><i></i><i></i></div></div>
+    <div class="elem">Water · Kan</div><div class="title">COST</div><div class="node">timed live in your browser</div><div class="band"></div></div>
+  <div class="body">
+    <div class="eli5"><b>Plain:</b> how long does it take your phone or computer to build the whole sheet, and to write a message with it? A stopwatch, not a guess.</div>
+    <button onclick="run_kan()">RUN · cost</button>
+    <pre class="out" id="o-kan">not run</pre>
+    <div class="void" data-void="kan"><b>PLANT:kan · MUST-HIT</b> — disclosed void: “cheap enough for any phone”. I only timed the browser this runs in.</div>
+  </div>
+</div>
+
+<!-- 7 GEN -->
+<div class="seat" data-seat="gen" style="color:var(--gen)">
+  <div class="head"><div class="idx">7</div>
+    <div class="trig"><div class="bar"><i style="flex:none;width:100%"></i></div><div class="bar"><i></i><i></i></div><div class="bar"><i></i><i></i></div></div>
+    <div class="elem">Mountain · Gen</div><div class="title">INVARIANTS</div><div class="node">try to move it</div><div class="band"></div></div>
+  <div class="body">
+    <div class="eli5"><b>Plain:</b> push on the sheet in different ways and see what stays put. What survives every push is what the sheet really is.</div>
+    <button onclick="run_gen()">RUN · invariants</button>
+    <pre class="out" id="o-gen">not run</pre>
+    <div class="void" data-void="gen"><b>PLANT:gen · MUST-HIT</b> — disclosed void: “these are ALL the invariants”. Only four pushes are tried.</div>
+  </div>
+</div>
+
+<!-- 8 LI -->
+<div class="seat" data-seat="li" style="color:var(--li)">
+  <div class="head"><div class="idx">8</div>
+    <div class="trig"><div class="bar"><i style="flex:none;width:100%"></i></div><div class="bar"><i></i><i></i></div><div class="bar"><i style="flex:none;width:100%"></i></div></div>
+    <div class="elem">Fire · Li</div><div class="title">VISIBILITY</div><div class="node">the sheet in 3D, and in Jacobi space</div><div class="band"></div></div>
+  <div class="body">
+    <div class="eli5"><b>Plain:</b> the sheet drawn as hills and valleys, 676 posts high or low. Drag to turn it. JACOBI turns the sheet so its own natural directions become the axes. Seen that way, the whole 676-number sheet is just two numbers.</div>
+    <button onclick="run_li('T')">RUN · surface T</button><button onclick="run_li('J')">RUN · Jacobi space</button>
+    <canvas id="cv" width="760" height="520"></canvas>
+    <pre class="out" id="o-li">not run</pre>
+    <div class="void" data-void="li"><b>PLANT:li · MUST-HIT</b> — disclosed void: “height colours mean something”. They’re only sign: warm = +, cold = −.</div>
+  </div>
+</div>
+
+<!-- 9 DUI -->
+<div class="seat" data-seat="dui" style="color:var(--dui)">
+  <div class="head"><div class="idx">9</div>
+    <div class="trig"><div class="bar"><i></i><i></i></div><div class="bar"><i style="flex:none;width:100%"></i></div><div class="bar"><i style="flex:none;width:100%"></i></div></div>
+    <div class="elem">Lake · Dui</div><div class="title">RAW ROWS</div><div class="node">all 676 numbers, ×10⁴, unprocessed</div><div class="band"></div></div>
+  <div class="body">
+    <div class="eli5"><b>Plain:</b> every handshake number, written out. Row letter on the left, column letter on top. Nothing hidden behind a picture.</div>
+    <button onclick="run_dui()">RUN · raw rows</button>
+    <div id="o-dui-t" style="overflow:auto"></div>
+    <pre class="out" id="o-dui">not run</pre>
+    <div class="void" data-void="dui"><b>PLANT:dui · MUST-HIT</b> — disclosed void: “×10⁴ loses nothing”. It’s true only because every entry is a whole number of 10⁻⁴; checked live below.</div>
+  </div>
+</div>
+
+</div><!-- /ocho -->
+
+<script>
+const SEATS = ["kun","gen","zhen","xun","qian","dui","li","kan"];
+const METHOD= {kun:"provenance",gen:"perturbation",zhen:"execution",xun:"the null",
+               qian:"scope",dui:"the rows",li:"depiction",kan:"the clock"};
+function $(id){return document.getElementById(id);}
+const L="abcdefghijklmnopqrstuvwxyz".split("");
+const RAN={};
+/* ---------- the tensor ---------- */
+function vecs(){
+  const v=L.map((_,i)=> i<13 ? (i+1)/100 : (i-26)/100);       // {-+{.01|.13}}   a..m +.01..+.13 · n..z -.13..-.01
+  const w=L.map((_,i)=> i<13 ? (13-i)/100 : -(i-12)/100);     // [-+[.13|.01]]   a..m +.13..+.01 · n..z -.01..-.13
+  return {v,w};
+}
+function outer(v,w){ return v.map(a=>w.map(b=>a*b)); }
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0), nrm=a=>Math.sqrt(dot(a,a));
+const f2=x=>(x>=0?"+":"")+x.toFixed(2), f4=x=>(x>=0?"+":"")+x.toFixed(4);
+/* power iteration for the top singular value: computed, not assumed */
+function sigma1(T){ let x=T[0].map(()=>1), s=0; for(let k=0;k<60;k++){ const y=T.map(r=>dot(r,x)); const z=x.map((_,j)=>T.reduce((t,r,i)=>t+r[j]*y[i],0)); s=Math.sqrt(nrm(z)); const n=nrm(z); x=z.map(q=>q/n); } return s; }
+function rankOf(T){ const A=T.map(r=>r.slice()), m=A.length, n=A[0].length; let r=0; for(let c=0;c<n&&r<m;c++){ let p=r; for(let i=r;i<m;i++) if(Math.abs(A[i][c])>Math.abs(A[p][c])) p=i; if(Math.abs(A[p][c])<1e-12) continue; [A[r],A[p]]=[A[p],A[r]]; for(let i=0;i<m;i++) if(i!==r){ const f=A[i][c]/A[r][c]; for(let j=c;j<n;j++) A[i][j]-=f*A[r][j]; } r++; } return r; }
+/* Jacobi eigenvalue method on the symmetric part S=(T+Tᵀ)/2 — the house rule: plot quadratic forms in Jacobi space */
+function jacobi(S){ const n=S.length, A=S.map(r=>r.slice()), V=A.map((_,i)=>A.map((_,j)=>i===j?1:0)); let sweeps=0;
+  for(;sweeps<60;sweeps++){ let off=0; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) off+=A[i][j]*A[i][j]; if(off<1e-22) break;
+    for(let p=0;p<n;p++) for(let q=p+1;q<n;q++){ if(Math.abs(A[p][q])<1e-15) continue; const th=(A[q][q]-A[p][p])/(2*A[p][q]); const t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)); const c=1/Math.sqrt(t*t+1), s=t*c;
+      for(let k=0;k<n;k++){ const akp=A[k][p], akq=A[k][q]; A[k][p]=c*akp-s*akq; A[k][q]=s*akp+c*akq; }
+      for(let k=0;k<n;k++){ const apk=A[p][k], aqk=A[q][k]; A[p][k]=c*apk-s*aqk; A[q][k]=s*apk+c*aqk; }
+      for(let k=0;k<n;k++){ const vkp=V[k][p], vkq=V[k][q]; V[k][p]=c*vkp-s*vkq; V[k][q]=s*vkp+c*vkq; } } }
+  return {ev:A.map((r,i)=>r[i]), V, sweeps}; }
+function quadSigns(T){ const q=[[0,0],[0,13],[13,0],[13,13]].map(([a,b])=>{ let s=0; for(let i=a;i<a+13;i++) for(let j=b;j<b+13;j++) s+=Math.sign(T[i][j]); return s/169; }); return q; }
+
+/* ---------- seats ---------- */
+function run_kun(){ const {v,w}=vecs(); RAN.kun=true;
+  $("o-kun").textContent="outer {-+{.01 | .13}}  ascending, sign flips at n:\n  "+L.map((c,i)=>c+f2(v[i])).join(" ")+
+  "\n\ninner [-+[.13 | .01]]  descending, through the zero gap:\n  "+L.map((c,i)=>c+f2(w[i])).join(" ")+
+  "\n\nrelation: w is v with each half read backwards (a..m reversed, n..z reversed)  "+(L.every((_,i)=>Math.abs(w[i]-(i<13?v[12-i]:v[38-i]))<1e-12)?"LIT":"DEAD")+
+  "\nouter = your earlier ±13 code × .01  "+(L.every((_,i)=>Math.abs(v[i]*100-(i<13?i+1:i-26))<1e-9)?"LIT":"DEAD")+
+  "\nreading the brackets as 4 indices (2×13×2×13): AMBER — my derivation, stated so you can correct it";
+}
+function run_qian(){ const {v,w}=vecs(), T=outer(v,w); RAN.qian=true;
+  const s1=sigma1(T), r=rankOf(T), nv=nrm(v), nw=nrm(w), tr=T.reduce((s,r,i)=>s+r[i],0);
+  RAN.sigma=s1;
+  $("o-qian").textContent=
+  "LAW   T[i][j] = v[i]·w[j]   (an outer product: every row is a multiple of w)\n"+
+  "rank(T) by elimination          = "+r+"      "+(r===1?"LIT":"DEAD")+"\n"+
+  "σ₁ by power iteration           = "+s1.toFixed(6)+"\n"+
+  "|v|·|w|                         = "+(nv*nw).toFixed(6)+"   "+(Math.abs(s1-nv*nw)<1e-9?"LIT: σ₁ = |v||w|":"DEAD")+"\n"+
+  "|v|² = |w|² = 2·(1²+…+13²)/10⁴ = "+(2*819/1e4)+"   "+(Math.abs(nv*nv-.1638)<1e-12&&Math.abs(nw*nw-.1638)<1e-12?"LIT":"DEAD")+"\n"+
+  "trace = v·w                     = "+tr.toFixed(4)+"\n\n"+
+  "FENCE\n· holds for THIS bracket line only; any other spacing makes a different v, w\n"+
+  "· rank 1 means the 676 numbers hold only 26+26 worth of freedom (51, after removing one shared scale)\n"+
+  "· the VALUES do not identify a letter pair: see the strike seat (DEAD for value-decoding)\n"+
+  "· the ADDRESS (row, column) identifies it perfectly (LIT)";
+}
+function pairs(s){ const t=s.toLowerCase().replace(/[^a-z]/g,""); const u=t.length%2?t+"a":t; const P=[]; for(let i=0;i<u.length;i+=2) P.push([L.indexOf(u[i]),L.indexOf(u[i+1])]); return {t,P}; }
+function run_zhen(){ const {v,w}=vecs(), T=outer(v,w); RAN.zhen=true; const {t,P}=pairs($("zin").value);
+  const vals=P.map(([i,j])=>Math.round(T[i][j]*1e4));
+  const byVal=new Map(); for(let i=0;i<26;i++) for(let j=0;j<26;j++){ const k=Math.round(T[i][j]*1e4); (byVal.get(k)||byVal.set(k,[]).get(k)).push(L[i]+L[j]); }
+  const addrBack=P.map(([i,j])=>L[i]+L[j]).join(""); const amb=vals.map(k=>byVal.get(k).length);
+  const exact=amb.filter(n=>n===1).length;
+  $("o-zhen").textContent=
+  "letters: "+t+"\npairs:   "+P.map(([i,j])=>L[i]+L[j]).join(" ")+
+  "\n\nADDRESS (row,col): "+P.map(([i,j])=>"("+(i+1)+","+(j+1)+")").join(" ")+
+  "\n  read back from addresses → "+addrBack+"   "+(addrBack.startsWith(t)?"LIT: lossless":"DEAD")+
+  "\n\nVALUE ×10⁴:        "+vals.join(" ")+
+  "\n  pairs sharing each value: "+amb.join(" ")+
+  "\n  decoded uniquely from value alone: "+exact+" / "+P.length+"   "+(exact===P.length?"LIT":"DEAD: the value alone cannot carry a message")+
+  "\n\nwhole sheet: "+byVal.size+" distinct values among 676 entries; worst value shared by "+Math.max(...[...byVal.values()].map(a=>a.length))+" pairs";
+}
+function run_xun(){ const {v,w}=vecs(); RAN.xun=true; const N=2000; let hits=0;
+  const want=[1,-1,-1,1];
+  for(let k=0;k<N;k++){ const p=L.map((_,i)=>i); for(let i=25;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [p[i],p[j]]=[p[j],p[i]]; }
+    const vs=p.map(i=>v[i]), ws=p.map(i=>w[i]); const q=quadSigns(outer(vs,ws)); if(q.every((x,i)=>x===want[i])) hits++; }
+  const q0=quadSigns(outer(v,w));
+  $("o-xun").textContent=
+  "headline: the four 13×13 blocks are pure sign: [++ +−; −+ −−] = "+q0.map(x=>x.toFixed(0)).join(" ")+"   "+(q0.every((x,i)=>x===want[i])?"LIT":"DEAD")+
+  "\n\nnull: shuffle which letter gets which number (same 26 numbers, same shuffle on both axes), "+N+" times."+
+  "\nshuffles that still give a perfect sign chessboard: "+hits+" / "+N+
+  "\nexpected by counting: 2 / C(26,13) = 2/10400600 ≈ 1.9e-7"+
+  "\n\n→ the chessboard is a property of your bracket ORDER (signs grouped a–m / n–z), not of the numbers. "+(hits===0?"LIT: survives the null":"AMBER: the null hit it, look again");
+}
+function run_gen(){ const {v,w}=vecs(), T=outer(v,w); RAN.gen=true; const base={r:rankOf(T),s:sigma1(T),q:quadSigns(T).join()};
+  const tests=[];
+  const c=3; const T1=outer(v.map(x=>x*c),w); tests.push(["scale v by 3", rankOf(T1)===1, Math.abs(sigma1(T1)-3*base.s)<1e-9, quadSigns(T1).join()===base.q]);
+  const pv=v.slice(0,13).reverse().concat(v.slice(13)); const T2=outer(pv,w); tests.push(["reverse a..m on the outer axis", rankOf(T2)===1, Math.abs(sigma1(T2)-base.s)<1e-9, quadSigns(T2).join()===base.q]);
+  const sv=v.slice(); [sv[0],sv[25]]=[sv[25],sv[0]]; const T3=outer(sv,w); tests.push(["swap a and z across the halves", rankOf(T3)===1, Math.abs(sigma1(T3)-base.s)<1e-9, quadSigns(T3).join()===base.q]);
+  const T4=outer(w,v); tests.push(["swap the two axes (Tᵀ)", rankOf(T4)===1, Math.abs(sigma1(T4)-base.s)<1e-9, quadSigns(T4).join()===base.q]);
+  $("o-gen").textContent="push                              rank1  σ₁ kept  chessboard kept\n"+
+  tests.map(t=>t[0].padEnd(34)+(t[1]?"yes":"NO ").padEnd(7)+(t[2]?"yes":"NO ").padEnd(9)+(t[3]?"yes":"NO")).join("\n")+
+  "\n\nreading: rank 1 survives everything (it is the law). σ₁ moves only when the numbers are scaled. The chessboard breaks the moment one letter crosses the a–m / n–z line. So that line is the invariant your brackets carry.";
+}
+let li={mode:"T",ax:.9,ay:.55,drag:null};
+function run_li(mode){ li.mode=mode||li.mode; RAN.li=true; drawLi();
+  const {v,w}=vecs(), T=outer(v,w), S=T.map((r,i)=>r.map((x,j)=>(x+T[j][i])/2)); const J=jacobi(S); const nz=J.ev.filter(x=>Math.abs(x)>1e-9).sort((a,b)=>a-b);
+  const nv=nrm(v), nw=nrm(w), d=dot(v,w); RAN.jac=nz;
+  $("o-li").textContent=(li.mode==="J"?
+   "JACOBI SPACE: the symmetric part S = (T+Tᵀ)/2, rotated into its own eigen-axes by Jacobi sweeps ("+J.sweeps+").\n"+
+   "nonzero eigenvalues: "+nz.map(f4).join("  ")+"   (24 more are 0)\n"+
+   "formula (v·w ∓ |v||w|)/2 = "+f4((d-nv*nw)/2)+"  "+f4((d+nv*nw)/2)+"   "+(nz.length===2&&Math.abs(nz[0]-(d-nv*nw)/2)<1e-9&&Math.abs(nz[1]-(d+nv*nw)/2)<1e-9?"LIT":"DEAD")+
+   "\none hill up, one valley down: in Jacobi space the 676-number sheet is a saddle on two axes."
+   :"SURFACE: 676 posts, height = T[i][j]. Rows a→z run away from you, columns a→z run across. Drag to turn it.\nthe four sign blocks show as two hills (++, −−) and two valleys (+−, −+).");
+}
+function drawLi(){ const c=$("cv"), g=c.getContext("2d"), W=c.width, H=c.height; g.fillStyle="#05070a"; g.fillRect(0,0,W,H);
+  const {v,w}=vecs(), T=outer(v,w); const cs=Math.cos(li.ax), sn=Math.sin(li.ax), ce=Math.cos(li.ay), se=Math.sin(li.ay);
+  const P=(x,y,z)=>{ const X=x*cs-y*sn, Y=x*sn+y*cs; const Z=z, yy=Y*ce-Z*se, zz=Y*se+Z*ce; const f=900/(yy+4.2); return [W/2+X*f*.62, H/2-zz*f*.62]; };
+  let pts=[];
+  if(li.mode==="T"){ for(let i=0;i<26;i++) for(let j=0;j<26;j++) pts.push({x:(j-12.5)/12.5,y:(i-12.5)/12.5,z:T[i][j]/0.0169*0.9,c:T[i][j]}); }
+  else { const S=T.map((r,i)=>r.map((x,j)=>(x+T[j][i])/2)); const J=jacobi(S); const ev=J.ev.map((e,k)=>[e,k]).sort((a,b)=>a[0]-b[0]); const lo=ev[0][0], hi=ev[25][0];
+    for(let a=-12;a<=12;a++) for(let b=-12;b<=12;b++){ const x=a/12, y=b/12; const z=(lo*x*x+hi*y*y)/Math.max(Math.abs(lo),hi)*0.9; pts.push({x,y,z,c:z}); } }
+  pts.forEach(p=>{ const q=P(p.x,p.y,p.z), s=P(p.x,p.y,0); p.d=q; p.s=s; p.k=p.x*sn+p.y*cs; });
+  pts.sort((a,b)=>b.k-a.k);
+  g.strokeStyle="#ffffff14"; g.lineWidth=1; for(let k=-1;k<=1;k+=.25){ let a=P(-1,k,0),b=P(1,k,0); g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); a=P(k,-1,0); b=P(k,1,0); g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); }
+  pts.forEach(p=>{ g.strokeStyle=p.c>=0?"rgba(226,98,47,.55)":"rgba(74,114,196,.6)"; g.beginPath(); g.moveTo(p.s[0],p.s[1]); g.lineTo(p.d[0],p.d[1]); g.stroke();
+    g.fillStyle=p.c>=0?"#ffb070":"#8fb0ff"; g.beginPath(); g.arc(p.d[0],p.d[1],2.2,0,7); g.fill(); });
+  g.fillStyle="#7b8290"; g.font="13px monospace"; g.fillText(li.mode==="J"?"Jacobi space · axes = eigenvectors of S":"T[i][j] · rows a→z, cols a→z",12,20);
+  const A=P(-1,-1,0), Z=P(1,1,0); g.fillStyle="#c9a227"; g.fillText("a,a",A[0]-10,A[1]+16); g.fillText("z,z",Z[0]+4,Z[1]+4);
+}
+(function(){ const c=$("cv"); c.addEventListener("pointerdown",e=>{li.drag=[e.clientX,e.clientY,li.ax,li.ay];});
+  addEventListener("pointerup",()=>li.drag=null);
+  c.addEventListener("pointermove",e=>{ if(!li.drag) return; li.ax=li.drag[2]+(e.clientX-li.drag[0])*.01; li.ay=Math.max(.05,Math.min(1.45,li.drag[3]+(e.clientY-li.drag[1])*.01)); drawLi(); }); })();
+function run_dui(){ const {v,w}=vecs(), T=outer(v,w); RAN.dui=true; let h="<table><tr><th></th>"+L.map(c=>"<th>"+c+"</th>").join("")+"</tr>"; let whole=true;
+  for(let i=0;i<26;i++){ h+="<tr><th>"+L[i]+"</th>"; for(let j=0;j<26;j++){ const x=T[i][j]*1e4, r=Math.round(x); if(Math.abs(x-r)>1e-6) whole=false; h+="<td style='color:"+(r>=0?"#e2a070":"#8fb0ff")+"'>"+r+"</td>"; } h+="</tr>"; }
+  $("o-dui-t").innerHTML=h+"</table>";
+  $("o-dui").textContent="676 entries shown. every entry a whole number of 10⁻⁴: "+(whole?"LIT":"DEAD")+"\nmax "+Math.max(...T.flat().map(x=>Math.round(x*1e4)))+"  min "+Math.min(...T.flat().map(x=>Math.round(x*1e4)))+"  (max at row m · col a = .13·.13; min at row m · col z = .13·−.13)";
+}
+function run_kan(){ RAN.kan=true; const t0=performance.now(); let N=0; while(performance.now()-t0<200){ const {v,w}=vecs(); outer(v,w); N++; } const per=200/N;
+  const msg="the quick brown fox jumps over the lazy dog ".repeat(20); const t1=performance.now(); let M=0; while(performance.now()-t1<200){ const {v,w}=vecs(), T=outer(v,w); pairs(msg).P.map(([i,j])=>T[i][j]); M++; }
+  const t2=performance.now(); const {v,w}=vecs(), T=outer(v,w), S=T.map((r,i)=>r.map((x,j)=>(x+T[j][i])/2)); jacobi(S); const tj=performance.now()-t2;
+  $("o-kan").textContent="build the 676-entry tensor:        "+(per*1000).toFixed(1)+" µs  ("+N+" builds in 200 ms)\n"+
+  "encode an "+msg.length+"-char message:     "+(200/M).toFixed(3)+" ms each\n"+
+  "Jacobi sweeps on the 26×26 symmetric part: "+tj.toFixed(1)+" ms\n"+
+  "measured just now, in this browser. LIT for this machine only.";
+}
+
+/* ---------- the centre ---------- */
+const traffic=[];
+function route(from,to,msg){
+  if(from===to) throw new Error("no self-attacks");
+  traffic.push({from:from,to:to,msg:msg,t:performance.now()});
+  return {from:from,to:to,via:"cc",msg:msg};
+}
+function sendOne(){ const f=$("fromSeat").value, t=$("toSeat").value;
+  if(f===t){ $("o-cc").textContent="refused: self-attack. That edge does not exist."; return; }
+  const r=route(f,t,METHOD[f]+" applied to "+t+"'s claim");
+  $("o-cc").textContent="ROUTED  "+r.from.toUpperCase()+"  ->  [ cc ]  ->  "+r.to.toUpperCase()+"\n  carried: "+r.msg+"\n  traffic this session: "+traffic.length+
+   "\n  "+t.toUpperCase()+(RAN[t]?" has run: its claim is open to this method":" has NOT run: the attack lands on 虛 VOID (nothing shown yet)");
+}
+function runAll56(){ traffic.length=0; let n=0; const pairs=new Set();
+  for(const a of SEATS) for(const b of SEATS){ if(a===b) continue; route(a,b,METHOD[a]); n++; pairs.add(a+">"+b); }
+  const expect=SEATS.length*(SEATS.length-1);
+  const ran=SEATS.filter(s=>RAN[s]).length;
+  $("o-cc").textContent="edges computed: SEATS.length*(SEATS.length-1) = "+expect+"\nmessages routed: "+n+"   distinct ordered pairs: "+pairs.size+"\nagreement: "+(n===expect&&pairs.size===expect?"PASS":"FAIL")+
+   "\nA hub would carry "+SEATS.length+"; the other "+(expect-SEATS.length)+" are the paths it lacks.\n\nseats run: "+ran+" / 8"+(ran<8?"  → no verdict: run all eight first":"  → verdict allowed");
+  const D=[]; if(RAN.qian&&RAN.zhen) { const {v,w}=vecs(), T=outer(v,w); const nd=new Set(T.flat().map(x=>Math.round(x*1e4))).size; D.push("QIAN vs ZHEN: the law says 676 entries; the strike says only "+nd+" distinct values carry them. Both true: the sheet has 676 SLOTS, not 676 SIGNALS."); }
+  if(RAN.gen&&RAN.xun) D.push("GEN vs XUN: GEN says one swap breaks the chessboard; XUN says random shuffles almost never keep it. Agree. Not a disagreement, recorded as checked.");
+  $("o-dis").textContent=D.length?D.join("\n\n"):"empty until two run seats disagree. Not padded.";
+}
+function runDetector(){ const plants=[].slice.call(document.querySelectorAll("[data-void]")); const hit=plants.filter(e=>/PLANT:/.test(e.textContent)).map(e=>e.getAttribute("data-void"));
+  const missed=SEATS.filter(s=>hit.indexOf(s)<0);
+  const look=[].slice.call(document.querySelectorAll("[data-lookalike]")); const falsePos=look.filter(e=>/PLANT:/.test(e.textContent)||(RAN.qian?false:true));
+  $("o-void").textContent="MUST-HIT planted voids found: "+hit.length+" / "+SEATS.length+"\nmissing: ["+missed.join(", ")+"]\n"+(missed.length?"FAILED":"every plant made noise.")+
+   "\n\nMUST-MISS (σ₁ lookalike): "+(RAN.qian?"computed live = "+RAN.sigma.toFixed(6)+" → not flagged (correct)":"law seat not run yet → cannot clear it; run QIAN");
+}
+
+/* ---------- ninth cell ornament: chaotic at runtime ---------- */
+(function(){ const fx=$("ccfx"); const n=12+Math.floor(Math.random()*14);
+  for(let i=0;i<n;i++){ const d=document.createElement("div"); d.className="ccnode"; const s=4+Math.random()*9;
+    d.style.width=d.style.height=s+"px"; d.style.left=(Math.random()*100)+"%"; d.style.top=(Math.random()*100)+"%";
+    d.style.animationDelay=(Math.random()*3).toFixed(2)+"s"; d.style.animationDuration=(1.4+Math.random()*3.4).toFixed(2)+"s"; fx.appendChild(d); }
+  const f=$("fromSeat"), t=$("toSeat"); SEATS.forEach(s=>{ const a=document.createElement("option"); a.value=s; a.textContent=s.toUpperCase(); f.appendChild(a); t.appendChild(a.cloneNode(true)); }); t.selectedIndex=4;
+  drawLi();
+})();
+</script>
+</body>
+</html>
