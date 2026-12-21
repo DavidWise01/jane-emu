@@ -7,7 +7,7 @@
 // Known-bad: delete one door on a two-door route; the answer MUST change (silence would mean she isn't reading the sheet).
 // Disclosed limit: the seal is a checksum, not a fingerprint; two different sheets with the same seal are searched for and reported.
 const fs=require('fs'), path=require('path'), cp=require('child_process'), os=require('os');
-const core=require('../src/core.js'), {makeWNES}=require('../src/wnes.js'), {Navigator,Reason13,T13,N13}=require('../src/nav.js');
+const core=require('../src/core.js'), {makeWNES}=require('../src/wnes.js'), {Navigator,Reason13,T13,N13,Witness}=require('../src/nav.js');
 global.atob=global.atob||(s=>Buffer.from(s,'base64').toString('binary')); eval(fs.readFileSync(path.join(__dirname,'../src/wasm_adapter.js'),'utf8')+';global.WasmNES=WasmNES;');
 function rng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
 const res=[], chk=(m,c)=>{ res.push(!!c); console.log((c?'  LIT  ':'  DEAD ')+m); };
@@ -37,4 +37,17 @@ function bfs(F,n,x,y){ if(x===y) return 0; const d=new Array(n).fill(-1); d[x]=0
   chk('every conclusion round-trips through the ±13 code', C.length>0&&C.every(c=>N13.dec(c.code)===c.text));
   const levelRoom=(()=>{ for(const c of nav.map.values()){ sim.load(c.s); if(sim.ram[8]) return R.letter(Reason13.roomOf(c.sig)); } return -1; })();
   const k=R.reach(start,levelRoom); chk(`she concludes the room the level is in (${'abcdefghijklmnopqrstuvwxyz'[levelRoom]}, truth read only here) is reachable from power-on: ${k} doors`, k>0);
+  // v3.7.1 WITNESS: the real console from power-on, nobody touching it for 900 frames, then START pressed every 30 frames; room changes are
+  // witnessed with whether a button was down. Known-bad: the same run with every change marked 'pressed' must report nothing moving by itself.
+  { const n2=new core.NES(rom); n2.apu.synth=false; const nv=new Navigator(sim,{rng:rng(2),eye:'view'}); nv.see(n2.save(),n2.frame,n2.ram);
+    const W=[], wt=new Witness(3,30); for(let f=0;f<2400;f++){ const pad=(f>=900&&f<904)||(f>=1500&&f<1504)?0x08:0; if(pad) wt.press(f); n2.pads[0]=pad; n2.runFrame();
+      if(f%15===0){ const w=wt.step(Reason13.roomOf(nav.look(n2)),f); if(w) W.push([...w,f]); } }
+    const R2=new Reason13(); for(const [x,y,p] of W) R2.witness(x,y,p); const C2=R2.conclude(0).map(c=>c.text);
+    console.log('  witnessed:',W.map(w=>(w[2]?'PRESS ':'self ')+'f'+w[3]).join(' · ')); C2.forEach(t=>console.log('   JANE: '+t));
+    const selfLine=C2.find(t=>t.startsWith('the game moved me by itself')), early=W.filter(w=>w[3]<900), late=W.filter(w=>w[3]>=900);
+    chk(`settled room changes: ${W.length} in 2400 frames (with no learned noise mask the same run flickered 149 times); before any press ${early.length}, all called 'by itself'; ${late.length} credited to the two START presses`, W.length<20&&early.every(w=>!w[2])&&late.length>=1&&late.length<=2&&!!selfLine);
+    const R3=new Reason13(); for(const [x,y] of W) R3.witness(x,y,true); chk('known-bad: the same run with every change marked pressed reports nothing moving by itself', !R3.conclude(0).some(c=>c.text.startsWith('the game moved')));
+    { const w=new Witness(3,30); w.step('A',0); w.press(100); for(let f=105;f<=150;f+=15) w.press(f); let r=null; for(let f=105;f<=150&&!r;f+=15) r=w.step('B',f);
+      chk('known-bad for the bug the page caught: pressed at 100, room changes at 105, presses keep coming; the change must still be credited to a press', r&&r[2]===true); }
+    const R4=new Reason13(); R4.letter('p'); R4.letter('q'); R4.letter('lonely'); R4.fact(0,1); chk('a room seen with no door in or out is named as such: '+R4.conclude(0).map(c=>c.text).pop(), R4.conclude(0).some(c=>c.text==='i saw c but never a door in or out')); }
   console.log(`  ${res.filter(Boolean).length} LIT / ${res.length-res.filter(Boolean).length} DEAD`); process.exit(res.every(Boolean)?0:1); })();

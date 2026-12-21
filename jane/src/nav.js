@@ -547,8 +547,24 @@ Navigator.prototype.poolIn=function(p,checks){ if(!p||p.v!==POOL_VERSION||p.eye!
 // number for everything she knows, the seal  v'Fw = sum over facts of T[x][y]  (a checksum: two different fact sheets CAN share it).
 const T13=(()=>{ const v=[], w=[]; for(let i=0;i<26;i++){ v.push(i<13?(i+1)/100:(i-26)/100); w.push(i<13?(13-i)/100:-(i-12)/100); } return {v,w,at:(i,j)=>v[i]*w[j]}; })();
 const ABC='abcdefghijklmnopqrstuvwxyz';
+// v3.7.1 the witness: a room change counts only when the new room HOLDS for `stable` looks in a row (tested: without it an intro's animation
+// flipped the room name 149 times in 2400 frames and made doors both ways). pressed = a button went down between the last settled room and the
+// moment the new one first showed (minus `lead` frames: a press acts a little before the screen changes)
+class Witness{ constructor(stable=3,lead=30){ this.stable=stable; this.lead=lead; this.room=null; this.cand=null; this.n=0; this.candAt=0; this.settledAt=0; this.presses=[]; }
+  press(frame){ const P=this.presses; if(P[P.length-1]!==frame) P.push(frame); if(P.length>256) P.shift(); }
+  step(room,frame){ if(this.room==null){ this.room=room; this.settledAt=frame; return null; }
+    if(room===this.room){ this.cand=null; this.n=0; return null; }
+    if(room!==this.cand){ this.cand=room; this.n=1; this.candAt=frame; } else this.n++;
+    if(this.n<this.stable) return null;
+    // ANY press in the window (fixed: v3.7.1 first used only the LATEST press, and she keeps pressing after the screen changes, so on the
+    // page the START that took her into the map was called 'by itself')
+    const lo=this.settledAt-this.lead, hi=this.candAt; const out=[this.room,room,this.presses.some(p=>p>=lo&&p<=hi)]; this.room=room; this.settledAt=frame; this.cand=null; this.n=0; return out; } }
 class Reason13{
-  constructor(){ this.name=new Map(); this.F=Array.from({length:26},()=>new Uint8Array(26)); this.over=0; }
+  constructor(){ this.name=new Map(); this.F=Array.from({length:26},()=>new Uint8Array(26)); this.over=0; this.byPress=new Set(); this.byItself=new Set(); }
+  // v3.7.1: a room change SEEN on the real console (whoever played: Jane, the reflex, you). pressed = a button was down just before.
+  // tested on the user's real run: 3 of 10 rooms had no door in or out, because moves made while someone else held the pad never reached
+  // her map; and a 6-room chain with 'no way back' was the game's intro running by itself (time, not places)
+  witness(fromRoom,toRoom,pressed){ const x=this.letter(fromRoom), y=this.letter(toRoom); if(x<0||y<0||x===y) return false; this.fact(x,y); (pressed?this.byPress:this.byItself).add(x*26+y); return true; }
   static roomOf(k){ if(k==null) return null; const i=String(k).indexOf(':'); return i<0?String(k):String(k).slice(0,i); }
   letter(room){ if(!this.name.has(room)){ if(this.name.size>=26){ this.over++; return -1; } this.name.set(room,this.name.size); } return this.name.get(room); }
   fact(x,y){ if(x<0||y<0||x===y) return false; const had=this.F[x][y]; this.F[x][y]=1; return !had; }
@@ -573,10 +589,14 @@ class Reason13{
     if(cant.length) lines.push('from '+ABC[start]+' i cannot reach '+cant.join(' '));
     const back=[]; for(let y=0;y<n;y++) if(y!==start&&this.reach(start,y)>0&&this.reach(y,start)<0) back.push(ABC[y]);
     if(back.length) lines.push('no way back from '+back.join(' '));
+    const self=[...this.byItself].filter(d=>!this.byPress.has(d)).map(d=>ABC[(d/26)|0]+' to '+ABC[d%26]);
+    if(self.length) lines.push('the game moved me by itself '+self.join(' '));
+    const alone=[]; for(let y=0;y<n;y++){ let any=false; for(let x=0;x<n;x++) if(this.F[x][y]||this.F[y][x]) any=true; if(!any) alone.push(ABC[y]); }
+    if(alone.length) lines.push('i saw '+alone.join(' ')+' but never a door in or out');
     return lines.map(t=>({text:t, code:N13.enc(t)})); }
   // a question in the code or in letters: two rooms -> the answer
   ask(q){ let t=String(q).trim(); if(/^[-0-9 .]+$/.test(t)) t=N13.dec(t); const r=t.toLowerCase().replace(/[^a-z]/g,''); if(r.length<2) return null;
     const x=ABC.indexOf(r[0]), y=ABC.indexOf(r[1]); if(x>=this.n()||y>=this.n()) return {x,y,k:null,text:'i have not seen room '+(x>=this.n()?r[0]:r[1])+' yet'};
     const k=this.reach(x,y); const text=k<0?r[0]+' never reaches '+r[1]:k===0?'same room':r[0]+' reaches '+r[1]+' in '+k+' door'+(k>1?'s':'');
     return {x,y,k,text,code:N13.enc(text),address:'('+(x+1)+','+(y+1)+')'}; } }
-if(typeof module!=='undefined') module.exports={Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};

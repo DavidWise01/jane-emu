@@ -751,3 +751,21 @@ The user: "yes now build it into jane as a reasoning skill please" (the tensor f
 - Only 26 rooms fit on the sheet. Rooms past z are counted and reported, not dropped silently.
 - AMBER: on the page, after 90 s she was in the level on one run and not on another (map 129 places, still in the intro). Exploring on the page varies from run to run; this is not new in v3.7.
 - Fixed while building: the REASON block was first inserted inside the line Jane speaks into, and her first sentence erased it. The page test caught it.
+
+### v3.7.1: she witnesses, and knows when the game moved her (2026-12-21)
+From the user's own run: 10 rooms, 6 doors, and two things wrong with what she could see.
+- **h, i and j had no door in or out.** She had seen them, but moves made while someone else held the pad never reached her map.
+- **a→b→c→d→e→f had "no way back".** All of b–g share one scroll value, and the room changed with nothing pressed: that was the intro running by itself (time, not places).
+- The seal helped here. The chain a..f accounts for 140 of her seal of 175. The missing 35 fits only the door **e→g**, and that is also the only sixth door that reproduces all four of her sentences. AMBER: this assumes the chain follows the letters in the order she saw them.
+
+**The fix** (`nav.js: Witness, Reason13.witness`):
+- Every 15 frames the page looks at the real console, whoever is playing, and settles a room change only when the new room **holds for 3 looks**.
+- Each settled change is credited to a press if **any** button or key went down between the last settled room (minus 30 frames) and the first look at the new one.
+- New conclusions: "the game moved me by itself x to y" and "i saw x but never a door in or out".
+
+**Results.** `t_reason.js` 10/0 · `t_reason_page.py` 8/0.
+- With her learned noise mask: from power-on, the change into the intro is called "by itself", and the change into the map is credited to START.
+- Without a learned mask, the same run flickered 149 times. That's why a change only counts once it settles.
+- On the page, both ways into the map room were credited to presses.
+- Known-bads: marking every change "pressed" removes the "by itself" line. And the exact bug the page caught (only the latest press was checked, and she keeps pressing after the screen changes) is now a test.
+- AMBER: presses by the older reward driver (Jane/Toph/Patricia mode) don't reach the witness yet. Only the explorer, the reflex and your keys do.

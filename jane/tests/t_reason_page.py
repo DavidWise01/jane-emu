@@ -13,6 +13,10 @@ with sync_playwright() as p:
     pg.click('#run'); pg.wait_for_function('__jane.NAV.on&&__jane.NAV.nav',timeout=10000)
     pg.wait_for_timeout(90000); inlvl=pg.evaluate('__jane.nes.ram[8]'); print('    after 90 s: in the level =',inlvl,'(truth, not used by her) · status:',pg.inner_text('#st2')[:80])
     print('step2',flush=True); pg.click('#rsGo'); print('step3',flush=True); o=pg.evaluate("document.getElementById('rsOut').textContent"); print('   '+o.replace('\n','\n   '))
+    wit=pg.evaluate("__jane.RS.wit.map(w=>[w[0].slice(0,10),w[1].slice(0,10),w[2]])"); now=pg.evaluate("Reason13.roomOf(__jane.NAV.nav.look(__jane.nes)).slice(0,10)")
+    print('    witnessed on the real console:',wit,'· she is now in',now)
+    into=[w for w in wit if w[1]==now]
+    chk(f"v3.7.1: the way into the map room (this cartridge needs START for it) was witnessed and credited to a press: {into}", len(into)>=1 and all(w[2] for w in into))
     chk('REASON lists her rooms and her conclusions in the ±13 code', 'JANE:' in o and '⇢' in o and ' = ' in o)
     ok=pg.evaluate("(()=>{ const R=__jane.RS.r; const C=R.conclude(R.letter(Reason13.roomOf(__jane.NAV.nav.startKeyNow()))); return C.every(c=>N13.dec(c.code)===c.text); })()")
     chk('every conclusion on the page decodes back to its words', ok)
