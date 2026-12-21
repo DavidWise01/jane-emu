@@ -20,22 +20,25 @@ function makeMapper(cart,nes){
   const prg=cart.prg, chr=cart.chr, P=prg.length, C=chr.length;
   const m={id:cart.mapper, prgRam:new Uint8Array(8192), mirror:cart.mirror, irq:false,
     prgRead(a){ return 0; }, prgWrite(a,v){}, chrRead(a){ return chr[a%C]; }, chrWrite(a,v){ if(cart.chrRam) chr[a%C]=v; }, scanline(){}, state(){ return {}; }, load(s){} };
-  const p16=(bank,a)=>prg[((bank*16384)+(a&0x3fff))%P], p8=(bank,a)=>prg[((bank*8192)+(a&0x1fff))%P];
-  if(m.id===0){ m.prgRead=a=>prg[(a-0x8000)%P]; }
-  else if(m.id===2){ let bank=0; m.prgRead=a=>a<0xc000?p16(bank,a):p16(P/16384-1,a); m.prgWrite=(a,v)=>{ bank=v&0xff; }; m.state=()=>({bank}); m.load=s=>{ bank=s.bank; }; }
-  else if(m.id===3){ let cb=0; m.prgRead=a=>prg[(a-0x8000)%P]; m.prgWrite=(a,v)=>{ cb=v&3; }; m.chrRead=a=>chr[(cb*8192+a)%C]; m.state=()=>({cb}); m.load=s=>{ cb=s.cb; }; }
+  const o16=(bank,a)=>((bank*16384)+(a&0x3fff))%P, o8=(bank,a)=>((bank*8192)+(a&0x1fff))%P, p16=(bank,a)=>prg[o16(bank,a)], p8=(bank,a)=>prg[o8(bank,a)];
+  // v3.5 prgOff(a): where in the cartridge's ROM the CPU address a reads from right now. The dynarec caches compiled code by it.
+  if(m.id===0){ m.prgOff=a=>(a-0x8000)%P; m.prgRead=a=>prg[(a-0x8000)%P]; }
+  else if(m.id===2){ let bank=0; m.prgOff=a=>a<0xc000?o16(bank,a):o16(P/16384-1,a); m.prgRead=a=>a<0xc000?p16(bank,a):p16(P/16384-1,a); m.prgWrite=(a,v)=>{ bank=v&0xff; }; m.state=()=>({bank}); m.load=s=>{ bank=s.bank; }; }
+  else if(m.id===3){ let cb=0; m.prgOff=a=>(a-0x8000)%P; m.prgRead=a=>prg[(a-0x8000)%P]; m.prgWrite=(a,v)=>{ cb=v&3; }; m.chrRead=a=>chr[(cb*8192+a)%C]; m.state=()=>({cb}); m.load=s=>{ cb=s.cb; }; }
   else if(m.id===1){ let sh=0x10, ctrl=0x0c, c0=0, c1=0, pb=0;
     const setMir=()=>{ m.mirror=['single0','single1','vertical','horizontal'][ctrl&3]; };
-    m.prgRead=a=>{ const mode=(ctrl>>2)&3, last=P/16384-1, b=pb&0x0f, hi=(c0&0x10)&&P>262144?16:0;
-      if(mode<2) return prg[(((b&0x0e)+hi)*16384+(a-0x8000))%P];
-      if(mode===2) return a<0xc000?p16(hi,a):p16(b+hi,a); return a<0xc000?p16(b+hi,a):p16(Math.min(last,15+hi),a); };
+    m.prgOff=a=>{ const mode=(ctrl>>2)&3, last=P/16384-1, b=pb&0x0f, hi=(c0&0x10)&&P>262144?16:0;
+      if(mode<2) return (((b&0x0e)+hi)*16384+(a-0x8000))%P;
+      if(mode===2) return a<0xc000?o16(hi,a):o16(b+hi,a); return a<0xc000?o16(b+hi,a):o16(Math.min(last,15+hi),a); };
+    m.prgRead=a=>prg[m.prgOff(a)];
     m.prgWrite=(a,v)=>{ if(v&0x80){ sh=0x10; ctrl|=0x0c; setMir(); return; } const done=sh&1; sh=(sh>>1)|((v&1)<<4);
       if(done){ const r=(a>>13)&3; if(r===0){ ctrl=sh; setMir(); } else if(r===1) c0=sh; else if(r===2) c1=sh; else pb=sh; sh=0x10; } };
     m.chrRead=a=>{ if(ctrl&0x10){ return a<0x1000?chr[(c0*4096+a)%C]:chr[(c1*4096+(a&0xfff))%C]; } return chr[((c0&0x1e)*4096+a)%C]; };
     m.chrWrite=(a,v)=>{ if(!cart.chrRam) return; const i=(ctrl&0x10)?(a<0x1000?c0*4096+a:c1*4096+(a&0xfff)):((c0&0x1e)*4096+a); chr[i%C]=v; };
     m.state=()=>({sh,ctrl,c0,c1,pb}); m.load=s=>{ ({sh,ctrl,c0,c1,pb}=s); setMir(); }; setMir(); }
   else if(m.id===4){ const R=new Uint8Array(8); let sel=0, latch=0, cnt=0, en=false, reload=false; const n8=P/8192;
-    m.prgRead=a=>{ const s=(a>>13)&3, mode=(sel>>6)&1; let b; if(s===0) b=mode?n8-2:R[6]; else if(s===1) b=R[7]; else if(s===2) b=mode?R[6]:n8-2; else b=n8-1; return p8(b,a); };
+    m.prgOff=a=>{ const s=(a>>13)&3, mode=(sel>>6)&1; let b; if(s===0) b=mode?n8-2:R[6]; else if(s===1) b=R[7]; else if(s===2) b=mode?R[6]:n8-2; else b=n8-1; return o8(b,a); };
+    m.prgRead=a=>prg[m.prgOff(a)];
     const cIdx=a=>{ const inv=(sel>>7)&1; const x=inv?a^0x1000:a; let bank1k;
       if(x<0x0800) bank1k=(R[0]&0xfe)+((x>>10)&1); else if(x<0x1000) bank1k=(R[1]&0xfe)+((x>>10)&1); else bank1k=R[2+((x-0x1000)>>10)]; return (bank1k*1024+(a&0x3ff))%C; };
     m.chrRead=a=>chr[cIdx(a)]; m.chrWrite=(a,v)=>{ if(cart.chrRam) chr[cIdx(a)]=v; };
@@ -48,7 +51,7 @@ function makeMapper(cart,nes){
     m.state=()=>({R:Array.from(R),sel,latch,cnt,en,reload,mirror:m.mirror}); m.load=s=>{ R.set(s.R); ({sel,latch,cnt,en,reload}=s); m.mirror=s.mirror; }; }
   else if(m.id===9){ // MMC2 (Punch-Out!!): an 8 KB switchable bank at $8000, three fixed; two 4 KB CHR halves, each picked by a latch the PPU flips by reading tiles $FD/$FE
     let pb=0, c0fd=0, c0fe=0, c1fd=0, c1fe=0, l0=0xfe, l1=0xfe; const n8=P/8192;
-    m.prgRead=a=>a<0xa000?p8(pb,a):p8(n8-4+((a-0x8000)>>13),a);
+    m.prgOff=a=>a<0xa000?o8(pb,a):o8(n8-4+((a-0x8000)>>13),a); m.prgRead=a=>prg[m.prgOff(a)];
     m.prgWrite=(a,v)=>{ if(a>=0xa000&&a<0xb000) pb=v&0x0f; else if(a<0xc000&&a>=0xb000) c0fd=v&0x1f; else if(a<0xd000&&a>=0xc000) c0fe=v&0x1f;
       else if(a<0xe000&&a>=0xd000) c1fd=v&0x1f; else if(a<0xf000&&a>=0xe000) c1fe=v&0x1f; else if(a>=0xf000) m.mirror=(v&1)?'horizontal':'vertical'; };
     m.chrRead=a=>{ let v; if(a<0x1000) v=chr[((l0===0xfd?c0fd:c0fe)*4096+a)%C]; else v=chr[((l1===0xfd?c1fd:c1fe)*4096+(a&0xfff))%C];
@@ -128,7 +131,7 @@ class NES{
     this.cart=parseINES(romBytes); this.map=makeMapper(this.cart,this);
     this.ram=new Uint8Array(2048); this.vram=new Uint8Array(4096); this.pal=new Uint8Array(32); this.oam=new Uint8Array(256);
     this.frame=new Uint32Array(256*240); this.pads=[0,0]; this.padShift=[0,0]; this.strobe=0;
-    this.cyc=0; this.frames=0; this.trace=null; this.hooks={}; this.apu=new APU(this); this.opc=0;
+    this.cyc=0; this.frames=0; this.trace=null; this.hooks={}; this.apu=new APU(this); this.opc=0; this.jitPPU=true; this.jitCPU=true; this.jitSpin=true; this.blocks=new Map(); this.jitStats={compiled:0,ran:0,spun:0}; this.mapWrote=false;
     this.reset();
   }
   reset(){ const c=this; c.A=0; c.X=0; c.Y=0; c.S=0xfd; c.P=0x24; c.PC=c.rd(0xfffc)|(c.rd(0xfffd)<<8); c.cyc=7; c.nmiPend=false; c.stall=0;
@@ -164,7 +167,7 @@ class NES{
     if(a<0x4018){ this.apu.catchUp(this.cyc+this.opc); this.apu.write(a,v); return; }
     if(a<0x4020) return;
     if(a<0x8000){ if(a>=0x6000) this.map.prgRam[a-0x6000]=v; return; }
-    this.map.prgWrite(a,v); }
+    this.mapWrote=true; this.map.prgWrite(a,v); }
   // ---- CPU ----
   push(v){ this.wr(0x100|this.S,v); this.S=(this.S-1)&0xff; } pull(){ this.S=(this.S+1)&0xff; return this.rd(0x100|this.S); }
   nz(v){ this.P=(this.P&0x7d)|(v&0x80)|((v&0xff)?0:2); return v&0xff; }
@@ -187,6 +190,24 @@ class NES{
       if(on){ if(d===256) this.incY(); else if(d===257) this.v=(this.v&0xfbe0)|(this.t&0x041f); else if(d>=280&&d<=304) this.v=(this.v&0x841f)|(this.t&0x7be0); if(d===260&&(this.ctrl&0x18)) this.map.scanline(); } }
     this.dot++; if(this.dot>340||(s===261&&d===339&&this.odd&&on)){ this.dot=0; this.scan++; if(this.scan>261){ this.scan=0; this.odd=!this.odd; } }
   }
+  // v3.5 JUST IN TIME, picture chip: within one instruction's batch of dots nothing outside the PPU changes, so jump straight to the
+  // next dot where ppuDot does anything (an exact port of nes.c's nextEvent/ppuRun; the WASM core has always done this).
+  nextEvent(){ const s=this.scan, d=this.dot, on=(this.mask&0x18)!==0; let best=340; const C=x=>{ if(x>=d&&x<best) best=x; };
+    if(s<240){ C(1); if(this.hitDot>=0) C(this.hitDot); if(on){ C(256); C(257); C(260); } }
+    else if(s===241) C(1);
+    else if(s===261){ C(1); if(on){ C(256); C(257); C(260); if(d<=304) C(d<280?280:d); C(339); } }
+    return best; }
+  // passes of a spin loop of `it` cycles that surely end before anything the CPU could notice: the start of vertical blank (NMI, and
+  // the end of this frame's run), and, if interrupts are on, a mapper's scanline clock (MMC3's IRQ) or anything from the sound chip.
+  // Distances assume 341-dot lines (the odd-frame short line only makes things come 1 dot sooner), with a 12-dot margin.
+  spinPasses(it){ if(!this.jitSpin||it<=0||(this.apu.d&&this.apu.d.rem)) return 0;   /* a playing DMC sample steals CPU cycles: no skipping then */ const on=(this.mask&0x18)!==0, s=this.scan, d=this.dot;
+    const dist=(s1,d1)=>{ let ds=s1-s; if(ds<0||(ds===0&&d1<d)) ds+=262; return ds*341+(d1-d); };
+    let D=dist(241,1);
+    if(!(this.P&4)){ if(this.apu.irq()||(this.apu.mode===0&&!this.apu.irqInhibit)||(this.apu.d&&this.apu.d.irqEn)) return 0;
+      if(on&&(this.ctrl&0x18)&&this.map.id===4){ for(let k=0;k<263;k++){ const ss=(s+(d>260?1:0)+k)%262; if(ss<240||ss===261){ D=Math.min(D,dist(ss,260)); break; } } } }
+    const N=Math.floor((D-12)/(it*3)); return N>0?N:0; }
+  ppuRun(n){ if(!this.jitPPU){ for(let i=0;i<n;i++) this.ppuDot(); return; }
+    while(n>0){ const e=this.nextEvent(), skip=e-this.dot; if(skip>=n){ this.dot+=n; return; } this.dot+=skip; n-=skip; this.ppuDot(); n--; } }
   incY(){ let v=this.v; if((v&0x7000)!==0x7000) v+=0x1000; else { v&=0x8fff; let y=(v&0x3e0)>>5; if(y===29){ y=0; v^=0x800; } else if(y===31) y=0; else y++; v=(v&0xfc1f)|(y<<5); } this.v=v; }
   renderLine(y){ // whole scanline from the current loopy state; tile fetches go through the mapper in hardware order
     const bgOn=this.mask&8, spOn=this.mask&16, clipB=!(this.mask&2), clipS=!(this.mask&4);
@@ -209,7 +230,18 @@ class NES{
       if(s&&(!c||!spPri[x])) c=s; line[base+x]=this.pal[c?this.palIdx(0x3f00|c):0]; }
   }
   // ---- run ----
-  runFrame(){ const f=this.frames; let guard=0; while(this.frames===f&&guard++<200000){ const c=this.step(); this.cyc+=c; this.apu.catchUp(this.cyc); for(let i=0;i<c*3;i++) this.ppuDot(); } return this.frame; }
+  runFrame(){ const f=this.frames; let guard=0;
+    while(this.frames===f&&guard++<200000){
+      if(this.jitCPU&&this.PC>=0x8000&&!this.trace&&this.stall<=0&&!this.nmiPend&&((this.P&4)||!this.irqLine())){ const fn=this.block(this.PC); if(fn){ guard+=fn(this,f); continue; } }
+      const c=this.step(); this.cyc+=c; this.apu.catchUp(this.cyc); this.ppuRun(c*3); }
+    return this.frame; }
+  // ---- v3.5 DYNAREC (dynamic recompilation, "on the fly"): a run of 6502 instructions in ROM is translated once into one JavaScript
+  // function, cached by where it sits in the cartridge (physical ROM offset + CPU address), and the browser's own JIT makes machine
+  // code of it. What is baked in: the opcode decode, the operand bytes, the addressing mode. What is NOT changed: every instruction
+  // still runs the same semantics function as the interpreter, and after each one the sound and picture chips catch up and the block
+  // stops at once for the end of a frame, an NMI, an IRQ, a DMA stall or a mapper write. So it is cycle-for-cycle the interpreter.
+  block(pc){ const off=this.map.prgOff?this.map.prgOff(pc):-1; if(off<0) return null; const key=off*65536+pc, B=this.blocks||(this.blocks=new Map());
+    let fn=B.get(key); if(fn===undefined){ fn=compileBlock(this,pc); B.set(key,fn); this.jitStats.compiled++; } if(fn) this.jitStats.ran++; return fn; }
   rgba(out){ for(let i=0;i<61440;i++){ const p=NES_PALETTE[this.frame[i]&63], o=i*4; out[o]=p[0]; out[o+1]=p[1]; out[o+2]=p[2]; out[o+3]=255; } return out; }
   save(){ return {cpu:[this.A,this.X,this.Y,this.S,this.P,this.PC,this.cyc,this.nmiPend?1:0,this.stall],
     ppu:[this.ctrl,this.mask,this.status,this.oamAddr,this.v,this.t,this.fx,this.w,this.buf,this.scan,this.dot,this.odd?1:0,this.hitDot,this.frames],
@@ -297,4 +329,38 @@ const OPS=new Array(256), OPNAME=new Array(256);
 let _n=0; for(const m of T.matchAll(/([0-9A-F]{2})([A-Z]{3}) ([a-z]{2,3})(\d)/g)){ _n++;
   const op=parseInt(m[1],16); OPS[op]=[I[m[2]],m[3],+m[4]]; OPNAME[op]=m[2]; }
 if(_n!==T.split(/\s+/).filter(Boolean).length/2) throw Error('opcode table: '+_n+' entries parsed, text has more');
-if(typeof module!=='undefined') module.exports={NES,parseINES,NES_PALETTE,OPS,OPNAME};
+// ---- v3.5 block compiler. Reads code through rd() at compile time (ROM: no side effects). Ends a block at: a jump, call, return,
+// branch, BRK or interrupt return; the end of the 8 KB window it started in; an opcode it does not compile; 48 instructions.
+const JIT_MAX=48, JIT_END=new Set(['JMP','JSR','RTS','RTI','BRK','BPL','BMI','BVC','BVS','BCC','BCS','BNE','BEQ']);
+function compileBlock(c,pc0){ const win=pc0&0xe000, lines=[], F=[]; let pc=pc0, n=0;
+  const h=v=>'0x'+v.toString(16);
+  while(n<JIT_MAX){ const op=c.rd(pc), e=OPS[op]; if(!e) break; const name=OPNAME[op], mode=e[1], len={imp:1,acc:1,imm:2,zp:2,zpx:2,zpy:2,rel:2,izx:2,izy:2,abs:3,abx:3,aby:3,ind:3}[mode];
+    if(((pc+len-1)&0xe000)!==win||pc+len-1>0xffff) break;
+    const b1=len>1?c.rd(pc+1):0, b2=len>2?c.rd(pc+2):0, w=b1|(b2<<8), nx=(pc+len)&0xffff; let ad;
+    switch(mode){ case 'imp': case 'acc': ad='0'; break; case 'imm': ad=h(pc+1); break; case 'zp': ad=h(b1); break;
+      case 'zpx': ad='((('+h(b1)+')+c.X)&0xff)'; break; case 'zpy': ad='((('+h(b1)+')+c.Y)&0xff)'; break; case 'abs': ad=h(w); break;
+      case 'abx': ad='((a=('+h(w)+'+c.X)&0xffff),c.cross=('+h(w&0xff00)+')!==(a&0xff00),a)'; break;
+      case 'aby': ad='((a=('+h(w)+'+c.Y)&0xffff),c.cross=('+h(w&0xff00)+')!==(a&0xff00),a)'; break;
+      case 'ind': ad='(c.rd('+h(w)+')|(c.rd('+h((w&0xff00)|((w+1)&0xff))+')<<8))'; break;
+      case 'izx': ad='((z=('+h(b1)+'+c.X)&0xff),c.rd(z)|(c.rd((z+1)&0xff)<<8))'; break;
+      case 'izy': ad='((b=c.rd('+h(b1)+')|(c.rd('+h((b1+1)&0xff)+')<<8)),(a=(b+c.Y)&0xffff),c.cross=(b&0xff00)!==(a&0xff00),a)'; break;
+      case 'rel': ad=String(b1<0x80?b1:b1-256); break; default: ad=null; }
+    if(ad===null) break; F.push(e[0]);
+    // exactly step(): PC past the instruction, extra=0, opc for the sound chip's timing, the address, opc again, the operation
+    lines.push(`c.PC=${h(nx)}; c.extra=0; c.opc=${e[2]-1}; ad=${ad}; c.opc=${e[2]-1}+c.extra; F[${F.length-1}](c,ad,'${mode}'); cy=${e[2]}+c.extra;`,
+      `c.cyc+=cy; c.apu.catchUp(c.cyc); c.ppuRun(cy*3); k++;`);
+    n++; pc=nx;
+    if(JIT_END.has(name)){ break; }
+    lines.push(`if(c.frames!==f||c.nmiPend||c.stall>0||c.mapWrote||(!(c.P&4)&&c.irqLine())){ c.mapWrote=false; return k; }`); }
+  if(!n) return null;
+  // SPIN LOOP: the block is "JMP to itself", or one pure read of RAM (LDA/LDX/LDY/BIT/CMP/CPX/CPY, zero page or absolute below $2000
+  // or in save RAM) followed by a branch back to its start. Nothing it does changes anything, so until something outside the CPU
+  // happens every pass is identical: after one real pass, skip ahead (c.spin) to just short of the next such event
+  const ins=[]; { let p=pc0; for(let i=0;i<n;i++){ const e=OPS[c.rd(p)], m=e[1], L={imp:1,acc:1,imm:2,zp:2,zpx:2,zpy:2,rel:2,izx:2,izy:2,abs:3,abx:3,aby:3,ind:3}[m]; ins.push({name:OPNAME[c.rd(p)],m,p,w:L>2?c.rd(p+1)|(c.rd(p+2)<<8):c.rd(p+1),L}); p=(p+L)&0xffff; } }
+  const ramRead=x=>(x.m==='zp')||(x.m==='abs'&&(x.w<0x2000||(x.w>=0x6000&&x.w<0x8000)));
+  const spin=(n===1&&ins[0].name==='JMP'&&ins[0].m==='abs'&&ins[0].w===pc0)||(n===2&&['LDA','LDX','LDY','BIT','CMP','CPX','CPY'].includes(ins[0].name)&&ramRead(ins[0])&&ins[1].m==='rel'&&((ins[1].p+2+(ins[1].w<0x80?ins[1].w:ins[1].w-256))&0xffff)===pc0);
+  // only if nothing has happened during the pass just run (the last instruction of a block is not followed by the usual check)
+  const tail=spin?`if(c.PC===${h(pc0)}&&!c.mapWrote&&c.frames===f&&!c.nmiPend&&c.stall<=0&&((c.P&4)||!c.irqLine())){ const it=c.cyc-cyc0, N=c.spinPasses(it); if(N>0){ c.cyc+=N*it; c.apu.catchUp(c.cyc); c.ppuRun(N*it*3); k+=N*${n}; c.jitStats.spun+=N; } }\n`:'';
+  const body=`let a=0,b=0,z=0,ad=0,cy=0,k=0; const cyc0=c.cyc; c.mapWrote=false;\n${lines.join('\n')}\n${tail}c.mapWrote=false; return k;`;
+  return new Function('F',`return function blk_${pc0.toString(16)}(c,f){\n${body}\n};`)(F); }
+if(typeof module!=='undefined') module.exports={NES,parseINES,NES_PALETTE,OPS,OPNAME,compileBlock};

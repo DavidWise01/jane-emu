@@ -630,3 +630,64 @@ The user, with a screenshot of SMB3 on the memory eye: "take the memory eye and 
 - **Regressions:** `t_rays` 5/0 · `t_memory` 7/0 · `t_feel` 6/0 · `t_nav_page` 14/0 (it now selects the screen eye, which it tests) · `t_handback` LIT · `t_pool_page` 5/0 (it now uses the current eye's pool).
 
 **Not tested:** SMB3 itself, where each sprite takes a different OAM slot every frame and Mario is many sprites.
+
+## v3.5: a just-in-time engine (2026-12-21)
+The user: "make this a jit engine, just in time. or on the fly".
+
+**Flag on the term:** for an emulator, compiling the guest CPU's code at run time is called **dynamic recompilation** ("dynarec") or dynamic binary translation. JIT is the general idea.
+
+**Profile first** (JS core, test world cartridge, `--cpu-prof`):
+
+| Part | Share of time |
+| --- | --- |
+| Picture chip, one dot at a time (89,342 calls a frame), plus its loop | about 53% |
+| Drawing pixels | 21% |
+| CPU decode + execute (9,763 instructions a frame) | about 15% |
+| Sound chip | about 6% |
+
+So a CPU-only dynarec could win at most about 15%. Most of the win had to come from doing the other work just in time.
+
+**What's built.** The JS core (the console you watch) gets three things:
+1. **Picture chip, just in time** (`nextEvent`/`ppuRun`): within one instruction's batch of dots, it jumps straight to the next dot where anything happens. This is an exact port of what the WASM core already did.
+2. **Dynarec** (`compileBlock`): a run of 6502 code in ROM is translated once into one JavaScript function, and the browser compiles that to machine code.
+   - Cached by physical ROM offset + CPU address. Every mapper now has `prgOff(a)`, so code in a switched bank is a different block.
+   - Baked in: opcode decode, operand bytes, addressing mode.
+   - Unchanged: each instruction runs the interpreter's own semantics function. After each one the sound and picture chips catch up, and the block stops for the end of a frame, an NMI, an IRQ, a DMA stall or a mapper write.
+   - A block ends at a jump, call, return or branch, at the end of its 8 KB window, or after 48 instructions.
+3. **Spin-loop skip:** a block that is "JMP to itself", or one pure read of RAM followed by a branch back, changes nothing on each pass. After one real pass, it skips ahead to 12 dots short of the next thing the CPU could notice: vertical blank, and, with interrupts on, MMC3's scanline clock or any sound-chip IRQ (none at all while a DMC sample plays).
+
+**The WASM core** (Jane's imagining consoles) gets the same spin-loop skip in C. It looks for a spin only right after a short jump or branch back. The first version checked at every instruction and made the MMC3 test 38% slower.
+
+**Proof** (`tests/t_jit.js`): the interpreter exactly as it was (`tests/ref/core_interp.js`) and the new cores run side by side with the same presses. **21 LIT / 0 DEAD.**
+- **JS core:** the whole machine state (`save()`) and every pixel identical every frame, 3,000 frames each, on 11 ROMs: the CPU, interrupt, sound, picture-timing, sprite-hit, MMC1, and both MMC3 IRQ test ROMs, plus both world carts.
+- **WASM core:** RAM, every pixel, the CPU registers and the cycle count identical every frame, 600 frames each, on 6 ROMs.
+- **Known-bads, 4 of 4 caught:**
+  - a compiled block that loses a cycle every 1,000th run (frame 0);
+  - a picture chip that skips drawing scanline 100 (frame 2);
+  - a JS spin skip 500 dots too far (frame 3);
+  - a WASM spin skip 500 dots too far (frame 3, cycle count).
+- Earlier planted faults, now replaced: one never fired (that instruction never crossed a page in that cartridge); one changed nothing (dot 257 with the horizontal scroll at 0). The WASM check first compared only RAM and pixels and missed the 500-dot overshoot; it now compares the cycle count too.
+- **Unchanged:** nestest 8,991/8,991 · blargg 17/17 · `t_wasm` 6/6.
+
+**Speed, frames per second, 2.5 s each:**
+
+| ROM | JS before | JS now | WASM before | WASM now |
+| --- | ---: | ---: | ---: | ---: |
+| SMB3-like world cart | 514 | 1,435 (×2.8) | 1,173 | 2,124 (×1.8) |
+| blargg instr (CPU-heavy) | 475 | 644 (×1.4) | 1,465 | 2,479 (×1.7) |
+| sprite hit | 421 | 1,290 (×3.1) | 1,366 | 2,818 (×2.1) |
+| MMC3 IRQ timing (never spins) | 480 | 634 (×1.3) | 1,217 | 1,246 (×1.0) |
+
+- The dynarec alone (without the spin skip) was no faster than the picture-chip skip on CPU-heavy ROMs. The calls to the instruction semantics and the per-instruction catch-up dominate. Inlining the semantics is the next step.
+- My first WASM benchmark ran the core from power-on without loading a JS power-on state, which isn't how it's meant to be used, so it was timing garbage.
+
+**For Jane:**
+- **Main thread:** about 1 ms of main-thread time per emulated frame instead of about 2.4 ms.
+- **Exploration** (t_world, memory eye, SMB3-like cart, 2 seeds): identical results (into the level at frames 12,813 and 15,524), 57 s of wall time instead of 72 s.
+- **Real page:** time to the level is unchanged (46 to 61 s). The real console runs at real time, and her own thinking is the rest.
+
+**Page checks:**
+- `t_handback` LIT · `t_pool_page` 5/0.
+- `t_nav_page` 14/0 on 3 runs of 4. On 1 run, the screen-eye trio refused 3 of 295 claims, over its 1% line. **AMBER, borderline flaky.**
+
+**Toggles:** `__jane.jit(false)` turns all three off on the page's console. In node, set `nes.jitCPU`, `nes.jitPPU` and `nes.jitSpin`. In WASM, the exported global `SPIN`.

@@ -287,8 +287,37 @@ static int nextEvent(void){ int s=m.scan, d=m.dot, on=(m.mask&0x18)!=0, best=340
   #undef C
   return best; }
 static void ppuRun(int n){ while(n>0){ int e=nextEvent(), skip=e-m.dot; if(skip>=n){ m.dot+=n; return; } m.dot+=skip; n-=skip; ppuDot(); n--; } }
-int run_frame(void){ int f=m.frames, guard=0; while(m.frames==f&&guard++<200000){ int c=step(); m.cyc+=c; catchUp(m.cyc); ppuRun(c*3); } return m.frames!=f; }
-// run n frames holding one pad pattern (cycled), return nothing: used for rollouts
+/* v3.5 SPIN-LOOP SKIP (the same rule as core.js's dynarec): "JMP to itself", or one pure read of RAM (LDA/LDX/LDY/BIT/CMP/CPX/CPY,
+   zero page or absolute below $2000 or in save RAM) then a branch back. Each pass changes nothing, so after one real pass skip ahead to
+   just short of the next thing the CPU could notice: vertical blank, and with interrupts on, MMC3's scanline clock or the sound chip. */
+int SPIN=1, SPIN_EXTRA=0;
+static int spinLen(int pc,int *rlen){ if(pc<0x8000) return 0; int op=rd(pc);
+  if(op==0x4C){ int w=rd(pc+1)|(rd(pc+2)<<8); *rlen=3; return w==pc?1:0; }
+  int L=0, ok=0;
+  switch(op){ case 0xA5: case 0xA6: case 0xA4: case 0x24: case 0xC5: case 0xE4: case 0xC4: L=2; ok=1; break;
+    case 0xAD: case 0xAE: case 0xAC: case 0x2C: case 0xCD: case 0xEC: case 0xCC: { int w=rd(pc+1)|(rd(pc+2)<<8); L=3; ok=(w<0x2000)||(w>=0x6000&&w<0x8000); break; }
+    default: return 0; }
+  if(!ok) return 0; int b=rd(pc+L); if((b&0x1f)!=0x10) return 0;
+  int o=rd(pc+L+1), t=(pc+L+2+(o<0x80?o:o-256))&0xffff; *rlen=L; return t==pc?2:0; }
+static int spinDist(int s1,int d1){ int ds=s1-m.scan; if(ds<0||(ds==0&&d1<m.dot)) ds+=262; return ds*341+(d1-m.dot); }
+static int spinPasses(int it){ if(!SPIN||it<=0||m.d.rem) return 0; int on=(m.mask&0x18)!=0; int D=spinDist(241,1);
+  if(!(m.P&4)){ if(apuIrq()||(m.amode==0&&!m.irqInhibit)||m.d.irqEn) return 0;
+    if(on&&(m.ctrl&0x18)&&MAPPER==4){ for(int k=0;k<263;k++){ int ss=(m.scan+(m.dot>260?1:0)+k)%262; if(ss<240||ss==261){ int x=spinDist(ss,260); if(x<D) D=x; break; } } } }
+  int N=(D-12)/(it*3); if(N>0&&SPIN_EXTRA) N+=(SPIN_EXTRA+it*3-1)/(it*3); return N>0?N:0; }   /* SPIN_EXTRA: for the known-bad test only (0 always) */
+int SPUN=0; int spun(void){ return SPUN; }
+int run_frame(void){ int f=m.frames, guard=0, spinPC=-1, spinKind=0, spinL=0, passStart=0;
+  while(m.frames==f&&guard++<200000){ int pc=m.PC;
+    int c=step(); m.cyc+=c; catchUp(m.cyc); ppuRun(c*3);
+    if(!SPIN) continue;
+    /* a pass just ended: the instruction run was the loop's last one and it went back to the start */
+    if(spinPC>=0&&m.PC==spinPC&&((spinKind==1&&pc==spinPC)||(spinKind==2&&pc==spinPC+spinL))){
+      if(m.frames==f&&!m.nmiPend&&m.stall<=0&&((m.P&4)||!irqLine())){ int it=m.cyc-passStart, N=spinPasses(it); if(N>0){ m.cyc+=N*it; catchUp(m.cyc); ppuRun(N*it*3); SPUN+=N; } }
+      passStart=m.cyc; continue; }
+    if(spinPC>=0&&spinKind==2&&pc==spinPC&&m.PC==spinPC+spinL) continue;   /* mid-pass */
+    spinPC=-1;
+    /* only a short jump or branch back (0 to 8 bytes) can start one: look for a spin there (one ROM read, rarely) */
+    if(m.PC<=pc&&m.PC+8>=pc){ int rl=0, k=spinLen(m.PC,&rl); if(k){ spinPC=m.PC; spinKind=k; spinL=rl; passStart=m.cyc; } } }
+  return m.frames!=f; }
 void run_pattern(const u8 *pat,int len,int frames){ for(int t=0;t<frames;t++){ m.pads0=pat[t%len]; run_frame(); } }
 static u8 patbuf[4096]; u8 *pat_ptr(void){ return patbuf; }
 void rollout(int len,int frames){ run_pattern(patbuf,len,frames); }
