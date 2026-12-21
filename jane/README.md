@@ -381,3 +381,19 @@ Asked: get her into levels faster; doorways first.
 - **Dropped on the way:** ordering buttons by how often they did anything. It pushed A to the back of the queue, so A-on-the-panel came later: median entry 17,205 vs 15,281, and the memory eye missed the level in 1 of 3 seeds.
 
 **Honest result** (`t_world.js`, 3 seeds): screen eye entered 3/3 at frames 15,860 / 15,808 / 15,936; the v2.6 agent entered 3/3 at 17,441 / 14,998 / 17,090. Memory eye 27,945 median vs 26,272 (DEAD). **The v2.6 baseline itself moved by up to 4,900 frames between two runs** (12,570 / 17,389 / 15,281 before), when only the use of the random stream changed. Every difference this turn is inside that noise. The reason, from arithmetic: getting in costs about (places) × (buttons) × (frames per try) ≈ 60 × 17 × 15 ≈ 15,300 frames, almost exactly what is measured. She must find A-on-the-panel by trying it, and a doorway is only known once she is through it. More places mapped (89 vs 86.7), every step landed (670/670). Page: **14 LIT / 0 DEAD**; `t_handback.py` LIT. Also fixed: a `sed` of mine had commented out the first `nav.see` in `t_world.js`, so the test hung (two timed-out runs, about 17 minutes, wasted).
+
+## v2.8 — ephemeral Janes: ghosts (2026-12-21)
+The user: "didnt work, make jane emphereal". v2.7 had not got her into levels faster. Looking at where the page spends its time showed why: she **imagined for 800 frames, then walked the real console for 800 frames (13 seconds)**. Finding a level door takes about 15,000 imagined frames, so about 19 cycles, minutes of watching. Her thinking was starved: it ran in short slices on the same thread that draws the game.
+- **Ghosts:** short-lived Janes in **Web Workers**, one per spare CPU core (up to 3). Each is handed 10 remembered places (`ghostCells`) and the eye as it stands (`exportEye`). It explores for one 3,000-frame burst (`ghostRun`, no probes, no re-keying), reports new places and presses, and is given a fresh job. They run **all the time, including while she walks**.
+- **Nothing a ghost says goes on the map unchecked** (`takeGhost`): 4 of its presses are re-pressed on the main console; one wrong answer refuses the whole report. Reports made with an outdated eye are thrown away.
+
+**Node** (`/tmp/ghost.js`-style check, world cartridge, 12 ghost reports): screen eye 12/12 kept, 0 refused; full audit 0 wrong of 1,530 entries; a place inside the level reached by ghosts. Memory eye 12/12 kept, 0 wrong of 1,739.
+
+**Real page, wall-clock seconds until she is inside the level** (`tests/t_ghosts_page.py`, headless Chromium on a 2-core machine, so **1 ghost**):
+
+| | Run 1 | Run 2 | Run 3 |
+| --- | ---: | ---: | ---: |
+| With ghosts | **24.2** | **33.4** | **37.7** |
+| Without | 55.6 | 53.5 | — |
+
+Every ghost run beat every no-ghost run (mean 31.8 s vs 54.6 s). 52 ghost reports, 0 refused, 0 missed real steps. `t_nav_page.py` 14 LIT / 0 DEAD; `t_handback.py` LIT. AMBER: only 5 runs; more cores should mean more ghosts and faster, not measured here; not yet run on SMB3.

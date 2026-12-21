@@ -129,16 +129,16 @@ class Navigator{
   pick(){ let tot=0; const w=[]; for(const c of this.map.values()){ let u=0; for(const a of this.A) if(!c.out.has(a)) u+=this.weight(a); if(!u) continue; const x=u/(c.n+1)*(c.door?25:1); w.push([c,x]); tot+=x; }   // doorway places first; duplicates count little   // cells with buttons never tried there
     if(!w.length){ for(const c of this.map.values()){ const x=1/Math.sqrt(c.n+1); w.push([c,x]); tot+=x; } }   // all mapped: wander
     let r=this.rng()*tot; for(const [c,x] of w) if((r-=x)<=0) return c; return w[w.length-1][0]; }
-  imagine(frames){ const n=this.sim; let spent=0; while(this.minimize()); this._dup=this.dupes();   // explore in the imagined console; first, forget any byte that predicts nothing
+  imagine(frames){ const n=this.sim; let spent=0; if(!this.ghost){ while(this.minimize()); this._dup=this.dupes(); }   // explore in the imagined console; first, forget any byte that predicts nothing
     while(spent<frames&&this.map.size){
-      if(this.eye==='screen'&&(this.scr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probeScreen(this.pick().s); this.cur=null; this.rekeyScreen(); continue; }
-      if(this.eye==='track'&&(this.tr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probe(this.pick().s); this.cur=null; this.retrack(); continue; }   // keep learning what is mine; the probe moved the console, so any chain in progress is void (v2.3 bug)
+      if(!this.ghost&&this.eye==='screen'&&(this.scr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probeScreen(this.pick().s); this.cur=null; this.rekeyScreen(); continue; }
+      if(!this.ghost&&this.eye==='track'&&(this.tr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probe(this.pick().s); this.cur=null; this.retrack(); continue; }   // keep learning what is mine; the probe moved the console, so any chain in progress is void (v2.3 bug)
       if(!this.cur||this.cur.k>=this.L){ const c=this.pick(); c.n++; if(!this.noReturn||!this.cur) n.load(c.s); this.cur={k:0,from:c.sig,a:0}; }
       const cur=this.cur, u=this.untried(this.map.get(cur.from));   // b·2: a button never pressed here first; otherwise keep the last one 3 times in 4
       if(u.length) cur.a=this.choose(u); else if(cur.k===0||this.rng()>this.stick) cur.a=this.A[Math.floor(this.rng()*this.A.length)];
       const pre=this.eye==='track'?n.save():null, r0=pre?n.ram.slice():null;
       spent+=this.act(n,cur.a); cur.k++;
-      if(pre&&this.surprised(r0,n.ram)){ spent+=this.probe(pre); this.surprises=(this.surprises||0)+1; this.cur=null; this.retrack(); continue; }   // c·3, then let go S frames so the screen catches up
+      if(pre&&!this.ghost&&this.surprised(r0,n.ram)){ spent+=this.probe(pre); this.surprises=(this.surprises||0)+1; this.cur=null; this.retrack(); continue; }   // c·3, then let go S frames so the screen catches up
       const sig=this.look(n); const had=this.map.has(sig); this.remember(sig,had?null:n.save(),this.lastFC); if(!had) this.newSince++;   // d·1 → a·1
       this.map.get(cur.from).out.set(this.liar?NAV_SHIFT(cur.a):cur.a,sig); this.tally(cur.a,sig!==cur.from); this.markDoor(cur.from,sig,this.lastBlank); cur.from=sig; }   // known-bad liar: writes down the wrong button
     this.spent+=spent; return spent; }
@@ -180,7 +180,7 @@ class Trio extends Navigator{
     if(p===4){ let spent=0, from=ag.cur.from, a=ag.cur.a; if(a==null) return 0; n.load(ag.cur.s);   // c -2 REPEAT: claims only, never into ground already mapped or claimed
       for(let i=0;i<this.L;i++){ const pre=this.eye==='track'?n.save():null, r0=pre?n.ram.slice():null;
         spent+=this.act(n,a);
-        if(pre&&this.surprised(r0,n.ram)){ const sim=this.sim; this.sim=n; spent+=this.probe(pre); this.sim=sim; this.surprises=(this.surprises||0)+1; this.retrack(); return spent; }
+        if(pre&&!this.ghost&&this.surprised(r0,n.ram)){ const sim=this.sim; this.sim=n; spent+=this.probe(pre); this.sim=sim; this.surprises=(this.surprises||0)+1; this.retrack(); return spent; }
         const to=this.look(n);
         const w=ag.liar?NAV_SHIFT(a):a; ag.claims.push({from,a:w,to}); this.pend.add(from+'|'+w); ag.made++; from=to;
         const c=this.map.get(to); let u=c?this.untried(c):this.A.slice(); u=u.filter(x=>!this.pend.has(to+'|'+x));
@@ -192,4 +192,25 @@ class Trio extends Navigator{
       n.load(c.s); spent+=this.act(n,cl.a); const to=this.look(n);
       if(to===cl.to){ prev.ok++; if(!this.map.has(to)) this.newSince++; this.remember(to,this.map.has(to)?null:n.save(),this.lastFC); c.out.set(cl.a,to); this.tally(cl.a,to!==cl.from); this.markDoor(cl.from,to,this.lastBlank); } else prev.bad++; }
     ag.inbox=[]; this.agents[(ag.k+1)%this.agents.length].inbox.push(...ag.claims); ag.claims=[]; return spent; } }
-if(typeof module!=='undefined') module.exports={screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN};
+// ---- GHOSTS (v2.8): ephemeral Janes. Each lives for one burst in its own worker (its own CPU core): it is handed a few remembered places
+// and the eye as it stands, presses buttons nobody tried there, hands back what it found, and is thrown away. Ghosts never write the map:
+// their report is a claim. The real agents re-press a sample of it; one wrong answer and the whole report is refused.
+Navigator.prototype.exportEye=function(){ return {eye:this.eye, ver:this.eye==='screen'?this.scr.ver:this.tr.ver, T:this.tr.T.slice(), q:Array.from(this.tr.q),
+  mask:Array.from(this.scr.mask), A:this.A.slice(), R:this.R, S:this.S, dup:[...(this._dup||[])]}; };
+Navigator.prototype.ghostCells=function(k){ const out=[], seen=new Set(); for(let i=0;i<k*4&&out.length<k;i++){ const c=this.pick(); if(seen.has(c.sig)||!c.s) continue; seen.add(c.sig);
+  out.push({sig:c.sig,s:c.s,fc:c.fc,out:[...c.out]}); } return out; };
+function ghostRun(sim,job){ const e=job.eye; let a=job.seed>>>0; const rng=()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; };
+  const g=new Navigator(sim,{eye:e.eye,actions:e.A,repeat:e.R,rng}); g.ghost=true; g.S=e.S; g.tr.T=e.T; g.tr.q=Uint8Array.from(e.q); g.scr.mask=Uint8Array.from(e.mask); g._dup=new Set(e.dup);
+  const given=new Map(); for(const c of job.cells){ given.set(c.sig,new Set(c.out.map(x=>x[0]))); g.map.set(c.sig,{sig:c.sig,s:c.s,n:0,out:new Map(c.out),born:0,fc:c.fc}); }
+  const spent=g.imagine(job.budget), cells=[], edges=[];
+  for(const c of g.map.values()){ if(!given.has(c.sig)&&c.s) cells.push({sig:c.sig,s:c.s,fc:c.fc}); for(const [b,to] of c.out) if(!(given.get(c.sig)||new Set()).has(b)) edges.push([c.sig,b,to]); }
+  return {ver:e.ver, eye:e.eye, cells, edges, spent}; }
+Navigator.prototype.takeGhost=function(rep,checks){ // spot-check a ghost's report on my own console; all or nothing
+  const ver=this.eye==='screen'?this.scr.ver:this.tr.ver; if(rep.eye!==this.eye||rep.ver!==ver){ this.ghostStale=(this.ghostStale||0)+1; return false; }
+  const states=new Map(); for(const c of rep.cells) states.set(c.sig,c); const n=this.sim, cand=rep.edges.filter(([f])=>this.map.has(f)||states.has(f));
+  for(let i=0;i<Math.min(checks||4,cand.length);i++){ const [f,b,to]=cand[Math.floor(this.rng()*cand.length)], st=this.map.has(f)?this.map.get(f).s:states.get(f).s; if(!st) continue;
+    n.load(st); this.act(n,b); if(this.look(n)!==to){ this.ghostRefused=(this.ghostRefused||0)+1; return false; } }
+  for(const c of rep.cells) if(!this.map.has(c.sig)){ this.remember(c.sig,c.s,c.fc); this.newSince++; }
+  for(const [f,b,to] of rep.edges){ const c=this.map.get(f); if(c&&!c.out.has(b)&&this.map.has(to)){ c.out.set(b,to); this.markDoor(f,to,false); } }
+  this.ghostKept=(this.ghostKept||0)+1; this.ghostFrames=(this.ghostFrames||0)+rep.spent; return true; };
+if(typeof module!=='undefined') module.exports={ghostRun,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN};

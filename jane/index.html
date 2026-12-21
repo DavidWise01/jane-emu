@@ -81,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v2.7</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v2.8</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -701,16 +701,16 @@ class Navigator{
   pick(){ let tot=0; const w=[]; for(const c of this.map.values()){ let u=0; for(const a of this.A) if(!c.out.has(a)) u+=this.weight(a); if(!u) continue; const x=u/(c.n+1)*(c.door?25:1); w.push([c,x]); tot+=x; }   // doorway places first; duplicates count little   // cells with buttons never tried there
     if(!w.length){ for(const c of this.map.values()){ const x=1/Math.sqrt(c.n+1); w.push([c,x]); tot+=x; } }   // all mapped: wander
     let r=this.rng()*tot; for(const [c,x] of w) if((r-=x)<=0) return c; return w[w.length-1][0]; }
-  imagine(frames){ const n=this.sim; let spent=0; while(this.minimize()); this._dup=this.dupes();   // explore in the imagined console; first, forget any byte that predicts nothing
+  imagine(frames){ const n=this.sim; let spent=0; if(!this.ghost){ while(this.minimize()); this._dup=this.dupes(); }   // explore in the imagined console; first, forget any byte that predicts nothing
     while(spent<frames&&this.map.size){
-      if(this.eye==='screen'&&(this.scr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probeScreen(this.pick().s); this.cur=null; this.rekeyScreen(); continue; }
-      if(this.eye==='track'&&(this.tr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probe(this.pick().s); this.cur=null; this.retrack(); continue; }   // keep learning what is mine; the probe moved the console, so any chain in progress is void (v2.3 bug)
+      if(!this.ghost&&this.eye==='screen'&&(this.scr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probeScreen(this.pick().s); this.cur=null; this.rekeyScreen(); continue; }
+      if(!this.ghost&&this.eye==='track'&&(this.tr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probe(this.pick().s); this.cur=null; this.retrack(); continue; }   // keep learning what is mine; the probe moved the console, so any chain in progress is void (v2.3 bug)
       if(!this.cur||this.cur.k>=this.L){ const c=this.pick(); c.n++; if(!this.noReturn||!this.cur) n.load(c.s); this.cur={k:0,from:c.sig,a:0}; }
       const cur=this.cur, u=this.untried(this.map.get(cur.from));   // b·2: a button never pressed here first; otherwise keep the last one 3 times in 4
       if(u.length) cur.a=this.choose(u); else if(cur.k===0||this.rng()>this.stick) cur.a=this.A[Math.floor(this.rng()*this.A.length)];
       const pre=this.eye==='track'?n.save():null, r0=pre?n.ram.slice():null;
       spent+=this.act(n,cur.a); cur.k++;
-      if(pre&&this.surprised(r0,n.ram)){ spent+=this.probe(pre); this.surprises=(this.surprises||0)+1; this.cur=null; this.retrack(); continue; }   // c·3, then let go S frames so the screen catches up
+      if(pre&&!this.ghost&&this.surprised(r0,n.ram)){ spent+=this.probe(pre); this.surprises=(this.surprises||0)+1; this.cur=null; this.retrack(); continue; }   // c·3, then let go S frames so the screen catches up
       const sig=this.look(n); const had=this.map.has(sig); this.remember(sig,had?null:n.save(),this.lastFC); if(!had) this.newSince++;   // d·1 → a·1
       this.map.get(cur.from).out.set(this.liar?NAV_SHIFT(cur.a):cur.a,sig); this.tally(cur.a,sig!==cur.from); this.markDoor(cur.from,sig,this.lastBlank); cur.from=sig; }   // known-bad liar: writes down the wrong button
     this.spent+=spent; return spent; }
@@ -752,7 +752,7 @@ class Trio extends Navigator{
     if(p===4){ let spent=0, from=ag.cur.from, a=ag.cur.a; if(a==null) return 0; n.load(ag.cur.s);   // c -2 REPEAT: claims only, never into ground already mapped or claimed
       for(let i=0;i<this.L;i++){ const pre=this.eye==='track'?n.save():null, r0=pre?n.ram.slice():null;
         spent+=this.act(n,a);
-        if(pre&&this.surprised(r0,n.ram)){ const sim=this.sim; this.sim=n; spent+=this.probe(pre); this.sim=sim; this.surprises=(this.surprises||0)+1; this.retrack(); return spent; }
+        if(pre&&!this.ghost&&this.surprised(r0,n.ram)){ const sim=this.sim; this.sim=n; spent+=this.probe(pre); this.sim=sim; this.surprises=(this.surprises||0)+1; this.retrack(); return spent; }
         const to=this.look(n);
         const w=ag.liar?NAV_SHIFT(a):a; ag.claims.push({from,a:w,to}); this.pend.add(from+'|'+w); ag.made++; from=to;
         const c=this.map.get(to); let u=c?this.untried(c):this.A.slice(); u=u.filter(x=>!this.pend.has(to+'|'+x));
@@ -764,7 +764,28 @@ class Trio extends Navigator{
       n.load(c.s); spent+=this.act(n,cl.a); const to=this.look(n);
       if(to===cl.to){ prev.ok++; if(!this.map.has(to)) this.newSince++; this.remember(to,this.map.has(to)?null:n.save(),this.lastFC); c.out.set(cl.a,to); this.tally(cl.a,to!==cl.from); this.markDoor(cl.from,to,this.lastBlank); } else prev.bad++; }
     ag.inbox=[]; this.agents[(ag.k+1)%this.agents.length].inbox.push(...ag.claims); ag.claims=[]; return spent; } }
-if(typeof module!=='undefined') module.exports={screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN};
+// ---- GHOSTS (v2.8): ephemeral Janes. Each lives for one burst in its own worker (its own CPU core): it is handed a few remembered places
+// and the eye as it stands, presses buttons nobody tried there, hands back what it found, and is thrown away. Ghosts never write the map:
+// their report is a claim. The real agents re-press a sample of it; one wrong answer and the whole report is refused.
+Navigator.prototype.exportEye=function(){ return {eye:this.eye, ver:this.eye==='screen'?this.scr.ver:this.tr.ver, T:this.tr.T.slice(), q:Array.from(this.tr.q),
+  mask:Array.from(this.scr.mask), A:this.A.slice(), R:this.R, S:this.S, dup:[...(this._dup||[])]}; };
+Navigator.prototype.ghostCells=function(k){ const out=[], seen=new Set(); for(let i=0;i<k*4&&out.length<k;i++){ const c=this.pick(); if(seen.has(c.sig)||!c.s) continue; seen.add(c.sig);
+  out.push({sig:c.sig,s:c.s,fc:c.fc,out:[...c.out]}); } return out; };
+function ghostRun(sim,job){ const e=job.eye; let a=job.seed>>>0; const rng=()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; };
+  const g=new Navigator(sim,{eye:e.eye,actions:e.A,repeat:e.R,rng}); g.ghost=true; g.S=e.S; g.tr.T=e.T; g.tr.q=Uint8Array.from(e.q); g.scr.mask=Uint8Array.from(e.mask); g._dup=new Set(e.dup);
+  const given=new Map(); for(const c of job.cells){ given.set(c.sig,new Set(c.out.map(x=>x[0]))); g.map.set(c.sig,{sig:c.sig,s:c.s,n:0,out:new Map(c.out),born:0,fc:c.fc}); }
+  const spent=g.imagine(job.budget), cells=[], edges=[];
+  for(const c of g.map.values()){ if(!given.has(c.sig)&&c.s) cells.push({sig:c.sig,s:c.s,fc:c.fc}); for(const [b,to] of c.out) if(!(given.get(c.sig)||new Set()).has(b)) edges.push([c.sig,b,to]); }
+  return {ver:e.ver, eye:e.eye, cells, edges, spent}; }
+Navigator.prototype.takeGhost=function(rep,checks){ // spot-check a ghost's report on my own console; all or nothing
+  const ver=this.eye==='screen'?this.scr.ver:this.tr.ver; if(rep.eye!==this.eye||rep.ver!==ver){ this.ghostStale=(this.ghostStale||0)+1; return false; }
+  const states=new Map(); for(const c of rep.cells) states.set(c.sig,c); const n=this.sim, cand=rep.edges.filter(([f])=>this.map.has(f)||states.has(f));
+  for(let i=0;i<Math.min(checks||4,cand.length);i++){ const [f,b,to]=cand[Math.floor(this.rng()*cand.length)], st=this.map.has(f)?this.map.get(f).s:states.get(f).s; if(!st) continue;
+    n.load(st); this.act(n,b); if(this.look(n)!==to){ this.ghostRefused=(this.ghostRefused||0)+1; return false; } }
+  for(const c of rep.cells) if(!this.map.has(c.sig)){ this.remember(c.sig,c.s,c.fc); this.newSince++; }
+  for(const [f,b,to] of rep.edges){ const c=this.map.get(f); if(c&&!c.out.has(b)&&this.map.has(to)){ c.out.set(b,to); this.markDoor(f,to,false); } }
+  this.ghostKept=(this.ghostKept||0)+1; this.ghostFrames=(this.ghostFrames||0)+rep.spent; return true; };
+if(typeof module!=='undefined') module.exports={ghostRun,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN};
 </script>
 <script>
 'use strict';
@@ -997,14 +1018,28 @@ const NAV={eye:'screen',on:false,phase:'imagine',im:0,walk:0,path:null,step:null
 async function navStart(){ if(!nes){ $('st2').textContent='load a cartridge first'; return; }
   const sims=[]; try{ const W=new Function(document.getElementById('wnes').textContent+';return {makeWNES,WasmNES,b64bytes,WASM_B64};')(); for(let i=0;i<3;i++) sims.push(new W.WasmNES(await W.makeWNES(W.b64bytes(W.WASM_B64),romBytes,{parseINES,OPS,OPNAME}))); NAV.core='WASM'; }
   catch(e){ sims.length=0; for(let i=0;i<3;i++){ const s=new NES(romBytes.slice()); if(s.apu) s.apu.synth=false; sims.push(s); } NAV.core='JS'; }
-  NAV.nav=new Trio(sims,{names:['Jane','Toph','Patricia'],eye:NAV.eye||'screen'}); $('trio').hidden=false; Object.assign(NAV,{on:true,phase:'imagine',im:0,walk:0,path:null,step:null,land:0,miss:0,dirty:true}); $('navBtn').classList.add('on'); $('navBtn').textContent='◈ NAVIGATING';
+  NAV.nav=new Trio(sims,{names:['Jane','Toph','Patricia'],eye:NAV.eye||'screen'}); ghostsStart(); $('trio').hidden=false; Object.assign(NAV,{on:true,phase:'imagine',im:0,walk:0,path:null,step:null,land:0,miss:0,dirty:true}); $('navBtn').classList.add('on'); $('navBtn').textContent='◈ NAVIGATING';
   PAT.said='navigate: mapping this game in her head, then walking it'; }
-function navStop(){ NAV.on=false; NAV.off=true;   /* you switched it off: the old reward-seeking Jane plays until you switch it back */ $('trio').hidden=true; $('navBtn').classList.remove('on'); $('navBtn').textContent='◈ NAVIGATE'; }
+// ---- ✦ GHOSTS (v2.8, the user's "make jane ephemeral"): short-lived Janes in Web Workers, one per spare CPU core. Each gets 10 remembered places and the
+// eye as it stands, explores for one 3,000-frame burst, reports, and gets a fresh job. Reports are claims: 4 presses re-checked here, all or nothing.
+function ghostsStop(){ for(const w of NAV.ghosts||[]) w.terminate(); NAV.ghosts=[]; NAV.ghostQ=[]; }
+function ghostsStart(){ ghostsStop(); if(NAV.noGhost) return; const n=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)-1));
+  const src=['core','wnes','nav'].map(id=>document.getElementById(id).textContent).join('\n')+`
+let sim=null; onmessage=async e=>{ const d=e.data;
+  if(d.rom){ sim=new WasmNES(await makeWNES(b64bytes(WASM_B64),d.rom,{parseINES,OPS,OPNAME})); postMessage({ready:true}); return; }
+  if(d.job&&sim){ const t=performance.now(), r=ghostRun(sim,d.job); r.ms=performance.now()-t; postMessage(r); } };`;
+  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+  for(let i=0;i<n;i++){ const w=new Worker(url); w.onmessage=e=>{ const d=e.data; if(d.ready){ w.ready=true; return; } w.busy=false; NAV.ghostQ.push(d); NAV.ghostMs=d.ms; };
+    w.onerror=()=>{ w.dead=true; }; w.postMessage({rom:romBytes}); NAV.ghosts.push(w); } }
+function ghostTick(){ const N=NAV.nav; if(!N||!N.map.size) return;
+  for(const w of NAV.ghosts||[]) if(w.ready&&!w.busy&&!w.dead){ w.busy=true; NAV.ghostsSent=(NAV.ghostsSent||0)+1; w.postMessage({job:{eye:N.exportEye(),cells:N.ghostCells(10),budget:3000,seed:NAV.ghostsSent}}); }
+  if(NAV.ghostQ&&NAV.ghostQ.length) N.takeGhost(NAV.ghostQ.shift(),4); }
+function navStop(){ NAV.on=false; ghostsStop(); NAV.off=true;   /* you switched it off: the old reward-seeking Jane plays until you switch it back */ $('trio').hidden=true; $('navBtn').classList.remove('on'); $('navBtn').textContent='◈ NAVIGATE'; }
 $('eyeBtn').onclick=()=>{ NAV.eye=NAV.eye==='screen'?'track':'screen'; $('eyeBtn').textContent=NAV.eye==='screen'?'👁 SCREEN':'🧠 MEMORY'; if(NAV.on){ navStop(); NAV.off=false; navStart(); } };
 $('navBtn').onclick=()=>{ if(NAV.on) navStop(); else { NAV.off=false; navStart(); } };
 addEventListener('keydown',e=>{ if(e.code==='KeyN'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) NAV.on?navStop():navStart(); });
 function navReal(pad){ nes.pads[0]=pad; nes.runFrame(); realF.set(nes.frame); fpsN++; }
-function navTick(now){ const N=NAV.nav;
+function navTick(now){ const N=NAV.nav; ghostTick();
   if(NAV.dirty){ N.see(nes.save(),nes.frame,nes.ram); NAV.dirty=false; NAV.path=null; NAV.step=null; }   // a·1: where am I on the map
   if(NAV.phase==='imagine'){ if(!NAV.t0) NAV.t0=now; const t0=performance.now(); while(performance.now()-t0<10&&NAV.im<NAV.BUDGET) NAV.im+=N.imagine(64);
     acc+=Math.min(50,now-last); last=now; while(acc>=16.64){ acc-=16.64; navReal(0); }   /* v2.3.1: the real game keeps running (no buttons) while they think: it must boot, and the screen must live */
@@ -1040,7 +1075,7 @@ function drawTrio(){ const N=NAV.nav; if(!N||!N.agents) return; drawEye(); const
     g2.fillText('made '+ag.made+' · kept '+ag.ok+' · refused '+ag.bad,cx,cy+ry+36);
     if(k<2){ g2.strokeStyle='#33475e'; g2.beginPath(); g2.moveTo(cx+rx+14,cy); g2.lineTo(cx+360-rx-14,cy); g2.stroke(); g2.fillStyle='#6f8297'; g2.fillText('checks →',cx+180,cy-6); } });
   const hx=a=>a.map(i=>'$'+i.toString(16).padStart(2,'0')).join(' ')||'—';
-  g2.fillStyle='#6f8297'; g2.textAlign='left'; g2.fillText('tick '+N.t+' · map '+N.map.size+' places'+(N.eye==='screen'?' · eye SCREEN':' · tracking '+hx(N.tr.T))+' · dropped as not-a-place '+hx(N.dropped||[])+' · struck out '+hx(N.struck||[])+' · doorways '+(N.doors||0)+' · duplicate buttons '+((N._dup&&N._dup.size)||0)+' · surprises '+(N.surprises||0)+' · buttons '+N.A.length+' incl. START · no reward',8,H-6); }
+  g2.fillStyle='#6f8297'; g2.textAlign='left'; g2.fillText('tick '+N.t+' · map '+N.map.size+' places'+(N.eye==='screen'?' · eye SCREEN':' · tracking '+hx(N.tr.T))+' · dropped as not-a-place '+hx(N.dropped||[])+' · struck out '+hx(N.struck||[])+' · ghosts '+((NAV.ghosts||[]).filter(w=>!w.dead).length)+' (reports kept '+(N.ghostKept||0)+', refused '+(N.ghostRefused||0)+', ghost frames '+(N.ghostFrames||0)+')'+' · doorways '+(N.doors||0)+' · duplicate buttons '+((N._dup&&N._dup.size)||0)+' · surprises '+(N.surprises||0)+' · buttons '+N.A.length+' incl. START · no reward',8,H-6); }
 let tick=0;
 function loop(now){ requestAnimationFrame(loop);
   if(nes&&running&&NAV.on&&!(performance.now()-keyTime<3000)) navTick(now);
@@ -1151,6 +1186,7 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     else plain(); }; })();
 // ---- Claude's ideas, listed in the app (each marked ✦ where it lives) ----
 (function(){ const IDEAS=[
+  ['Ephemeral Janes: ghosts (v2.8)','AMBER','You said make Jane ephemeral. The real bottleneck was her thinking: on the page she imagined only 800 frames, then walked 800 real frames (13 seconds), so finding a level door (about 15,000 imagined frames) took minutes of watching. Now short-lived ghost Janes run in Web Workers on spare CPU cores, all the time, even while she walks: each gets 10 remembered places and one 3,000-frame burst, reports, and is replaced. Nothing a ghost says goes on the map unchecked: 4 of its presses are re-checked here, all or nothing.'],
   ['Doorways first, duplicate buttons (v2.7)','AMBER','You asked to get her into levels faster: doorways first. A press that blanks the screen (or, for the screen eye, changes most of it) went through a doorway; the place beyond is explored first and walked to before nearer places. She also learns duplicate buttons (on a map, A+RIGHT does what RIGHT does) and tries them rarely. Honest result: no measurable speed-up on the one-door test cartridge, about 15,000 to 17,000 frames to get in either way, and that is inside the run-to-run noise. Ordering buttons by how often they do anything was tried and dropped: it made entering slower.'],
   ['World map and level entrance (v2.6)','LIT','You said she still could not walk to World 1 and enter. Two causes. She looked one frame after letting go, so on a map where one tap walks the player for many frames she always saw him mid-walk. Now she waits until the screen holds still, and a blank screen is never a place. And my emulator kept the last picture on screen when a game switched the picture off (games do, entering a level); the hardware shows the backdrop colour. Fixed in both cores. Test cartridge that copies a world map: she walks to the level panel, presses A, waits out the blackout and explores 36 of 37 places inside, 2 of 2 times. Not yet run on SMB3.'],
   ['Jane sees the screen (v2.5)','AMBER','You asked for a way for Jane to see the screen. JANE\'S EYE: pixels only, no game memory. She ranks the colours each frame (commonest, second, rare), so a colour that cycles keeps its rank; she ignores blocks that change by themselves, and finds herself as the blocks that answer her buttons (the crosshair). Colour-cycling maze: 52 places vs 16.5 for my old colour eye; title-screen maze: 53 places and she presses START herself, ahead of the memory eye (46). AMBER: 7 to 19% of her steps miss, because the cycling colour sometimes matches another colour for a frame and the ranks shuffle. 👁/🧠 switches eyes.'],
