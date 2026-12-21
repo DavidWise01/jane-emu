@@ -580,3 +580,53 @@ The user: "jane should have access to the running memory of the emu".
 **Not done:** walls from the background tile maps (they need the scroll position; pixels still find the walls); 8×16 sprites are read only on the JS core.
 
 Regressions: `t_rays.js` 5/0 · `t_feel.js` 6/0 · `t_nav_page.py` 14/0 · `t_handback.py` LIT · `t_pool_page.py` 5/0.
+
+## v3.4: the memory eye views (2026-12-21)
+The user, with a screenshot of SMB3 on the memory eye: "take the memory eye and have it actually view things".
+
+**What the screenshot showed:**
+- The memory eye was a list of bytes she moves (the Tracker). On SMB3 it followed dozens of counters, so every look was a new place: map 1,245 places, stood on 20, steps as predicted 0/0.
+- It never found where she was, so the rays waited.
+- Its picture was the screen, not memory.
+
+**The Viewer** (nav.js, eye `view`):
+- **The room:** the background tile maps in video memory, minus the bytes that change by themselves, plus which background screen the picture chip shows, whether rendering is on, and the scroll in 32-px steps.
+  - The chip's registers are read from the running memory: in the WASM core, ctrl, mask and t sit at fixed offsets after the byte arrays (checked against the JS core).
+- **Her:** the sprite-table thing whose sprites moved the way she pressed, compared with **not** pressing from the same moment for the **same** number of frames. She then follows it 16 frames and votes every tile it shows, since a walking animation swaps tiles.
+- **Her place:** room + her 8-px square. Other sprites (enemies, a walker) are things she sees, not part of where she is.
+- **Probes:** at the start, every 80 new places, and whenever the room changes or she can't find herself. After a probe, every remembered place is keyed again from its saved moment.
+- **Doorways:** a press that changes the room.
+- **Default:** it is now the default eye. The eye button cycles 🧠 MEMORY → 👁 SCREEN → 🔢 BYTES (the old tracker).
+- **Its own picture on JANE'S EYE**, drawn from memory alone: each background tile number in its own colour (hatched = changes by itself), and the sprite-table things (gold HER, red moving, blue still).
+
+**Bugs found on the way, each by a test:**
+1. **Mid-walk looks:** her 8-px square stays the same for up to 8 frames mid-walk, so "still for 3 frames" fired mid-walk. The stillness check now uses exact pixels.
+2. **The walker voted as her:** it happened to move right while she pressed RIGHT.
+   - First fix: compare with not pressing.
+   - Second fix: the same number of frames, because the walker moved a different distance when the runs differed in length.
+   - Third fix: vote per sprite, not per merged thing.
+3. **Her animation:** she swaps between tiles 1 and 6, so she was lost half the time. Fixed by following her after a press and voting every tile.
+4. **A toggle she couldn't see:** the "stand still" probe compared only its first and last frames. The map's animated row toggles every 16 frames and was back where it started 60 frames later. It now compares every frame.
+5. **One room for every screen:** the test cartridge writes every screen into video memory at power-on and only switches which is shown, so intro, title and map were one room. Fixed by adding the picture chip's registers to the room.
+6. **No probes on the map:** she first probed during the intro, where nothing answers her buttons, and never probed again on the map. Now she probes where she stands when the room changes or she can't find herself.
+7. **"More than half hers":** that rule lost her whenever the walker touched her. Now any thing holding her sprites counts, trimmed to those sprites.
+
+**Measured, frames to get into the level, 3 seeds each** (`t_world.js`, `KINDS=VIEW`):
+
+| Cartridge | Memory eye (VIEW) | Screen eye |
+| --- | --- | --- |
+| Intro + moving map + walker | **3/3**: 12,813 · 15,524 · 14,014; 579/582 steps as predicted | **1/3**: 26,526 only (the walker breaks it) |
+| Intro + moving map | **3/3**: 11,279 · 11,089 · 14,270; 573/573 | 3/3 in v3.1: 18,518 · 16,776 · 15,495 |
+| Plain map | **3/3**: 11,279 · 11,089 · 14,270 | 2/2 in v3.1: 7,919 · 12,696 |
+
+- **Real page**, intro + walker cartridge: into the level 43 s after RUN, 0 missed steps, 60 fps.
+- **`tests/t_view.js`: 5 LIT / 1 DEAD.**
+  - LIT: she learned tiles 1 and 6 and not the walker's 7.
+  - LIT: her 8-px square matched her sprite on 60/60 squares.
+  - LIT: one key per square over 62 frames, 60/60.
+  - LIT: 60 squares gave 60 distinct keys.
+  - LIT, known-bad: a viewer told the walker is her matched 0/60.
+  - **DEAD:** intro and title are the same room. On this cartridge they share a background screen and differ only by a moving sprite and a drifting colour, both rightly ignored. She gets past them anyway, since START works from either.
+- **Regressions:** `t_rays` 5/0 · `t_memory` 7/0 · `t_feel` 6/0 · `t_nav_page` 14/0 (it now selects the screen eye, which it tests) · `t_handback` LIT · `t_pool_page` 5/0 (it now uses the current eye's pool).
+
+**Not tested:** SMB3 itself, where each sprite takes a different OAM slot every frame and Mario is many sprites.

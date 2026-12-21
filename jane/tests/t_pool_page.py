@@ -32,7 +32,7 @@ with sync_playwright() as p:
     chk(f"visit 2 loaded it and the check passed ({v2['start']['msg']})", 'remembered' in v2['start']['msg'] and v2['start']['fromPool'])
     chk(f"visit 2 started with the pool's places: {v2['start']['map']} (visit 1 ended with {v1['end']['map']})", v2['start']['map'] >= min(1500, v1['end']['map']) * 0.9)
     pg = ctx.new_page(); pg.goto(url); pg.set_input_files('.romin >> nth=0', '/tmp/jane_world.nes'); pg.wait_for_function('window.__jane.nes')
-    pg.evaluate("""(async()=>{ const db=await __jane.poolDB(), key=await __jane.poolKey('screen');
+    pg.evaluate("""(async()=>{ const db=await __jane.poolDB(), key=await __jane.poolKey(__jane.NAV.eye);   // v3.4: the default eye is now the memory eye
       const p=await new Promise(ok=>{ const r=db.transaction('pools').objectStore('pools').get(key); r.onsuccess=()=>ok(r.result); });
       const sigs=p.cells.map(c=>c.sig); for(const c of p.cells) c.out=c.out.map(([a,to])=>[a,sigs[(sigs.indexOf(to)+7)%sigs.length]]);
       await new Promise(ok=>{ const t=db.transaction('pools','readwrite'); t.objectStore('pools').put(p,key); t.oncomplete=ok; }); })()""")

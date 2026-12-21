@@ -527,7 +527,7 @@ wl: dec wx
  sta wdir
 wdone: lda #131
  sta $0204
- lda #6
+ lda #7
  sta $0205
  lda #0
  sta $0206
@@ -545,7 +545,8 @@ def build(path, alive=False, intro=False, walker=False):
     t0 = bytes(16); t1 = bytes([0xFF] * 8 + [0] * 8); t2 = bytes([0xAA, 0x55] * 4 + [0xFF] * 8); t3 = bytes([0xCC] * 8 + [0xCC] * 8)
     t4 = bytes([0xF0, 0xF0, 0x0F, 0x0F] * 2 + [0x3C] * 8); t5 = bytes([0x0F, 0x0F, 0xF0, 0xF0] * 2 + [0xC3] * 8)   # two bush shapes
     t6 = bytes([0x3C, 0x7E, 0xFF, 0xFF, 0xFF, 0xFF, 0x7E, 0x3C] + [0] * 8)                                    # the player's second shape
-    data, _ = rom(head + src, M.ops(), t0 + t1 + t2 + t3 + t4 + t5 + t6)
+    t7 = bytes([0x18, 0x3C, 0x7E, 0xFF, 0xFF, 0x7E, 0x3C, 0x18] + [0] * 8)                                    # the walker: a diamond, its own tile (v3.4)
+    data, _ = rom(head + src, M.ops(), t0 + t1 + t2 + t3 + t4 + t5 + t6 + t7)
     open(path, 'wb').write(data)
 
 if __name__ == '__main__':

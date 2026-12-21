@@ -81,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.3</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.4</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -354,7 +354,7 @@ function oneFrame(){ const human=performance.now()-keyTime<3000;
 // ---- ✦ NAV (v2.1, Claude's build of the user's loop {{ a·1 SEE [[ b·2 ACT (( c·3 REPEAT | d·1 REMEMBER / SEE | )) ]] }}): hand Jane any game.
 // IMAGINE: the game waits while a hidden console maps it (button by button, never-tried first). WALK: the real console walks the map to places it has never stood,
 // checking after every step that the screen is the one the map predicted. A key press hands you the pad; when you let go she finds herself on the map again.
-const NAV={eye:'screen',on:false,phase:'imagine',im:0,walk:0,path:null,step:null,k:0,land:0,miss:0,dirty:true,nav:null,BUDGET:800};
+const NAV={eye:'view',on:false,phase:'imagine',im:0,walk:0,path:null,step:null,k:0,land:0,miss:0,dirty:true,nav:null,BUDGET:800};
 async function navStart(){ if(!nes){ $('st2').textContent='load a cartridge first'; return; }
   const sims=[]; try{ const W=new Function(document.getElementById('wnes').textContent+';return {makeWNES,WasmNES,b64bytes,WASM_B64};')(); for(let i=0;i<3;i++) sims.push(new W.WasmNES(await W.makeWNES(W.b64bytes(W.WASM_B64),romBytes,{parseINES,OPS,OPNAME}))); NAV.core='WASM'; }
   catch(e){ sims.length=0; for(let i=0;i<3;i++){ const s=new NES(romBytes.slice()); if(s.apu) s.apu.synth=false; sims.push(s); } NAV.core='JS'; }
@@ -374,7 +374,7 @@ async function poolSave(){ const N=NAV.nav; if(!N||!POOL.key||POOL.busy||!N.map.
   try{ const db=await poolDB(), p=N.poolOut(1500); await new Promise((ok,no)=>{ const t=db.transaction('pools','readwrite'); t.objectStore('pools').put(p,POOL.key); t.oncomplete=ok; t.onerror=()=>no(t.error); });
     POOL.last=performance.now(); POOL.msg=`${p.cells.length} places saved ${new Date().toLocaleTimeString()}`; }
   catch(e){ POOL.msg='save failed ('+(e&&e.name||e)+')'; } POOL.busy=false; }
-async function poolForget(){ if(!romBytes) return; const db=await poolDB(); for(const eye of ['screen','track']){ const k=await poolKey(eye); await new Promise(ok=>{ const t=db.transaction('pools','readwrite'); t.objectStore('pools').delete(k); t.oncomplete=ok; t.onerror=ok; }); }
+async function poolForget(){ if(!romBytes) return; const db=await poolDB(); for(const eye of ['view','screen','track']){ const k=await poolKey(eye); await new Promise(ok=>{ const t=db.transaction('pools','readwrite'); t.objectStore('pools').delete(k); t.oncomplete=ok; t.onerror=ok; }); }
   POOL.key=null; POOL.msg='forgotten (both eyes); restart her to begin empty'; }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&NAV.on) poolSave(); });
 // ---- ✦ GHOSTS (v2.8, the user's "make jane ephemeral"): short-lived Janes in Web Workers, one per spare CPU core. Each gets 10 remembered places and the
@@ -407,7 +407,8 @@ $('memC').onmouseleave=()=>{ MEMV.hover=-1; };
 $('memBtn').onclick=()=>{ MEMV.on=!MEMV.on; $('memBtn').textContent=MEMV.on?'[on]':'[off]'; };
 $('rayBtn').onclick=()=>{ RAYS.on=!RAYS.on; $('rayBtn').textContent=RAYS.on?'⟋ RAYS ON':'⟋ RAYS OFF'; };
 $('poolBtn').onclick=()=>{ if(confirm('Forget everything Jane learned about this game?')) poolForget(); };
-$('eyeBtn').onclick=()=>{ NAV.eye=NAV.eye==='screen'?'track':'screen'; $('eyeBtn').textContent=NAV.eye==='screen'?'👁 SCREEN':'🧠 MEMORY'; if(NAV.on){ navStop(); NAV.off=false; navStart(); } };
+const EYE_NAMES={view:'🧠 MEMORY',screen:'👁 SCREEN',track:'🔢 BYTES'}; $('eyeBtn').textContent=EYE_NAMES[NAV.eye];
+$('eyeBtn').onclick=()=>{ NAV.eye={view:'screen',screen:'track',track:'view'}[NAV.eye]; $('eyeBtn').textContent=EYE_NAMES[NAV.eye]; if(NAV.on){ navStop(); NAV.off=false; navStart(); } };
 $('navBtn').onclick=()=>{ if(NAV.on) navStop(); else { NAV.off=false; navStart(); } };
 addEventListener('keydown',e=>{ if(e.code==='KeyN'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) NAV.on?navStop():navStart(); });
 function navReal(pad){ nes.pads[0]=pad; nes.runFrame(); realF.set(nes.frame); fpsN++; }
@@ -447,7 +448,7 @@ function drawMem(){ const c=$('memC'); if(!c||!nes) return; const g=c.getContext
   const ch=H.reduce((a,h)=>a+(h===1),0), shown=Array.from({length:64},(_,i)=>M.oam[i*4]<0xEF).filter(x=>x).length, th=RAYS.res&&RAYS.res.things;
   const hv=MEMV.hover>=0?` · $${MEMV.hover.toString(16).padStart(4,'0')} = ${M.ram[MEMV.hover]} ($${M.ram[MEMV.hover].toString(16).padStart(2,'0')})${N&&N.tr&&N.tr.T&&N.tr.T.includes(MEMV.hover)?' · she moves this byte':''}`:' · hover a byte';
   $('memN').textContent=`bottom strip: the 64 sprite slots (gold = her, blue = shown) · RAM bytes changed in the last 4 frames: ${ch} · sprites shown: ${shown} · things: ${th?th.length:'—'}${me?' · her sprite at ('+me.cx+','+me.cy+')':''}${hv} · save RAM ${M.prg?M.prg.length:0} B · VRAM ${M.vram.length} B`; }
-function raySelf(N){ const F=N.feelers&&N.feelers.at===N.here?N.feelers:(N.feelAt&&N.feelAt.get(N.here)); const p=(F&&F.self)||N.scr.self; return p?{x:p.x*16+8,y:p.y*16+8}:null; }
+function raySelf(N){ if(N.eye==='view'){ const T=N.vwSelf; return T?{x:T.cx,y:T.cy,exact:false}:null; } const F=N.feelers&&N.feelers.at===N.here?N.feelers:(N.feelAt&&N.feelAt.get(N.here)); const p=(F&&F.self)||N.scr.self; return p?{x:p.x*16+8,y:p.y*16+8}:null; }
 function rayTick(){ const N=NAV.nav; if(!RAYS.on||!N||!nes){ RAYS.res=null; return; } const me=raySelf(N); if(!me){ RAYS.res=null; return; }
   RAYS.res=sceneRays(realF,me,N.scr.mask,RAYS.res,nes.frames,MEMV.on?memOf(nes):null); }
 function drawRays(g,k,R,max){ if(!R) return; const sx=R.sx*k, sy=R.sy*k, OR='#ff8c1a', GR='#2ecc40', BL='#3d8bff';
@@ -473,6 +474,19 @@ function drawRayLayer(){ const c=$('rayC'), tv=$('tv'); if(!RAYS.on||!RAYS.res||
 function rayTable(){ const R=RAYS.res, el=$('rayT'); if(!el) return; if(!R){ el.textContent='⟋ rays: waiting for her eye to find where she is'; return; }
   const f=o=>`<span style="color:#ff8c1a">${o.dx>=0?'+':''}${o.dx}</span>,<span style="color:#2ecc40">${o.dy>=0?'+':''}${o.dy}</span>:<span style="color:#3d8bff">${o.z}</span>`;
   el.innerHTML='⟋ RAYS from ('+Math.round(R.sx)+','+Math.round(R.sy)+') · floor colour $'+R.floor.toString(16).padStart(2,'0')+'<br>'+R.list.slice(0,10).map(o=>`<span style="display:inline-block;width:58px">${o.tag.toUpperCase()}</span><span style="display:inline-block;width:38px">${o.dir||o.cells+'c'}</span>{{${f(o)}}} <span style="color:${o.los==='CLEAR'?'#7fe0ad':'#ff4d6d'}">${o.los}</span>${o.dzdt!=null?' · d/dt '+o.dzdt.toFixed(2):''} · pri ${Math.round(o.pri)}`).join('<br>'); }
+// v3.4: the memory eye's own picture, drawn from memory alone: the background screen the picture chip shows, as tile numbers (each
+// tile number its own colour; hatched = bytes that change by themselves), and the sprite table's things (gold = her, blue = others,
+// red = moving by itself). What she reads, not what you see.
+function drawMemEye(g,N){ const M=memOf(nes), ix=a=>nes.ntIndex?nes.ntIndex(a):(a-0x2000)&0x7ff, base=0x2000+((M.ctrl||0)&3)*0x400, vn=N.vw.vnoise;
+  g.fillStyle='#04070c'; g.fillRect(0,0,256,240);
+  for(let ty=0;ty<30;ty++) for(let tx=0;tx<32;tx++){ const i=ix(base+ty*32+tx), t=M.vram[i]; g.fillStyle=t?`hsl(${(t*47)%360},45%,${22+(t%5)*6}%)`:'#0b1118'; g.fillRect(tx*8,ty*8,8,8);
+    if(vn[i]){ g.strokeStyle='rgba(255,90,90,.55)'; g.beginPath(); g.moveTo(tx*8,ty*8+8); g.lineTo(tx*8+8,ty*8); g.stroke(); } }
+  const me=N.vwSelf, prev=RAYS.res&&RAYS.res.things;
+  for(const T of oamThings(M.oam,M.tall)){ const mine=me&&Math.abs(me.cx-T.cx)<2&&Math.abs(me.cy-T.cy)<2, mv=prev&&!prev.some(P=>P.cx===T.cx&&P.cy===T.cy);
+    g.lineWidth=mine?2.5:1.5; g.strokeStyle=mine?'#ffd23c':mv?'#ff4d6d':'#3d8bff'; g.strokeRect(T.x0-.5,T.y0-.5,T.x1-T.x0+1,T.y1-T.y0+1);
+    g.fillStyle=g.strokeStyle; g.font='bold 8px ui-monospace,Menlo,monospace'; g.fillText(mine?'HER':T.sig,T.x0,T.y0-2); }
+  if(me){ g.fillStyle='#ffd23c'; g.font='bold 10px ui-monospace,Menlo,monospace'; g.fillText('her square '+((me.cx/8)|0)+','+((me.cy/8)|0),6,236); }
+  else { g.fillStyle='#ff8c1a'; g.font='bold 10px ui-monospace,Menlo,monospace'; g.fillText(N.vw.mine?'she is not on this screen':'still learning which sprite is her',6,236); } }
 function drawEye(){ const N=NAV.nav; if(!N||!nes) return; const c=$('eyeC'), g=c.getContext('2d'), img=g.createImageData(256,240), f=nes.frame;
   const hist=new Uint16Array(64); for(let i=0;i<61440;i+=5) hist[f[i]&63]++; let r0=0; for(let i=1;i<64;i++) if(hist[i]>hist[r0]) r0=i; let r1=r0?0:1; for(let i=0;i<64;i++) if(i!==r0&&hist[i]>hist[r1]) r1=i;
   for(let i=0;i<61440;i++){ const v=f[i]&63, o=i*4, k=v===r0?18:v===r1?70:235; img.data[o]=k*.55; img.data[o+1]=k*.8; img.data[o+2]=k; img.data[o+3]=255; }   // what she sees: ranks, not colours
@@ -487,12 +501,13 @@ function drawEye(){ const N=NAV.nav; if(!N||!nes) return; const c=$('eyeC'), g=c
       if(r.moved&&r.ex!=null){ g.moveTo(sx,sy); g.lineTo(r.ex*16+8,r.ey*16+8); g.stroke(); g.beginPath(); g.arc(r.ex*16+8,r.ey*16+8,3.5,0,2*Math.PI); g.fillStyle=COL[k]; g.fill(); }
       else { const ex=sx+dir[0]*9, ey=sy+dir[1]*9; g.moveTo(sx,sy); g.lineTo(ex,ey); g.moveTo(ex-dir[1]*6,ey-dir[0]*6); g.lineTo(ex+dir[1]*6,ey+dir[0]*6); g.stroke(); } g.shadowBlur=0; }
     F.z.forEach((r,i)=>{ g.strokeStyle='#3d8bff'; g.shadowColor='#3d8bff'; g.shadowBlur=r.door?16:4; g.lineWidth=r.door?3:1.5; g.globalAlpha=r.moved?1:.35; g.beginPath(); g.arc(sx,sy,14+i*5+r.frac*40,0,2*Math.PI); g.stroke(); g.globalAlpha=1; g.shadowBlur=0; }); }
+  if(N.eye==='view') drawMemEye(g,N);
   drawRays(g,1,RAYS.res,5);
-  g.fillStyle='#ffd23c'; g.font='bold 11px ui-monospace,Menlo,monospace'; g.fillText(N.eye==='screen'?"JANE'S EYE":'MEMORY EYE',6,14);
+  g.fillStyle='#ffd23c'; g.font='bold 11px ui-monospace,Menlo,monospace'; g.fillText(N.eye==='screen'?"JANE'S EYE":N.eye==='view'?'MEMORY EYE · tile map + sprite table':'BYTES EYE',6,14);
   if(F){ const nm={64:'←',128:'→',16:'↑',32:'↓',1:'A',2:'B',8:'START',4:'SEL'}, ln=k=>F[k].map(r=>nm[r.a]+(r.moved?'':'|')).join(' ');
     g.font='bold 10px ui-monospace,Menlo,monospace'; g.fillStyle='#ff8c1a'; g.fillText('x('+ln('x')+')',6,228); g.fillStyle='#2ecc40'; g.fillText('y('+ln('y')+')',70,228);
     g.fillStyle='#3d8bff'; const zb=F.z.filter(r=>r.door).map(r=>nm[r.a]); g.fillText('`z`('+(zb.length?zb.join(' ')+' opens':F.z.filter(r=>r.moved).map(r=>nm[r.a]).join(' ')||'—')+')',130,228); }
-  $('eyeN').textContent=N.eye==='screen'?("👁 she sees ranks, not colours: dark = commonest colour, mid = second, bright = rare · red hatch = blocks that change by themselves (ignored, "+e.mask.reduce((a,b)=>a+b,0)+"/240) · gold wash = blocks that answer her buttons · crosshair = where she thinks she is · feelers: x( ) orange = left/right, y( ) green = up/down, `z`( ) blue rings = A/B/START/SELECT, bright = a doorway; a bar | = a wall"+(e.self?" ("+e.self.x.toFixed(1)+", "+e.self.y.toFixed(1)+")":" (not found yet)")+" · struck out "+e.struck.size):"🧠 memory eye: she reads the game bytes she moves (see the list below)"; }
+  $('eyeN').textContent=N.eye==='view'?('🧠 the memory eye reads, not looks: each square is a background tile number from video memory (hatched = changes by itself, '+N.vw.vnoise.reduce((a,b)=>a+b,0)+' bytes ignored) · boxes are the sprite table: gold = her (her tiles: '+(N.vw.mine?[...N.vw.mine].join(','):'learning')+'), red = moving by itself, blue = still · her place = room + her 8-px square · probes '+N.vw.probes):N.eye==='screen'?("👁 she sees ranks, not colours: dark = commonest colour, mid = second, bright = rare · red hatch = blocks that change by themselves (ignored, "+e.mask.reduce((a,b)=>a+b,0)+"/240) · gold wash = blocks that answer her buttons · crosshair = where she thinks she is · feelers: x( ) orange = left/right, y( ) green = up/down, `z`( ) blue rings = A/B/START/SELECT, bright = a doorway; a bar | = a wall"+(e.self?" ("+e.self.x.toFixed(1)+", "+e.self.y.toFixed(1)+")":" (not found yet)")+" · struck out "+e.struck.size):"🧠 memory eye: she reads the game bytes she moves (see the list below)"; }
 
 function drawTrio(){ const N=NAV.nav; if(!N||!N.agents) return; drawEye(); const c=$('trioC'), g2=c.getContext('2d'), W=c.width, H=c.height; g2.clearRect(0,0,W,H);
   const ph=(performance.now()/4000)%(2*Math.PI);   /* ornament: a slow sway */
@@ -619,6 +634,7 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     else plain(); }; })();
 // ---- Claude's ideas, listed in the app (each marked ✦ where it lives) ----
 (function(){ const IDEAS=[
+  ['The memory eye views (v3.4)','LIT','You said make the memory eye actually view things. On SMB3 it was a list of bytes she moved: it followed dozens of counters, so every look was a new place (1,245 places, 20 stood on, no step as predicted). Now it reads the game the way its memory describes it: the ROOM is the background tile map (minus what changes by itself) plus which screen the picture chip shows; HER is the sprite that moved the way she pressed, compared with not pressing; her place is the room and her 8-pixel square. Other sprites, enemies say, are things she sees, not where she is. It is now the default eye (the button cycles MEMORY, SCREEN, BYTES), and its picture is drawn from memory alone. On the test cartridge with an intro, a moving map and a walking sprite: into the level 3 of 3, 579 of 582 steps as predicted; the screen eye got 1 of 3 there.'],
   ['Running memory (v3.3)','LIT','You said Jane should have access to the running memory of the emulator. She now reads it live, every frame, from either core: RAM, the sprite table (OAM), the background tile maps, the palette and the save RAM. The sprite table gives exact positions, so her rays now start exactly at her sprite and reach every other sprite, each marked as a mover when it moves by itself, with how fast it gets closer. Which sprite is her: the tiles she has been before. Watch it under RUNNING MEMORY: RAM as a heat map, orange where it is changing, gold where she moves it. Tested: both cores give the same memory 300 of 300 frames; her sprite found to the pixel on 60 of 60 squares; a walking sprite seen as a mover, to the pixel, getting closer or further the right way 234 of 234 frames. Reading 1 byte off fails both checks, as it must.'],
   ['Rays {{x,y:z}} (v3.2)','LIT','You showed another trainer drawing lines from the character to the things around it. Jane now does that from the pixels alone: from where her eye says she is, straight rays to the first wall each way, and lines to every small object, each labelled {{x,y:z}}: x the offset across (orange), y the offset down (green), z the straight distance (blue). Dashed blue means a wall blocks the line of sight. Checked on the test map against its own maze: 240 of 240 wall rays within 4 px, the level panel found from all 59 squares, line of sight 59 of 59. Rays cast from the wrong spot fail, as they must. Not tested yet: movers and d/dt.'],
   ['Feelers {{x(),y(),`z`()}} (v3.1)','AMBER','You asked for feelers to see, x orange, y green, z blue. Wherever she stands, before she walks on, she reaches out once each way in the imagined console: x() left and right, y() up and down, `z`() through (A, B, START, SELECT: how much of the screen turns into something else). On her eye a long line is open, a short bar is a wall, a bright blue ring is a doorway. Each reach is a real press, so it also goes on the map, after Toph re-presses it on his own console. Checked against the cartridge\'s memory: open-or-wall right 199 of 204, the correct direction 94 of 95, and the level door felt. Feelers wired the wrong way round failed the check 106 of 106, as they must. Not yet: at an intro, START only made a sprite vanish, and `z` did not count that as a way through.'],
