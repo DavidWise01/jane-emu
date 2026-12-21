@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 ghost=sys.argv[1]=='ghost'; cap=int(sys.argv[2])
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.goto('file://'+__import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__file__),'..','index.html'))); pg.set_input_files('.romin >> nth=0','/tmp/jane_world.nes'); pg.wait_for_function('window.__jane.nes')
+    pg.goto((sys.argv[3] if len(sys.argv)>3 else 'file://'+__import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__file__),'..','index.html')))); pg.set_input_files('.romin >> nth=0','/tmp/jane_world.nes'); pg.wait_for_function('window.__jane.nes')
     pg.evaluate(f'__jane.NAV.noGhost={str(not ghost).lower()}'); pg.click('#run'); t0=time.time(); took=None
     while time.time()-t0<cap:
         pg.wait_for_timeout(1000)
