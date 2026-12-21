@@ -45,7 +45,7 @@ class ScreenEye{
   key(fc){ let s=''; for(let b=0;b<240;b++) s+=this.mask[b]?'.':String.fromCharCode(48+fc[b]); return s; }
   units(){ const u=[]; for(let b=0;b<240;b++) u.push(b); return u; } }
 class Navigator{
-  constructor(sim,opt={}){ this.sim=sim; this.R=opt.repeat||8; this.fixedLook=!!opt.fixedLook; this.noDoor=!!opt.noDoor; this.noOrder=!!opt.noOrder; this.effN=new Map(); this.tryN=new Map(); this.doorN=new Map(); this.noLive=!!opt.noLive; this.missRun=0; this.sceneProbes=9; this.noReach=!!opt.noReach; this.A=opt.actions||NAV_ACTIONS; this.eye=opt.eye||'track'; this.tr=new Tracker(); this.scr=new ScreenEye(); this.lastFC=null; this.newSince=0; this.S=opt.settle==null?1:opt.settle; this.L=opt.steps||16; this.stick=opt.stick==null?.75:opt.stick; this.blind=!!opt.blind; this.noReturn=!!opt.noReturn;
+  constructor(sim,opt={}){ this.sim=sim; this.R=opt.repeat||8; this.fixedLook=!!opt.fixedLook; this.noDoor=!!opt.noDoor; this.noOrder=!!opt.noOrder; this.effN=new Map(); this.tryN=new Map(); this.doorN=new Map(); this.noLive=!!opt.noLive; this.missRun=0; this.sceneProbes=9; this.noFront=!!opt.noFront; this.noReach=!!opt.noReach; this.A=opt.actions||NAV_ACTIONS; this.eye=opt.eye||'track'; this.tr=new Tracker(); this.scr=new ScreenEye(); this.lastFC=null; this.newSince=0; this.S=opt.settle==null?1:opt.settle; this.L=opt.steps||16; this.stick=opt.stick==null?.75:opt.stick; this.blind=!!opt.blind; this.noReturn=!!opt.noReturn;
     this.rng=opt.rng||Math.random; this.liar=!!opt.liar; this.map=new Map(); this.walked=new Set(); this.here=null; this.cur=null; this.spent=0; this.misses=0; this.steps=0; }
   // WAIT UNTIL STILL (v2.6): after a press, let go and keep looking until the screen (or her tracked memory) holds still for 3 frames, at most 48.
   // A world map walks the player for many frames after one tap; a level entrance blacks out for longer. Looking 1 frame after letting go saw mid-walk.
@@ -114,7 +114,7 @@ class Navigator{
     for(let i=0;i<2048;i++) if(r0[i]!==r1[i]&&t.ctrl[i]===0&&!t.drop.has(i)&&t.unst[i]<t.probes*.5&&t.sur[i]<2){ t.sur[i]++; return true; } return false; }
   noteMiss(pred,got){ if(this.eye==='screen'){ if(!pred||!got||pred.length!==got.length) return false; const e=this.scr; let out=false;
       let diff=0; for(let b=0;b<240;b++) if(pred[b]!==got[b]) diff++; if(diff>48) return false;   /* most of the screen is different: wrong place, not a bad block */
-      for(let b=0;b<240;b++) if(pred[b]!==got[b]&&++e.mis[b]>=3&&!e.struck.has(b)){ e.struck.add(b); out=true; } if(out) this.rekeyScreen(); return out; } // a real step landed somewhere else than the map said: every tracked byte that differs gets a strike; 3 strikes and it is not place
+      const selfB=new Set(e.self?e.self.blocks:[]); for(let b=0;b<240;b++) if(pred[b]!==got[b]&&!selfB.has(b)&&!e.mine[b]&&++e.mis[b]>=3&&!e.struck.has(b)){ e.struck.add(b); out=true; }   /* v3.0: never strike her own blocks, or blocks that answer her buttons: striking them blinded her to herself */ if(out) this.rekeyScreen(); return out; } // a real step landed somewhere else than the map said: every tracked byte that differs gets a strike; 3 strikes and it is not place
     if(this.eye!=='track'||!pred||!got||pred.length!==got.length) return false; const t=this.tr; let out=false;
     { let diff=0; for(let j=0;j<pred.length;j++) if(pred[j]!==got[j]) diff++; if(diff>Math.max(2,pred.length/2)) return false; }   // most bytes differ: wrong place, not a bad byte
     for(let j=0;j<t.T.length;j++) if(pred[j]!==got[j]){ const i=t.T[j]; if(++t.mis[i]>=3&&!t.drop.has(i)){ t.drop.add(i); (this.struck=this.struck||[]).push(i); out=true; } }
@@ -160,10 +160,11 @@ class Navigator{
       this.map.get(cur.from).out.set(this.liar?NAV_SHIFT(cur.a):cur.a,sig); this.tally(cur.a,sig!==cur.from); this.markDoor(cur.from,sig,this.lastBlank,cur.a); cur.from=sig; }   // known-bad liar: writes down the wrong button
     this.spent+=spent; return spent; }
   route(){ // shortest known presses to an unvisited DOORWAY place if one is reachable, else to the nearest place never stood on
-    if(!this.here) return null; const prev=new Map([[this.here,null]]), q=[this.here]; let near=null, door=null;
+    if(!this.here) return null; const prev=new Map([[this.here,null]]), q=[this.here]; let near=null, door=null, front=null;
     for(let i=0;i<q.length;i++){ const s=q[i], c=this.map.get(s); if(!this.walked.has(s)){ if(!near) near=s; if(c&&c.door&&!door){ door=s; break; } }
+      if(!front&&c&&this.untried(c).some(a=>this.weight(a)>=1)) front=s;   /* v3.0: the nearest place with buttons never tried there */
       if(c) for(const [a,t] of c.out) if(!prev.has(t)){ prev.set(t,[s,a]); q.push(t); } }
-    const goal=door||near; if(!goal) return this.noLive?null:this.live();   /* v2.9: nowhere known to go: press something HERE */ const path=[]; let x=goal; while(prev.get(x)){ const [p,a]=prev.get(x); path.unshift({a,to:x}); x=p; } return path; } }
+    const goal=door||near||(this.noFront?null:front); if(!goal||goal===this.here) return this.noLive?null:this.live();   /* v2.9: nowhere known to go: press something HERE. v3.0: or first walk to the nearest place with untried buttons, then press there */ const path=[]; let x=goal; while(prev.get(x)){ const [p,a]=prev.get(x); path.unshift({a,to:x}); x=p; } return path; } }
 // ---- TRIO · three agents, one map, each checks the one before it ----
 // The countdown {{ a -6 · b -4 · c -2 · d 0 · repeat }}: each agent spends 2 ticks per quad, 8 per lap, and the three start 2 ticks apart,
 // so at any tick they stand in three different quads and at most one is at d. d = 0 is the only place the shared map is written.
@@ -230,4 +231,34 @@ Navigator.prototype.takeGhost=function(rep,checks){ // spot-check a ghost's repo
   for(const c of rep.cells) if(!this.map.has(c.sig)){ this.remember(c.sig,c.s,c.fc); this.newSince++; }
   for(const [f,b,to] of rep.edges){ const c=this.map.get(f); if(c&&!c.out.has(b)&&this.map.has(to)){ c.out.set(b,to); this.markDoor(f,to,false); } }
   this.ghostKept=(this.ghostKept||0)+1; this.ghostFrames=(this.ghostFrames||0)+rep.spent; return true; };
+// ---- MEMORY POOL (v3.0, the user's "start a memory pool"): what she has learned about a game outlives the page.
+// One pool per game (keyed by the cartridge's SHA-256) and per eye, shared by Jane, Toph, Patricia and the ghosts, kept in the browser.
+// It holds the map (each place's key, saved moment, presses out of it, doorway mark), where she has stood, and the eye's own learning.
+// Nothing comes back in unchecked: poolIn re-presses a sample of remembered presses on the imagining console first;
+// one that lands anywhere else and the whole pool is refused (a changed emulator, or a different eye, makes old keys lie).
+const POOL_VERSION=1;
+Navigator.prototype.poolOut=function(cap){ const s=this.scr, t=this.tr;
+  let cells=[...this.map.values()].filter(c=>c.s);
+  if(cap&&cells.length>cap){ const keep=c=>(c.door?1e6:0)+(this.walked.has(c.sig)?1e5:0)+c.out.size; cells=cells.sort((a,b)=>keep(b)-keep(a)).slice(0,cap); }
+  const keepSet=new Set(cells.map(c=>c.sig));
+  return {v:POOL_VERSION, eye:this.eye, saved:Date.now(),
+    scr:{probes:s.probes,noise:Array.from(s.noise),mine:Array.from(s.mine),mis:Array.from(s.mis),struck:[...s.struck],noiseW:Array.from(s.noiseW),wTot:s.wTot,ver:s.ver},
+    tr:{probes:t.probes,unst:Array.from(t.unst),ctrl:Array.from(t.ctrl),jit:Array.from(t.jit),drop:[...t.drop],sur:Array.from(t.sur),mis:Array.from(t.mis),seen:t.seen.map(x=>[...x]),T:t.T.slice(),q:Array.from(t.q),ver:t.ver},
+    cells:cells.map(c=>({sig:c.sig,s:c.s,n:c.n,fc:c.fc?Array.from(c.fc):null,door:!!c.door,out:[...c.out].filter(([,to])=>keepSet.has(to))})),
+    walked:[...this.walked].filter(k=>keepSet.has(k)), doorN:[...this.doorN], tryN:[...this.tryN], effN:[...this.effN], doors:this.doors||0, lives:this.lives||0 }; };
+Navigator.prototype.poolIn=function(p,checks){ if(!p||p.v!==POOL_VERSION||p.eye!==this.eye||!p.cells||!p.cells.length) return {ok:false,why:'no pool for this eye'};
+  const s=this.scr, t=this.tr, back={map:this.map,walked:this.walked};
+  // the eye first: keys only mean anything under the eye that wrote them
+  Object.assign(s,{probes:p.scr.probes,noise:Uint16Array.from(p.scr.noise),mine:Uint16Array.from(p.scr.mine),mis:Uint8Array.from(p.scr.mis),struck:new Set(p.scr.struck),noiseW:Float32Array.from(p.scr.noiseW),wTot:p.scr.wTot});
+  Object.assign(t,{probes:p.tr.probes,unst:Uint16Array.from(p.tr.unst),ctrl:Uint16Array.from(p.tr.ctrl),jit:Uint16Array.from(p.tr.jit),drop:new Set(p.tr.drop),sur:Uint8Array.from(p.tr.sur),mis:Uint8Array.from(p.tr.mis),seen:p.tr.seen.map(x=>new Set(x)),T:p.tr.T.slice(),q:Uint8Array.from(p.tr.q)});
+  s.update(); s.ver=p.scr.ver; t.ver=p.tr.ver;
+  const map=new Map(); for(const c of p.cells) map.set(c.sig,{sig:c.sig,s:c.s,n:c.n,out:new Map(c.out),born:0,fc:c.fc?Uint8Array.from(c.fc):null,door:c.door});
+  // the check: re-press remembered presses from their saved moments; every one must land where the pool says
+  const cand=[]; for(const c of map.values()) for(const [a,to] of c.out) cand.push([c,a,to]);
+  const n=this.sim, k=Math.min(checks||6,cand.length); let ok=0;
+  for(let i=0;i<k;i++){ const [c,a,to]=cand[Math.floor(this.rng()*cand.length)]; n.load(c.s); this.act(n,a); if(this.look(n)!==to){ this.map=back.map; this.walked=back.walked; this.poolRefused=(this.poolRefused||0)+1;
+      this.scr=new ScreenEye(); this.tr=new Tracker(); return {ok:false,why:`press ${a} from a remembered place landed somewhere else (${ok}/${k} checked before it)`}; } ok++; }
+  this.map=map; this.walked=new Set(p.walked); this.doorN=new Map(p.doorN); this.tryN=new Map(p.tryN); this.effN=new Map(p.effN); this.doors=p.doors; this.lives=p.lives;
+  this.here=null; this.cur=null; this.sceneProbes=9; this.fromPool={places:map.size,checked:k,saved:p.saved}; this.onRekey&&this.onRekey();
+  return {ok:true,places:map.size,checked:k}; };
 if(typeof module!=='undefined') module.exports={ghostRun,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN};

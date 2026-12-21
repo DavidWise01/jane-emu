@@ -27,7 +27,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1400, 'height': 860}); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('file://' + page_path); pg.set_input_files('.romin >> nth=0', rom)
-    pg.wait_for_function('window.__jane.nes', timeout=20000); pg.click('#run'); pg.evaluate('__jane.NAV&&__jane.NAV.on&&__jane.navStop()')   # v2.3: RUN starts the explorer; this test is about reward-Jane's planner
+    pg.wait_for_function('window.__jane.nes', timeout=20000); pg.click('#run'); pg.wait_for_function('__jane.NAV.on', timeout=20000); pg.evaluate('__jane.navStop()')   # v3.0: starting now waits for the memory pool, so wait for it before switching her off   # v2.3: RUN starts the explorer; this test is about reward-Jane's planner
     pg.evaluate("__jane.jane.goals={gain:[0x21],theirs:[0x20],mine:[]}; __jane.setMode('worker'); __jane.setDriver('jane');")
     pg.evaluate(PROBE)
     pg.wait_for_timeout(8000)

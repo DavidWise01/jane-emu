@@ -433,3 +433,34 @@ The user: "no jane still doesnt do anything lol. its smb3 exploratory". Every ea
 **DEAD:** the MEMORY eye missed the level on seed 2 of the SMB3-like cartridge. v2.8 got in on all 3 seeds there, more slowly. Restricting imagination to reachable places is not the cause: without it, 1 of 2 seeds got in.
 
 **AMBER:** this is still my cartridge, not SMB3. Real SMB3 adds MMC3 bank switching, a status bar split by an interrupt, and a title that needs START, then a menu choice. Not tested here.
+
+## v3.0: memory pool (2026-12-20)
+The user: "start a memory pool". I read it as: what Jane learns about a game should outlive the page.
+
+**What's in it:** one pool per game (first 8 bytes of the cartridge's SHA-256) and per eye, kept in the browser's IndexedDB (`jane-pool`), shared by Jane, Toph, Patricia and the ghosts. It holds:
+- the map: each place's key, its saved moment, the presses out of it, and whether it is a doorway;
+- which places she has stood on;
+- the eye's own learning (what moves by itself, what answers buttons, strikes, tracked bytes);
+- which buttons opened doors.
+
+**How it's kept:** at most 1,500 places (doorways first, then places she stood on, then the best-connected); about 23 KB each. It is loaded when she starts, saved every 30 s, when she stops, and when the page is hidden. The 🫙 POOL button forgets this game (both eyes).
+
+**Nothing comes back unchecked** (`poolIn`): 6 remembered presses are re-pressed from their saved moments. If one lands anywhere else, the whole pool is refused and she starts fresh. A changed emulator, a different eye or a damaged pool would make old keys lie.
+
+**Two more fixes**, found while testing the pool:
+- **Strikes:** a block that is her (where she was last seen) or that answers her buttons is never struck. Strikes on her own blocks blinded her to herself; the pool made that happen more often.
+- **Routes:** when no unvisited place is known, she first walks to the nearest place with buttons never tried there, then presses one. Before, she pressed live wherever she stood.
+
+**Measured:**
+- `tests/t_pool.js` (session 1 explores the SMB3-like cartridge for 9,000 frames; its pool goes through `structuredClone`, as IndexedDB does; session 2 starts from power-on with it):
+  - **12 of 12 pools** came back and passed their check.
+  - **Known-bad, 24 of 24 refused:** a pool with every press pointed somewhere else (12 of 12), and the other eye's pool (12 of 12).
+  - Got into the level sooner with the pool: **3 runs faster** (screen 14,155 vs 17,128; memory 12,909 vs 16,295; memory 8,008 vs never), **2 slower** (screen 14,399 vs 13,256; screen never vs 18,529), **1 where neither got in**. **AMBER:** no clear speed-up yet. Session 1 was short, so each pool held only 18 to 51 places.
+- `tests/t_pool_page.py` (the real page, one browser profile, three visits): 5 LIT / 0 DEAD.
+  - Visit 1 saved 103 places.
+  - Visit 2 loaded all 103, re-checked 6 presses, and got into the level 28.4 s after RUN. Counting visit 1's 30 s, that's about 58 s in all.
+  - Visit 3, with a tampered pool: REFUSED, started fresh.
+- No regressions:
+  - SMB3-like cartridge: SCREEN 3/3 (16,564 · 13,401 · 32,706) and MEMORY 3/3 (13,553 · 14,529 · 18,853). MEMORY was 2/3 in v2.9; the route and strike fixes closed that DEAD.
+  - Plain cartridge: SCREEN 2/2, MEMORY 2/2.
+  - `t_nav_page.py` 14 LIT / 0 DEAD; `t_handback.py` LIT. The handback test first failed: it switched her off before her start finished, which now waits for the pool. The test now waits for her to start first.
