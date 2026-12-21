@@ -81,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.0</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.1</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -617,7 +617,7 @@ class ScreenEye{
   key(fc){ let s=''; for(let b=0;b<240;b++) s+=this.mask[b]?'.':String.fromCharCode(48+fc[b]); return s; }
   units(){ const u=[]; for(let b=0;b<240;b++) u.push(b); return u; } }
 class Navigator{
-  constructor(sim,opt={}){ this.sim=sim; this.R=opt.repeat||8; this.fixedLook=!!opt.fixedLook; this.noDoor=!!opt.noDoor; this.noOrder=!!opt.noOrder; this.effN=new Map(); this.tryN=new Map(); this.doorN=new Map(); this.noLive=!!opt.noLive; this.missRun=0; this.sceneProbes=9; this.noFront=!!opt.noFront; this.noReach=!!opt.noReach; this.A=opt.actions||NAV_ACTIONS; this.eye=opt.eye||'track'; this.tr=new Tracker(); this.scr=new ScreenEye(); this.lastFC=null; this.newSince=0; this.S=opt.settle==null?1:opt.settle; this.L=opt.steps||16; this.stick=opt.stick==null?.75:opt.stick; this.blind=!!opt.blind; this.noReturn=!!opt.noReturn;
+  constructor(sim,opt={}){ this.sim=sim; this.R=opt.repeat||8; this.fixedLook=!!opt.fixedLook; this.noDoor=!!opt.noDoor; this.noOrder=!!opt.noOrder; this.effN=new Map(); this.tryN=new Map(); this.doorN=new Map(); this.noLive=!!opt.noLive; this.missRun=0; this.sceneProbes=9; this.noFront=!!opt.noFront; this.noFeel=!!opt.noFeel; this.noMoment=!!opt.noMoment; this.felt=new Set(); this.feelers=null; this.noReach=!!opt.noReach; this.A=opt.actions||NAV_ACTIONS; this.eye=opt.eye||'track'; this.tr=new Tracker(); this.scr=new ScreenEye(); this.lastFC=null; this.newSince=0; this.S=opt.settle==null?1:opt.settle; this.L=opt.steps||16; this.stick=opt.stick==null?.75:opt.stick; this.blind=!!opt.blind; this.noReturn=!!opt.noReturn;
     this.rng=opt.rng||Math.random; this.liar=!!opt.liar; this.map=new Map(); this.walked=new Set(); this.here=null; this.cur=null; this.spent=0; this.misses=0; this.steps=0; }
   // WAIT UNTIL STILL (v2.6): after a press, let go and keep looking until the screen (or her tracked memory) holds still for 3 frames, at most 48.
   // A world map walks the player for many frames after one tap; a level entrance blacks out for longer. Looking 1 frame after letting go saw mid-walk.
@@ -720,6 +720,7 @@ class Navigator{
     let r=this.rng()*tot; for(const [c,x] of w) if((r-=x)<=0) return c; return w[w.length-1][0]; }
   imagine(frames){ const n=this.sim; let spent=0; if(!this.ghost){ while(this.minimize()); this._dup=this.dupes(); }   // explore in the imagined console; first, forget any byte that predicts nothing
     while(spent<frames&&this.map.size){
+      if(!this.ghost&&!this.noFeel&&this.here&&!this.felt.has(this.here)&&this.map.get(this.here)&&this.map.get(this.here).s){ spent+=this.feel(); this.cur=null; continue; }   /* v3.1: feelers first */
       if(!this.ghost&&this.eye==='screen'&&(this.scr.probes<4||this.newSince>=80||this.needProbe||this.sceneProbes<3)){ const hc=(this.needProbe||this.sceneProbes<3)&&this.map.get(this.here); this.needProbe=false; this.newSince=0; spent+=this.probeScreen(hc&&hc.s?hc.s:this.pick().s); this.cur=null; this.rekeyScreen(); continue; }
       if(!this.ghost&&this.eye==='track'&&(this.tr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probe(this.pick().s); this.cur=null; this.retrack(); continue; }   // keep learning what is mine; the probe moved the console, so any chain in progress is void (v2.3 bug)
       if(!this.cur||this.cur.k>=this.L){ const c=this.pick(); c.n++; if(!this.noReturn||!this.cur) n.load(c.s); this.cur={k:0,from:c.sig,a:0}; }
@@ -733,8 +734,8 @@ class Navigator{
     this.spent+=spent; return spent; }
   route(){ // shortest known presses to an unvisited DOORWAY place if one is reachable, else to the nearest place never stood on
     if(!this.here) return null; const prev=new Map([[this.here,null]]), q=[this.here]; let near=null, door=null, front=null;
-    for(let i=0;i<q.length;i++){ const s=q[i], c=this.map.get(s); if(!this.walked.has(s)){ if(!near) near=s; if(c&&c.door&&!door){ door=s; break; } }
-      if(!front&&c&&this.untried(c).some(a=>this.weight(a)>=1)) front=s;   /* v3.0: the nearest place with buttons never tried there */
+    for(let i=0;i<q.length;i++){ const s=q[i], c=this.map.get(s); if(!this.walked.has(s)){ if(!near&&!(c&&c.moment)) near=s; if(c&&c.door&&!door){ door=s; break; } }
+      if(!front&&c&&!c.moment&&this.untried(c).some(a=>this.weight(a)>=1)) front=s;   /* v3.0: the nearest place with buttons never tried there */
       if(c) for(const [a,t] of c.out) if(!prev.has(t)){ prev.set(t,[s,a]); q.push(t); } }
     const goal=door||near||(this.noFront?null:front); if(!goal||goal===this.here) return this.noLive?null:this.live();   /* v2.9: nowhere known to go: press something HERE. v3.0: or first walk to the nearest place with untried buttons, then press there */ const path=[]; let x=goal; while(prev.get(x)){ const [p,a]=prev.get(x); path.unshift({a,to:x}); x=p; } return path; } }
 // ---- TRIO · three agents, one map, each checks the one before it ----
@@ -756,6 +757,7 @@ class Trio extends Navigator{
   imagine(frames){ let spent=0; if(!this.map.size) return 0; while(this.minimize()); this._dup=this.dupes();
     let idle=0;
     while(spent<frames&&idle<16){ let atD=0, before=spent;
+      if(!this.noFeel&&this.here&&!this.felt.has(this.here)&&this.map.get(this.here)&&this.map.get(this.here).s){ spent+=this.feel(); continue; }   /* v3.1: feelers first */
       if(this.eye==='track'&&(this.tr.probes<4||this.newSince>=80)){ this.newSince=0; spent+=this.probe(this.pick().s); this.retrack(); continue; }
       if(this.eye==='screen'&&(this.scr.probes<4||this.newSince>=80||this.needProbe||this.sceneProbes<3)){ const hc=(this.needProbe||this.sceneProbes<3)&&this.map.get(this.here); this.needProbe=false; this.newSince=0; spent+=this.probeScreen(hc&&hc.s?hc.s:this.pick().s); this.rekeyScreen(); continue; }
       for(const ag of this.agents){ const p=this.phase(ag.k); ag.quad=p>>1; if(p&1) continue; if(p===6) atD++; spent+=this.quad(ag,p); }
@@ -795,6 +797,13 @@ function ghostRun(sim,job){ const e=job.eye; let a=job.seed>>>0; const rng=()=>{
   const spent=g.imagine(job.budget), cells=[], edges=[];
   for(const c of g.map.values()){ if(!given.has(c.sig)&&c.s) cells.push({sig:c.sig,s:c.s,fc:c.fc}); for(const [b,to] of c.out) if(!(given.get(c.sig)||new Set()).has(b)) edges.push([c.sig,b,to]); }
   return {ver:e.ver, eye:e.eye, cells, edges, spent}; }
+// v3.1: feelers in a worker, so the page never stalls (one feel is about 8 presses, ~90 ms of console time)
+function feelRun(sim,job){ const e=job.eye; let a=job.seed>>>0; const rng=()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; };
+  const g=new Navigator(sim,{eye:e.eye,actions:e.A,repeat:e.R,rng}); g.ghost=true; g.S=e.S; g.tr.T=e.T; g.tr.q=Uint8Array.from(e.q); g.scr.mask=Uint8Array.from(e.mask); g.scr.self=job.self||null;
+  const c=job.cell; g.map.set(c.sig,{sig:c.sig,s:c.s,n:0,out:new Map(),born:0,fc:c.fc}); g.here=c.sig; const spent=g.feel(), cells=[], edges=[];
+  for(const d of g.map.values()){ if(d.sig!==c.sig&&d.s) cells.push({sig:d.sig,s:d.s,fc:d.fc}); }
+  for(const [b,to] of g.map.get(c.sig).out) edges.push([c.sig,b,to]);
+  return {ver:e.ver, eye:e.eye, cells, edges, spent, feelers:g.feelers}; }
 Navigator.prototype.takeGhost=function(rep,checks){ // spot-check a ghost's report on my own console; all or nothing
   const ver=this.eye==='screen'?this.scr.ver:this.tr.ver; if(rep.eye!==this.eye||rep.ver!==ver){ this.ghostStale=(this.ghostStale||0)+1; return false; }
   const states=new Map(); for(const c of rep.cells) states.set(c.sig,c); const n=this.sim, cand=rep.edges.filter(([f])=>this.map.has(f)||states.has(f));
@@ -803,6 +812,45 @@ Navigator.prototype.takeGhost=function(rep,checks){ // spot-check a ghost's repo
   for(const c of rep.cells) if(!this.map.has(c.sig)){ this.remember(c.sig,c.s,c.fc); this.newSince++; }
   for(const [f,b,to] of rep.edges){ const c=this.map.get(f); if(c&&!c.out.has(b)&&this.map.has(to)){ c.out.set(b,to); this.markDoor(f,to,false); } }
   this.ghostKept=(this.ghostKept||0)+1; this.ghostFrames=(this.ghostFrames||0)+rep.spent; return true; };
+// ---- FEELERS (v3.1, the user's "{{x(),y(),`z`()}} feelers to see; x orange, y green, z blue"). Before she walks anywhere from a place she
+// is standing on, she reaches out from it in the imagined console, one press each, and feels what is there:
+//   x()  orange · LEFT and RIGHT: how far she moved across (a stub means a wall)
+//   y()  green  · UP and DOWN: how far she moved up or down
+//  `z`() blue   · A, B, START, SELECT: depth, not distance. How much of the screen turned into something else. Over half (or a blank
+//                 screen) is a doorway into another scene, so it's quoted: it doesn't measure space, it measures a way through.
+// Every reach is a real press in the imagined console from that place's saved moment, so it also goes on the map like any imagined press.
+// Measured on the screen's blocks whichever eye she uses, so the feelers work with the memory eye too.
+const FEEL={x:[64,128],y:[16,32],z:[1,2,8,4]};
+Navigator.prototype.feel=function(){ const n=this.sim, here=this.here, c=this.map.get(here); this.felt.add(here); let spent=0;
+  n.load(c.s); spent+=this.act(n,0); const f0=screenShape(n.frame); const moment=!this.noMoment&&this.look(n)!==here; spent+=this.act(n,0); const f0b=screenShape(n.frame), mask=this.scr.mask.slice();   // moment: standing still changed where she is, so this is a moment of a show, not a place
+  for(let b=0;b<240;b++) if(f0[b]!==f0b[b]) mask[b]=1;   // what is moving by itself right now, here, is not her
+  const cen=D=>D.length?{x:D.reduce((a,b)=>a+b%16,0)/D.length,y:D.reduce((a,b)=>a+((b/16)|0),0)/D.length}:null;
+  const out={at:here,moment,x:[],y:[],z:[],self:this.scr.self?{x:this.scr.self.x,y:this.scr.self.y}:null}, edges=[];
+  for(const k of ['x','y','z']) for(const a of (this.feelSet||FEEL)[k]){ if(!this.A.includes(a)) continue;
+    n.load(c.s); spent+=this.act(n,a); const f1=screenShape(n.frame), D=[]; for(let b=0;b<240;b++) if(f1[b]!==f0[b]&&!mask[b]) D.push(b);
+    const sig=this.look(n); edges.push({a,sig,st:this.map.has(sig)?null:n.save(),fc:this.lastFC,blank:this.lastBlank});
+    const frac=D.length/240, moved=sig!==here;
+    if(k==='z'){ const blank=this.lastBlank; let still=false; if(moment&&moved){ spent+=this.act(n,0); still=this.look(n)===sig; }
+      out.z.push({a,frac,door:blank||frac>.5||still,still,moved}); }   // in a show, a button after which the screen holds still is a way out of it
+    else { const m=cen(D); out[k].push({a,moved,small:D.length>0&&D.length<24,cx:m?m.x:null,cy:m?m.y:null,n:D.length,D}); } }
+  // with three agents, the ring holds for feelers too: Toph re-presses every reach on his own console, and only reaches he agrees with go on the map
+  // memory eye: feelers look, but write nothing on the map. Tested: writing their presses made her miss 2 steps in 5 and fail a seed
+  // (a press that moves a byte the tracker hasn't learned yet gives a key that won't hold); the screen eye has no such gap.
+  if(this.eye==='track'){ edges.length=0; out.moment=false; }
+  let ok=edges; if(this.agents&&this.agents[1]){ const t=this.agents[1].sim; ok=[]; for(const e of edges){ t.load(c.s); spent+=this.act(t,e.a); if(this.look(t)===e.sig) ok.push(e); else this.feelRefused=(this.feelRefused||0)+1; } }
+  for(const e of ok){ const had=this.map.has(e.sig); this.remember(e.sig,had?null:e.st,e.fc); if(!had) this.newSince++; c.out.set(e.a,e.sig); this.tally(e.a,e.sig!==here); this.markDoor(here,e.sig,e.blank,e.a); }
+  // where she is: the blocks that change whichever way she goes (she always leaves the spot she stood on).
+  // Where she went: what a reach changed, minus that spot. With only one way open she can't separate the two: her eye's crosshair stands in.
+  const mv=[...out.x,...out.y].filter(r=>r.small&&r.D);
+  if(mv.length>=2){ let S0=new Set(mv[0].D); for(const r of mv.slice(1)) S0=new Set(r.D.filter(b=>S0.has(b)));
+    if(S0.size){ out.self=cen([...S0]); out.selfFrom='feelers'; for(const r of mv){ const nb=r.D.filter(b=>!S0.has(b)); if(nb.length){ const m=cen(nb); r.ex=m.x; r.ey=m.y; } } } }
+  if(out.self) for(const r of mv) if(r.ex==null){ r.ex=out.self.x+2*(r.cx-out.self.x); r.ey=out.self.y+2*(r.cy-out.self.y); }
+  for(const r of mv) delete r.D;
+  this.applyFeel(out); this.feels=(this.feels||0)+1; return spent; };
+// what feelers teach the map: a way through is a doorway; a moment of a show, and the moments its presses lead to, are never walked to
+Navigator.prototype.applyFeel=function(out){ const c=this.map.get(out.at); this.feelers=out; (this.feelAt||(this.feelAt=new Map())).set(out.at,out); if(!c) return;
+  for(const r of out.z) if(r.door&&r.moved){ const t=c.out.get(r.a), tc=t&&this.map.get(t); if(tc&&!tc.door){ tc.door=true; this.doors=(this.doors||0)+1; this.doorN.set(r.a,(this.doorN.get(r.a)||0)+1); } }
+  if(out.moment){ c.moment=true; for(const t of c.out.values()){ const tc=this.map.get(t); if(tc&&!tc.door&&t!==out.at) tc.moment=true; } } };
 // ---- MEMORY POOL (v3.0, the user's "start a memory pool"): what she has learned about a game outlives the page.
 // One pool per game (keyed by the cartridge's SHA-256) and per eye, shared by Jane, Toph, Patricia and the ghosts, kept in the browser.
 // It holds the map (each place's key, saved moment, presses out of it, doorway mark), where she has stood, and the eye's own learning.
@@ -816,7 +864,7 @@ Navigator.prototype.poolOut=function(cap){ const s=this.scr, t=this.tr;
   return {v:POOL_VERSION, eye:this.eye, saved:Date.now(),
     scr:{probes:s.probes,noise:Array.from(s.noise),mine:Array.from(s.mine),mis:Array.from(s.mis),struck:[...s.struck],noiseW:Array.from(s.noiseW),wTot:s.wTot,ver:s.ver},
     tr:{probes:t.probes,unst:Array.from(t.unst),ctrl:Array.from(t.ctrl),jit:Array.from(t.jit),drop:[...t.drop],sur:Array.from(t.sur),mis:Array.from(t.mis),seen:t.seen.map(x=>[...x]),T:t.T.slice(),q:Array.from(t.q),ver:t.ver},
-    cells:cells.map(c=>({sig:c.sig,s:c.s,n:c.n,fc:c.fc?Array.from(c.fc):null,door:!!c.door,out:[...c.out].filter(([,to])=>keepSet.has(to))})),
+    cells:cells.map(c=>({sig:c.sig,s:c.s,n:c.n,fc:c.fc?Array.from(c.fc):null,door:!!c.door,moment:!!c.moment,out:[...c.out].filter(([,to])=>keepSet.has(to))})),
     walked:[...this.walked].filter(k=>keepSet.has(k)), doorN:[...this.doorN], tryN:[...this.tryN], effN:[...this.effN], doors:this.doors||0, lives:this.lives||0 }; };
 Navigator.prototype.poolIn=function(p,checks){ if(!p||p.v!==POOL_VERSION||p.eye!==this.eye||!p.cells||!p.cells.length) return {ok:false,why:'no pool for this eye'};
   const s=this.scr, t=this.tr, back={map:this.map,walked:this.walked};
@@ -824,7 +872,7 @@ Navigator.prototype.poolIn=function(p,checks){ if(!p||p.v!==POOL_VERSION||p.eye!
   Object.assign(s,{probes:p.scr.probes,noise:Uint16Array.from(p.scr.noise),mine:Uint16Array.from(p.scr.mine),mis:Uint8Array.from(p.scr.mis),struck:new Set(p.scr.struck),noiseW:Float32Array.from(p.scr.noiseW),wTot:p.scr.wTot});
   Object.assign(t,{probes:p.tr.probes,unst:Uint16Array.from(p.tr.unst),ctrl:Uint16Array.from(p.tr.ctrl),jit:Uint16Array.from(p.tr.jit),drop:new Set(p.tr.drop),sur:Uint8Array.from(p.tr.sur),mis:Uint8Array.from(p.tr.mis),seen:p.tr.seen.map(x=>new Set(x)),T:p.tr.T.slice(),q:Uint8Array.from(p.tr.q)});
   s.update(); s.ver=p.scr.ver; t.ver=p.tr.ver;
-  const map=new Map(); for(const c of p.cells) map.set(c.sig,{sig:c.sig,s:c.s,n:c.n,out:new Map(c.out),born:0,fc:c.fc?Uint8Array.from(c.fc):null,door:c.door});
+  const map=new Map(); for(const c of p.cells) map.set(c.sig,{sig:c.sig,s:c.s,n:c.n,out:new Map(c.out),born:0,fc:c.fc?Uint8Array.from(c.fc):null,door:c.door,moment:!!c.moment});
   // the check: re-press remembered presses from their saved moments; every one must land where the pool says
   const cand=[]; for(const c of map.values()) for(const [a,to] of c.out) cand.push([c,a,to]);
   const n=this.sim, k=Math.min(checks||6,cand.length); let ok=0;
@@ -833,7 +881,7 @@ Navigator.prototype.poolIn=function(p,checks){ if(!p||p.v!==POOL_VERSION||p.eye!
   this.map=map; this.walked=new Set(p.walked); this.doorN=new Map(p.doorN); this.tryN=new Map(p.tryN); this.effN=new Map(p.effN); this.doors=p.doors; this.lives=p.lives;
   this.here=null; this.cur=null; this.sceneProbes=9; this.fromPool={places:map.size,checked:k,saved:p.saved}; this.onRekey&&this.onRekey();
   return {ok:true,places:map.size,checked:k}; };
-if(typeof module!=='undefined') module.exports={ghostRun,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN};
+if(typeof module!=='undefined') module.exports={ghostRun,feelRun,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
 </script>
 <script>
 'use strict';
@@ -1087,18 +1135,28 @@ async function poolForget(){ if(!romBytes) return; const db=await poolDB(); for(
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&NAV.on) poolSave(); });
 // ---- ✦ GHOSTS (v2.8, the user's "make jane ephemeral"): short-lived Janes in Web Workers, one per spare CPU core. Each gets 10 remembered places and the
 // eye as it stands, explores for one 3,000-frame burst, reports, and gets a fresh job. Reports are claims: 4 presses re-checked here, all or nothing.
-function ghostsStop(){ for(const w of NAV.ghosts||[]) w.terminate(); NAV.ghosts=[]; NAV.ghostQ=[]; }
+function ghostsStop(){ for(const w of NAV.ghosts||[]) w.terminate(); NAV.ghosts=[]; NAV.ghostQ=[]; if(NAV.feeler&&NAV.feeler.feeler) NAV.feeler.terminate(); NAV.feeler=null; NAV.feelQ=[]; if(NAV.nav) NAV.nav.noFeel=false; }
 function ghostsStart(){ ghostsStop(); if(NAV.noGhost) return; const n=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)-1));
   const src=['core','wnes','nav'].map(id=>document.getElementById(id).textContent).join('\n')+`
 let sim=null; onmessage=async e=>{ const d=e.data;
   if(d.rom){ sim=new WasmNES(await makeWNES(b64bytes(WASM_B64),d.rom,{parseINES,OPS,OPNAME})); postMessage({ready:true}); return; }
-  if(d.job&&sim){ const t=performance.now(), r=ghostRun(sim,d.job); r.ms=performance.now()-t; postMessage(r); } };`;
+  if(d.job&&sim){ const t=performance.now(), r=ghostRun(sim,d.job); r.ms=performance.now()-t; postMessage(r); }
+  if(d.feel&&sim){ const r=feelRun(sim,d.feel); r.isFeel=true; postMessage(r); } };`;
   const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
-  for(let i=0;i<n;i++){ const w=new Worker(url); w.onmessage=e=>{ const d=e.data; if(d.ready){ w.ready=true; return; } w.busy=false; NAV.ghostQ.push(d); NAV.ghostMs=d.ms; };
-    w.onerror=()=>{ w.dead=true; }; w.postMessage({rom:romBytes}); NAV.ghosts.push(w); } }
+  // v3.1 feelers run in their own worker. Tried and dropped: sharing the ghost's worker on 2-core machines (feelers took all its time;
+  // 61 s, never and 155 s to the level, against 70, 66 and 43 s with its own worker)
+  const own=true;
+  const mkW=feeler=>{ const w=new Worker(url); w.feeler=feeler; w.onmessage=e=>{ const d=e.data; if(d.ready){ w.ready=true; if(NAV.nav) NAV.nav.noFeel=true; return; } w.busy=false; if(d.isFeel) NAV.feelQ.push(d); else { NAV.ghostQ.push(d); NAV.ghostMs=d.ms; } };
+    w.onerror=()=>{ w.dead=true; if(NAV.nav&&w===NAV.feeler) NAV.nav.noFeel=false; }; w.postMessage({rom:romBytes}); return w; };
+  if(own) NAV.feeler=mkW(true);
+  for(let i=0;i<n;i++){ const w=mkW(false); NAV.ghosts.push(w); } if(!own) NAV.feeler=NAV.ghosts[0]; }
 function ghostTick(){ const N=NAV.nav; if(!N||!N.map.size) return;
+  const F=NAV.feeler, hc=N.here&&N.map.get(N.here);   // v3.1: feel wherever she stands, in the feeler worker
+  if(F&&F.ready&&!F.busy&&!F.dead&&hc&&hc.s&&!N.felt.has(N.here)){ F.busy=true; N.felt.add(N.here); F.postMessage({feel:{eye:N.exportEye(),cell:{sig:hc.sig,s:hc.s,fc:hc.fc},self:N.scr.self,seed:N.felt.size}}); }
+
   for(const w of NAV.ghosts||[]) if(w.ready&&!w.busy&&!w.dead){ w.busy=true; NAV.ghostsSent=(NAV.ghostsSent||0)+1; w.postMessage({job:{eye:N.exportEye(),cells:N.ghostCells(10),budget:3000,seed:NAV.ghostsSent}}); }
-  if(NAV.ghostQ&&NAV.ghostQ.length) N.takeGhost(NAV.ghostQ.shift(),4); }
+  if(NAV.ghostQ&&NAV.ghostQ.length) N.takeGhost(NAV.ghostQ.shift(),4);
+  if(NAV.feelQ&&NAV.feelQ.length){ const r=NAV.feelQ.shift(); if(N.takeGhost(r,2)){ N.applyFeel(r.feelers); N.feels=(N.feels||0)+1; } else N.feelRefused=(N.feelRefused||0)+1; } }
 function navStop(){ poolSave(); NAV.on=false; ghostsStop(); NAV.off=true;   /* you switched it off: the old reward-seeking Jane plays until you switch it back */ $('trio').hidden=true; $('navBtn').classList.remove('on'); $('navBtn').textContent='◈ NAVIGATE'; }
 $('poolBtn').onclick=()=>{ if(confirm('Forget everything Jane learned about this game?')) poolForget(); };
 $('eyeBtn').onclick=()=>{ NAV.eye=NAV.eye==='screen'?'track':'screen'; $('eyeBtn').textContent=NAV.eye==='screen'?'👁 SCREEN':'🧠 MEMORY'; if(NAV.on){ navStop(); NAV.off=false; navStart(); } };
@@ -1126,8 +1184,18 @@ function drawEye(){ const N=NAV.nav; if(!N||!nes) return; const c=$('eyeC'), g=c
   if(N.eye==='screen'){ for(let b=0;b<240;b++) if(e.mask[b]){ const x=(b%16)*16, y=((b/16)|0)*16; g.strokeStyle='rgba(255,70,80,.75)'; g.lineWidth=1; for(let d=0;d<16;d+=5){ g.beginPath(); g.moveTo(x+d,y); g.lineTo(x,y+d); g.stroke(); } g.strokeRect(x+.5,y+.5,15,15); }
     let mx=0; for(let b=0;b<240;b++) mx=Math.max(mx,e.mine[b]); if(mx) for(let b=0;b<240;b++) if(e.mine[b]){ g.fillStyle='rgba(255,200,60,'+(.35*e.mine[b]/mx)+')'; g.fillRect((b%16)*16,((b/16)|0)*16,16,16); }
     if(e.self){ const x=e.self.x*16+8, y=e.self.y*16+8; g.strokeStyle='#ffd23c'; g.lineWidth=2; g.shadowColor='#ffd23c'; g.shadowBlur=10; g.beginPath(); g.arc(x,y,11,0,2*Math.PI); g.moveTo(x-18,y); g.lineTo(x+18,y); g.moveTo(x,y-18); g.lineTo(x,y+18); g.stroke(); g.shadowBlur=0; } }
+  // ✦ v3.1 FEELERS {{x(),y(),`z`()}}: x orange (left/right), y green (up/down), `z` blue (A/B/START/SELECT: a way through). Drawn from where
+  // the feelers found her. A long line = open that way; a short bar = a wall. Blue rings: how much of the screen each depth button changes.
+  const F=N.feelers&&N.feelers.at===N.here?N.feelers:(N.feelAt&&N.feelAt.get(N.here))||null; if(F&&F.self){   /* only the feelers of where she stands now (felt now, or felt there before) */ const sx=F.self.x*16+8, sy=F.self.y*16+8, COL={x:'#ff8c1a',y:'#2ecc40'};
+    for(const k of ['x','y']) for(const r of F[k]){ const dir={64:[-1,0],128:[1,0],16:[0,-1],32:[0,1]}[r.a]||[0,0]; g.strokeStyle=COL[k]; g.shadowColor=COL[k]; g.shadowBlur=8; g.lineWidth=3; g.beginPath();
+      if(r.moved&&r.ex!=null){ g.moveTo(sx,sy); g.lineTo(r.ex*16+8,r.ey*16+8); g.stroke(); g.beginPath(); g.arc(r.ex*16+8,r.ey*16+8,3.5,0,2*Math.PI); g.fillStyle=COL[k]; g.fill(); }
+      else { const ex=sx+dir[0]*9, ey=sy+dir[1]*9; g.moveTo(sx,sy); g.lineTo(ex,ey); g.moveTo(ex-dir[1]*6,ey-dir[0]*6); g.lineTo(ex+dir[1]*6,ey+dir[0]*6); g.stroke(); } g.shadowBlur=0; }
+    F.z.forEach((r,i)=>{ g.strokeStyle='#3d8bff'; g.shadowColor='#3d8bff'; g.shadowBlur=r.door?16:4; g.lineWidth=r.door?3:1.5; g.globalAlpha=r.moved?1:.35; g.beginPath(); g.arc(sx,sy,14+i*5+r.frac*40,0,2*Math.PI); g.stroke(); g.globalAlpha=1; g.shadowBlur=0; }); }
   g.fillStyle='#ffd23c'; g.font='bold 11px ui-monospace,Menlo,monospace'; g.fillText(N.eye==='screen'?"JANE'S EYE":'MEMORY EYE',6,14);
-  $('eyeN').textContent=N.eye==='screen'?("👁 she sees ranks, not colours: dark = commonest colour, mid = second, bright = rare · red hatch = blocks that change by themselves (ignored, "+e.mask.reduce((a,b)=>a+b,0)+"/240) · gold wash = blocks that answer her buttons · crosshair = where she thinks she is"+(e.self?" ("+e.self.x.toFixed(1)+", "+e.self.y.toFixed(1)+")":" (not found yet)")+" · struck out "+e.struck.size):"🧠 memory eye: she reads the game bytes she moves (see the list below)"; }
+  if(F){ const nm={64:'←',128:'→',16:'↑',32:'↓',1:'A',2:'B',8:'START',4:'SEL'}, ln=k=>F[k].map(r=>nm[r.a]+(r.moved?'':'|')).join(' ');
+    g.font='bold 10px ui-monospace,Menlo,monospace'; g.fillStyle='#ff8c1a'; g.fillText('x('+ln('x')+')',6,228); g.fillStyle='#2ecc40'; g.fillText('y('+ln('y')+')',70,228);
+    g.fillStyle='#3d8bff'; const zb=F.z.filter(r=>r.door).map(r=>nm[r.a]); g.fillText('`z`('+(zb.length?zb.join(' ')+' opens':F.z.filter(r=>r.moved).map(r=>nm[r.a]).join(' ')||'—')+')',130,228); }
+  $('eyeN').textContent=N.eye==='screen'?("👁 she sees ranks, not colours: dark = commonest colour, mid = second, bright = rare · red hatch = blocks that change by themselves (ignored, "+e.mask.reduce((a,b)=>a+b,0)+"/240) · gold wash = blocks that answer her buttons · crosshair = where she thinks she is · feelers: x( ) orange = left/right, y( ) green = up/down, `z`( ) blue rings = A/B/START/SELECT, bright = a doorway; a bar | = a wall"+(e.self?" ("+e.self.x.toFixed(1)+", "+e.self.y.toFixed(1)+")":" (not found yet)")+" · struck out "+e.struck.size):"🧠 memory eye: she reads the game bytes she moves (see the list below)"; }
 
 function drawTrio(){ const N=NAV.nav; if(!N||!N.agents) return; drawEye(); const c=$('trioC'), g2=c.getContext('2d'), W=c.width, H=c.height; g2.clearRect(0,0,W,H);
   const ph=(performance.now()/4000)%(2*Math.PI);   /* ornament: a slow sway */
@@ -1252,6 +1320,7 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     else plain(); }; })();
 // ---- Claude's ideas, listed in the app (each marked ✦ where it lives) ----
 (function(){ const IDEAS=[
+  ['Feelers {{x(),y(),`z`()}} (v3.1)','AMBER','You asked for feelers to see, x orange, y green, z blue. Wherever she stands, before she walks on, she reaches out once each way in the imagined console: x() left and right, y() up and down, `z`() through (A, B, START, SELECT: how much of the screen turns into something else). On her eye a long line is open, a short bar is a wall, a bright blue ring is a doorway. Each reach is a real press, so it also goes on the map, after Toph re-presses it on his own console. Checked against the cartridge\'s memory: open-or-wall right 199 of 204, the correct direction 94 of 95, and the level door felt. Feelers wired the wrong way round failed the check 106 of 106, as they must. Not yet: at an intro, START only made a sprite vanish, and `z` did not count that as a way through.'],
   ['Memory pool (v3.0)','AMBER','You said start a memory pool. What she learns about a game now stays in this browser: the map, where she has stood, her eye\'s tuning, the saved moments. One pool per game and eye, shared by Jane, Toph, Patricia and the ghosts, saved every 30 s. Nothing comes back unchecked: 6 remembered presses are re-pressed first, and one wrong answer refuses the whole pool. Tested: tampered pools and pools from the other eye were refused 12 of 12. Whether it gets her into a level sooner is mixed so far (3 faster, 2 slower, 1 neither, on my SMB3-like cartridge).'],
   ['She does something now (v2.9)','AMBER','On SMB3 she did nothing, and my test cartridges never showed it, because they had no intro. I built one that does: a 30-second intro that plays by itself, START skips it, a still title, START again, then the map, which moves by itself. v2.8 never reached the map in 10 minutes of game. Three causes: (1) every moment of an intro is a new place with no known way out, so she had no route and pressed NOTHING; now she presses buttons live, right there, favouring ones that have opened doors before. (2) her eye learned what moves by itself during the intro and stayed blind on the map; now newer looks count more, and a new scene gets looked at where she stands. (3) she kept imagining from intro moments she can never get back to; now she imagines from places she can walk to.'],
   ['Ephemeral Janes: ghosts (v2.8)','AMBER','You said make Jane ephemeral. The real bottleneck was her thinking: on the page she imagined only 800 frames, then walked 800 real frames (13 seconds), so finding a level door (about 15,000 imagined frames) took minutes of watching. Now short-lived ghost Janes run in Web Workers on spare CPU cores, all the time, even while she walks: each gets 10 remembered places and one 3,000-frame burst, reports, and is replaced. Nothing a ghost says goes on the map unchecked: 4 of its presses are re-checked here, all or nothing.'],

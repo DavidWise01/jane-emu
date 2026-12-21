@@ -464,3 +464,47 @@ The user: "start a memory pool". I read it as: what Jane learns about a game sho
   - SMB3-like cartridge: SCREEN 3/3 (16,564 · 13,401 · 32,706) and MEMORY 3/3 (13,553 · 14,529 · 18,853). MEMORY was 2/3 in v2.9; the route and strike fixes closed that DEAD.
   - Plain cartridge: SCREEN 2/2, MEMORY 2/2.
   - `t_nav_page.py` 14 LIT / 0 DEAD; `t_handback.py` LIT. The handback test first failed: it switched her off before her start finished, which now waits for the pool. The test now waits for her to start first.
+
+## v3.1: feelers {{x(),y(),`z`()}} (2026-12-21)
+The user: "have jane have an {{x(),y(),`z`()}} feelers to see, make x orange, y green and z blue".
+
+**What they are:** wherever she stands, she reaches out once each way in the imagined console, from that place's saved moment:
+- **x() orange:** LEFT and RIGHT.
+- **y() green:** UP and DOWN.
+- **`z`() blue:** A, B, START and SELECT. Depth, not distance: how much of the screen turns into something else. It counts as a way through if over half the screen changes, the screen goes blank, or, inside a show, the screen holds still afterwards.
+  - Read as quoted because it doesn't measure space; it measures a way through.
+
+**On JANE'S EYE:**
+- From where the feelers found her, a line to where each press took her means open; a short bar means a wall.
+- Blue rings around her, one per depth button, sized by how much it changes. A bright ring is a doorway.
+- A line under the picture: `x(← →|) y(↑| ↓) `z`(A opens)`.
+
+**Where she is:** the blocks that change whichever way she goes (she always leaves the spot she stood on). Where she went: what a press changed, minus that spot. What moves by itself right there is left out.
+
+**What they do for her:**
+- Every reach is a real press, so it goes on the map. With the three agents, Toph re-presses each reach first; on the page, the main console re-checks 2 of them.
+- **Moments:** if standing still changes where she is, she is in a show (an intro), not a place. She never walks to a moment, so she skips shows instead of walking through them.
+  - Found because the first version of the feelers made her walk through the intro's moments on the page, instead of pressing START.
+- On the page, feelers run in their own Web Worker, so the game never stalls. One feel is about 13 presses, around 90 ms of console time.
+
+**Measured** (`tests/t_feel.js`, the SMB3-like cartridge; the cartridge's RAM is the ground truth, read only by the test): **6 LIT / 0 DEAD**
+- Open-or-wall agreed with RAM: 134 of 136 (98.5%).
+- Direction correct: 65 of 65.
+- START at the intro: a way through. A on the level panel: a doorway.
+- **Known-bad:** feelers wired the wrong way round failed the direction check 0 of 76, as they must.
+- An earlier run was 4 LIT / 2 DEAD: `z` did not register START at the intro until moments were added.
+
+**Getting into the level, frames, 3 seeds** (`t_world.js`):
+
+| | With feelers | Without (`-NOFEEL`) |
+| --- | --- | --- |
+| SMB3-like, screen eye | 18,518 · 16,776 · 15,495, all 3 in, 619/650 steps landed | 16,564 · 13,401 · 32,706, 405/704 landed |
+| Plain cartridge, screen eye (2 seeds) | 7,919 · 12,696 | — |
+| SMB3-like, memory eye | 19,796 · 19,412 · 22,249 | 13,553 · 14,529 · 18,853 |
+| Plain cartridge, memory eye (2 seeds) | 15,221 · 13,137 | — |
+
+- **Memory eye:** feelers look but write nothing on the map. Writing their presses made her miss many steps and fail 1 seed of 3: a press that moves a byte the tracker hasn't learned gives a key that won't hold.
+  - Tried and dropped: calling the tracker's surprise check from the feelers. It changes the tracker's state; 0 of 3 got in.
+- **Page, 2-core test machine, intro cartridge** (`t_ghosts_page.py`): **AMBER/slower.** v3.1 took 69.5 · 66.2 · 42.9 s against v3.0's 52.3 · 48.8 · 41.6 s on the live site. The likely cause: one more worker thread than there are cores.
+  - Tried and dropped: sharing the ghost's worker. Feelers took all its time: 60.9 s, never, and 155 s.
+- `t_nav_page.py` 14 LIT / 0 DEAD · `t_handback.py` LIT · `t_pool_page.py` 5 LIT / 0 DEAD. Pools now keep the moment marks.
