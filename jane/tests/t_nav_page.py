@@ -19,10 +19,10 @@ with sync_playwright() as p:
     chk('RUN alone starts the no-reward explorer, imagining on the ' + pg.evaluate('__jane.NAV.core') + ' core', pg.evaluate('__jane.NAV.core') == 'WASM')
     half = secs // 2
     pg.wait_for_timeout(half * 1000)
-    before = pg.evaluate('({land:__jane.NAV.land, miss:__jane.NAV.miss})')
+    before = pg.evaluate('({land:__jane.NAV.land, miss:__jane.NAV.miss, live:__jane.NAV.live||0})')
     pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(1200); pg.keyboard.up('ArrowRight')   # you take the pad
     pg.wait_for_timeout(4000)
-    resumed = pg.evaluate('__jane.NAV.land') > before['land'] or pg.evaluate("__jane.NAV.phase==='imagine'")
+    resumed = pg.evaluate('__jane.NAV.land') > before['land'] or pg.evaluate('__jane.NAV.live||0') > before['live'] or pg.evaluate("__jane.NAV.phase==='imagine'")
     pg.wait_for_timeout((secs - half) * 1000)
     tr = pg.evaluate("__jane.NAV.nav.agents.map(a=>({name:a.name,made:a.made,ok:a.ok,bad:a.bad,trace:a.trace.slice(0,8).join(' ')}))")
     print('   ', json.dumps(tr))

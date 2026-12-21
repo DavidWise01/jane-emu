@@ -397,3 +397,39 @@ The user: "didnt work, make jane emphereal". v2.7 had not got her into levels fa
 | Without | 55.6 | 53.5 | — |
 
 Every ghost run beat every no-ghost run (mean 31.8 s vs 54.6 s). 52 ghost reports, 0 refused, 0 missed real steps. `t_nav_page.py` 14 LIT / 0 DEAD; `t_handback.py` LIT. AMBER: only 5 runs; more cores should mean more ghosts and faster, not measured here; not yet run on SMB3.
+
+## v2.9: she does something on SMB3 (2026-12-20)
+The user: "no jane still doesnt do anything lol. its smb3 exploratory". Every earlier test cartridge started on the map. SMB3 starts with an intro that plays by itself, then a title screen, and its map moves when nobody touches it. I don't have the SMB3 ROM here (and won't commit one), so I built the missing parts into the test cartridge first (**the known-bad input**), then fixed what it showed.
+
+**The cartridge:** `make_world.py --alive --intro`
+- `--intro`: a 30-second intro on its own screen (stripes, a sprite crossing it, the backdrop colour drifting, nothing repeats). A new press of START skips it. A still title screen waits for another new START. Only then the map.
+- `--alive`: on the map, the player's sprite changes shape every 8 frames while he stands, and the top row swaps tiles every 16 frames.
+- RAM `$10` = stage (0 intro, 1 title, 2 map), read by the TEST only.
+
+**It reproduced "she does nothing":** v2.8 with the screen eye (the page's default) **never entered the level in 3 of 3 seeds**, over 36,000 frames each. On the real page it never entered in 170 s.
+
+**Causes, and fixes:**
+1. **No route meant no press.** Every moment of an intro is a place never seen before, with no known way out. `route()` returned nothing and she pressed NOTHING until the intro ended by itself. **Fix (`live()`):** with nowhere known to go, she presses a button right there on the real console. She picks one never tried at that place, favouring buttons that opened doorways before (START, at a title). What she sees goes straight on the map: it was seen, not imagined.
+2. **The eye stayed tuned to the intro.** What moves by itself was averaged since power-on, so the intro's moving sprite kept the map's top corridor (where the player starts) hidden: places aliased. **Fixes:** newer probes count more (each older one ×0.8); a new scene (more than 96 of 240 blocks changed since the last probe) gets 3 probes where she stands; 2 misses in a row get one too.
+   - Tried and dropped: masking only what moved in the last 3 probes. It masked her own idle animation wherever she was probed, so she went blind to herself.
+3. **Imagination was spent on the past.** Intro moments can never be returned to, and they soaked up her imagining. **Fix (`reach()`):** she imagines from places she can walk to from where she stands, and only falls back to the whole map when none of those have untried buttons.
+
+**Measured, SMB3-like cartridge, 3 seeds, 36,000 frames each** (`WORLD="--alive --intro" KINDS=SCREEN,TRACK node tests/t_world.js 3 36000`; `NAVJS=/tmp/nav28.js` runs v2.8's nav.js on the same cartridge):
+
+| | v2.8 entered | v2.9 entered | v2.8 reached the map (frame) | v2.9 reached the map (frame) |
+| --- | --- | --- | --- | --- |
+| SCREEN eye (page default) | **0/3** | **3/3** (18,223 · 21,439 · 18,727) | 4,299 · 2,634 · 5,429 | 3,584 · 2,198 · 3,451 |
+| MEMORY eye | 3/3 (25,766 · 31,664 · 30,361) | **2/3** (23,961 · — · 22,143) | 8,859 · 11,552 · 8,619 | 1,544 · 1,484 · 1,564 |
+
+**Real page, power-on to inside the level:**
+- v2.9 with ghosts: 40.8 s and 56.8 s.
+- v2.8 (the live site before this push): never, in 170 s.
+- v2.9 without ghosts: never, in 170 s. The ghosts matter here.
+
+**Plain world cartridge** (no regression, and faster): SCREEN 9,356 · 11,686 (v2.7 about 15,900); MEMORY 20,610 · 15,318 (v2.7 median 27,945).
+
+**Page checks:** `t_nav_page.py` 14 LIT / 0 DEAD and `t_handback.py` LIT. The handback check first came back DEAD: it counted only routed steps, and after you hand the pad back she now carries on with live presses. The check now counts those too.
+
+**DEAD:** the MEMORY eye missed the level on seed 2 of the SMB3-like cartridge. v2.8 got in on all 3 seeds there, more slowly. Restricting imagination to reachable places is not the cause: without it, 1 of 2 seeds got in.
+
+**AMBER:** this is still my cartridge, not SMB3. Real SMB3 adds MMC3 bank switching, a status bar split by an interrupt, and a title that needs START, then a menu choice. Not tested here.

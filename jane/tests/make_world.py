@@ -30,6 +30,11 @@ row=$0C
 col=$0D
 half=$0E
 ny=$0F
+stage=$10
+ilo=$11
+ihi=$12
+opad=$13
+new=$14
 .org $C000
 reset:
  sei
@@ -99,6 +104,7 @@ put: sta $2007
  cmp #14
  bne rowl
  DRAW
+ INTRONT
  lda #SX
  sta px
  asl a
@@ -118,6 +124,11 @@ put: sta $2007
  sta trans
  sta entered
  sta frame
+ sta ilo
+ sta ihi
+ sta opad
+ lda #STAGE0
+ sta stage
  ldx #0
  lda #$F8
 hide: sta $0200,x
@@ -169,11 +180,14 @@ nmi:
  sta $2001
 notrans:
 sprite:
+ INTROVIS
+ ALIVEBG
  lda spy
  clc
  adc #19
  sta $0200
  lda #1
+ ALIVESPR
  sta $0201
  lda #0
  sta $0202
@@ -186,7 +200,7 @@ sprite:
  lda #0
  sta $2005
  sta $2005
- lda #$80
+ NTSEL
  sta $2000
  lda #1
  sta $4016
@@ -199,6 +213,7 @@ rd: lda $4016
  dex
  bne rd
  inc frame
+ INTROGATE
  lda trans
  beq live
  jmp done
@@ -334,14 +349,169 @@ def tile(cell, t):
         out += f' lda #${a >> 8:02X}\n sta $2006\n lda #${a & 255:02X}\n sta $2006\n lda #{t}\n sta $2007\n sta $2007\n'
     return out
 
-def build(path):
+# --alive (v2.9): what SMB3's map does that the plain cart doesn't. Things move when nobody presses anything:
+#   the player's sprite swaps between two shapes every 8 frames while he stands (SMB3's map Mario bobs), and
+#   the top row of the map swaps between two tile shapes every 16 frames (SMB3 animates its map bushes and water by swapping tile banks).
+ALIVE_BG = ''' lda frame
+ and #$10
+ lsr a
+ lsr a
+ lsr a
+ lsr a
+ clc
+ adc #4
+ tay
+ lda #$20
+ sta $2006
+ lda #$20
+ sta $2006
+ ldx #32
+abg: sty $2007
+ dex
+ bne abg
+'''
+ALIVE_SPR = ''' lda frame
+ and #$08
+ beq aspr
+ lda #6
+ bne aspr2
+aspr: lda #1
+aspr2:
+'''
+# --intro (v2.9): SMB3's opening. A long intro plays by itself (about 30 s: a sprite crosses the screen, the backdrop colour
+# drifts, nothing repeats); a NEW press of START skips it. Then a still title screen (blue, no player) waits for a new press of START.
+# Only then the map. Stage is in RAM $10 (0 intro, 1 title, 2 map), read by the TEST only.
+INTRO_GATE = ''' lda pad
+ eor opad
+ and pad
+ sta new
+ lda pad
+ sta opad
+ lda stage
+ cmp #2
+ bcs ingame
+ lda new
+ and #$10
+ beq nostart
+ lda stage
+ bne tomap
+ lda #1
+ sta stage
+ lda #$E8
+ sta spy
+ jmp done
+tomap: lda #3
+ sta stage
+ lda px
+ asl a
+ asl a
+ asl a
+ asl a
+ sta spx
+ lda py
+ asl a
+ asl a
+ asl a
+ asl a
+ sta spy
+ jmp done
+nostart: lda stage
+ bne jd
+ inc ilo
+ bne nohi
+ inc ihi
+nohi: lda ilo
+ sta spx
+ lda ihi
+ asl a
+ asl a
+ asl a
+ asl a
+ asl a
+ clc
+ adc #24
+ sta spy
+ lda ihi
+ cmp #7
+ bne jd
+ lda #1
+ sta stage
+ lda #$E8
+ sta spy
+jd: jmp done
+ingame:
+'''
+INTRO_VIS = ''' lda stage
+ cmp #2
+ beq ivdone
+ lda #$3F
+ sta $2006
+ lda #$00
+ sta $2006
+ lda stage
+ cmp #3
+ bne iv1
+ lda #$0F
+ sta $2007
+ lda #2
+ sta stage
+ jmp ivdone
+iv1: cmp #1
+ bne iv0
+ lda #$12
+ sta $2007
+ jmp ivdone
+iv0: lda ilo
+ lsr a
+ lsr a
+ lsr a
+ lsr a
+ ora #$10
+ sta $2007
+ivdone:
+'''
+# the intro and title are drawn on another screen (nametable 2; the cart mirrors horizontally, so nametable 1 IS the map, a stage of stripes), as SMB3's intro and title look nothing like its map
+INTRO_NT = ''' lda #$28
+ sta $2006
+ lda #$00
+ sta $2006
+ ldy #0
+ntr: ldx #32
+ tya
+ and #2
+ beq ntz
+ lda #2
+ bne ntw
+ntz: lda #1
+ntw:
+ntc: sta $2007
+ dex
+ bne ntc
+ iny
+ cpy #30
+ bne ntr
+'''
+NT_SEL = ''' lda stage
+ cmp #2
+ bcs ntm
+ lda #$82
+ bne nts
+ntm: lda #$80
+nts:
+'''
+def build(path, alive=False, intro=False):
     src = SRC.replace('MAZEBYTES', ','.join(f'${b:02X}' for b in M.maze_bytes()))
     src = src.replace(' DRAW\n', tile(LEVEL, 2) + tile(M.GATE, 3))
-    head = ''.join(f'{k}={v}\n' for k, v in dict(SX=M.START[0], SY=M.START[1], LX=LEVEL[0], LY=LEVEL[1], IX=INSIDE[0], IY=INSIDE[1], GX=M.GATE[0], GY=M.GATE[1]).items())
+    src = src.replace(' INTRONT\n', INTRO_NT if intro else '').replace(' NTSEL\n', NT_SEL if intro else ' lda #$80\n')
+    src = src.replace(' INTROGATE\n', INTRO_GATE if intro else '').replace(' INTROVIS\n', INTRO_VIS if intro else '')
+    src = src.replace(' ALIVEBG\n', ALIVE_BG if alive else '').replace(' ALIVESPR\n', ALIVE_SPR if alive else '')
+    head = ''.join(f'{k}={v}\n' for k, v in dict(SX=M.START[0], SY=M.START[1], LX=LEVEL[0], LY=LEVEL[1], IX=INSIDE[0], IY=INSIDE[1], GX=M.GATE[0], GY=M.GATE[1]).items()) + f'STAGE0={0 if intro else 2}\n'
     t0 = bytes(16); t1 = bytes([0xFF] * 8 + [0] * 8); t2 = bytes([0xAA, 0x55] * 4 + [0xFF] * 8); t3 = bytes([0xCC] * 8 + [0xCC] * 8)
-    data, _ = rom(head + src, M.ops(), t0 + t1 + t2 + t3)
+    t4 = bytes([0xF0, 0xF0, 0x0F, 0x0F] * 2 + [0x3C] * 8); t5 = bytes([0x0F, 0x0F, 0xF0, 0xF0] * 2 + [0xC3] * 8)   # two bush shapes
+    t6 = bytes([0x3C, 0x7E, 0xFF, 0xFF, 0xFF, 0xFF, 0x7E, 0x3C] + [0] * 8)                                    # the player's second shape
+    data, _ = rom(head + src, M.ops(), t0 + t1 + t2 + t3 + t4 + t5 + t6)
     open(path, 'wb').write(data)
 
 if __name__ == '__main__':
-    build(sys.argv[1] if len(sys.argv) > 1 else 'world.nes')
+    build(next((a for a in sys.argv[1:] if not a.startswith('--')), 'world.nes'), alive='--alive' in sys.argv, intro='--intro' in sys.argv)
     up = M.reach(False); print(f'level panel at {LEVEL} reachable: {LEVEL in up}; walking reaches {len(up)} cells; inside the level: {len(M.reach(True) - up)} cells, only by entering')
