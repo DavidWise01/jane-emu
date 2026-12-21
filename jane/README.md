@@ -691,3 +691,34 @@ So a CPU-only dynarec could win at most about 15%. Most of the win had to come f
 - `t_nav_page` 14/0 on 3 runs of 4. On 1 run, the screen-eye trio refused 3 of 295 claims, over its 1% line. **AMBER, borderline flaky.**
 
 **Toggles:** `__jane.jit(false)` turns all three off on the page's console. In node, set `nes.jitCPU`, `nes.jitPPU` and `nes.jitSpin`. In WASM, the exported global `SPIN`.
+
+## v3.6: the reflex, and the ±13 code (2026-12-21)
+The user: "i want this level of action from a standalone .html with embedded or on gitpages", then "lets do it in numbers maybe {{ a1..m13 [[ n-13..z-1 (( from .01 - .26 should be able to communicate anything in code )) ]] }}".
+
+**What "this level" can mean in one tab.** The big labs train agents with huge models, many machines and a lot of play. A tab can't do that. What it can do is **Go-Explore's second half**, which this build was missing. Go-Explore has two phases: (1) explore with save states and a map, and (2) **robustify**, which trains a policy that reaches the same places with no save states. Jane already did (1). v3.6 adds (2).
+
+**The reflex** (`nav.js: Reflex, Robustify, reflexObs`)
+- A 304→64→17 network (tanh, softmax, Adam), trained in the page.
+- It sees the 240-block screen shape, plus where she is as one-hot 8-px column and row.
+- Teacher: Jane's own map. A backward search from the goal gives the first press of a shortest route from every remembered place. This is **DAgger**: the teacher drives at first, then hands over, and keeps labelling the places the net visits.
+- Goal: the newest doorway on her map. Nobody tells it what a "level" is.
+- Play: from the power-on moment, after a random 0–30 frame wait, with 5% sticky presses. No map lookups, no save states, no imagining. One decision costs about 0.1 ms.
+
+**Results (test world cartridge, ground truth RAM $08 = inside the level, read only by the tests)**
+- LIT · `t_reflex.js`: the reflex alone got in 20/20 from power-on (37–40 presses). An untrained net got in 0/20 (the known-bad).
+- LIT · `t_reflex_page.py`: on the real page, TRAIN REFLEX finished in 105 s. PLAY REFLEX drove the real console into the level 3/3 times, in 37 presses. An untrained net through the same button got lost (the known-bad). 7 LIT / 0 DEAD.
+- AMBER · training in the page takes about 100 s, because it runs in 8 ms slices so the game keeps 60 fps. A worker would be faster.
+
+**Faults the controls caught on the way (kept)**
+1. The teacher got lost in the intro 8 times of 8, because the intro moves her sprite by itself, so every moment is a new place. Fix: if the exact place is unknown, use the best move known anywhere in the same room.
+2. The net pressed UP into a wall forever where the teacher said RIGHT. Her position was given as two decimals, and one map square was only 0.06 apart. Fix: one-hot column and row.
+3. The page claimed "in the level after 2 presses", but RAM said no. The goal had fallen back to the overworld's first door, because the power-on key wobbles ('1,6' one run, '2,6' the next). Fix: the goal is the newest doorway anywhere outside the start's room. If no route is known yet, the panel says "not yet".
+4. A noise probe taken while the game changed scene by itself could mark the whole screen as noise. Now more than a quarter of video memory changing by itself counts as a scene change, not noise.
+
+**The ±13 code** (`nav.js: N13`, panel under the game)
+- a..m = +1..+13, n..z = −13..−1, so −x is the mirror letter (a↔z): that is **Atbash**.
+- 0 = the gap between words.
+- Any other byte = `.HH.LL`, two base-26 digits written 01–26 (the user's `.01–.26`). That is what lets it "communicate anything": every UTF-8 byte fits.
+- Jane says what she's doing in it; the box converts both ways. `t_n13.js` 5 LIT / 0 DEAD. Known-bad: a decoder that drops the minus sign must fail, and does.
+
+**What this does not show:** one small test cartridge, one goal. On a real game the reflex is only as good as the map behind it, and the teacher's route goes only where Jane has already been.

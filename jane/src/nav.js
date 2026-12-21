@@ -130,7 +130,10 @@ class Navigator{
   probeView(state){ const n=this.sim, v=this.vw; let spent=0; n.load(state); const a=Uint8Array.from(memOf(n).vram); n.pads[0]=0;
     // compared EVERY frame, not just first and last: the test map's animated row toggles every 16 frames and was back where it started
     // 60 frames later, so first-vs-last saw nothing (tested)
-    for(let f=0;f<60;f++){ n.runFrame(); const b=memOf(n).vram; for(let i=0;i<b.length;i++) if(a[i]!==b[i]&&!v.vnoise[i]){ v.vnoise[i]=1; v.dirty=true; } } spent+=60;
+    // v3.6: a quarter of the screen memory changing BY ITSELF is the game changing scene (an intro running on), not noise; tested on the page:
+    // such a probe masked the whole picture, the map and the level got one room name, and standing on the map counted as arriving in the level
+    const ch=new Set(); for(let f=0;f<60;f++){ n.runFrame(); const b=memOf(n).vram; for(let i=0;i<b.length;i++) if(a[i]!==b[i]&&!v.vnoise[i]) ch.add(i); } spent+=60;
+    if(ch.size<=1024) for(const i of ch){ v.vnoise[i]=1; v.dirty=true; }
     // her = what moved the way she pressed, compared with NOT pressing from the same moment for the same frames (a walker moves
     // either way; tested: before this, the first probe voted for the walker)
     // vote per SPRITE, not per thing (a walker touching her merged into one thing and got her votes; tested)
@@ -146,7 +149,10 @@ class Navigator{
     v.probes++; return spent; }
   // the viewer learned something: every remembered place gets its key again from its own saved moment (presses relearned, as in retrack)
   review(){ const changed=this.vw.update(); if(!changed&&!this.vw.dirty) return; if(!changed) this.vw.ver++; this.vw.dirty=false; const n=this.sim, old=this.map, re=new Map(), nm=new Map();
-    for(const c of old.values()){ n.load(c.s); const k=this.vw.key(memOf(n)); re.set(c.sig,k); if(!nm.has(k)) nm.set(k,{sig:k,s:c.s,n:c.n,out:new Map(),born:c.born,fc:c.fc}); }
+    for(const c of old.values()){ n.load(c.s); const k=this.vw.key(memOf(n)); re.set(c.sig,k); if(!nm.has(k)) nm.set(k,{sig:k,s:c.s,n:c.n,out:new Map(),born:c.born,fc:c.fc,door:c.door,moment:c.moment}); }
+    // v3.6: the presses between places come along, renamed to the new keys (they used to be dropped: then nothing led back to
+    // power-on, and the reflex found no route from the start to any doorway; tested)
+    for(const c of old.values()){ const from=nm.get(re.get(c.sig)); for(const [a,t] of c.out){ const k=re.get(t); if(k&&!from.out.has(a)) from.out.set(a,k); } }
     this.map=nm; this.walked=new Set([...this.walked].map(k=>re.get(k)).filter(Boolean)); this.here=this.here&&re.get(this.here); this.cur=null; this.felt=new Set(); this.feelAt=new Map(); this.reviews=(this.reviews||0)+1; this.onRekey&&this.onRekey(); }
   retrack(){ // the tracked bytes changed: every remembered place gets its key again from its own saved moment
     if(!this.tr.update()) return; const n=this.sim, old=this.map, re=new Map(), nm=new Map();
@@ -179,6 +185,7 @@ class Navigator{
       const sig=this.blind?'-':this.scr.key(fc); this.remember(sig,state,fc); this.here=sig; this.walked.add(sig); return sig; }
     if(this.eye==='track'&&!this.tr.probes){ this.extra=(this.extra||0)+this.probe(state); this.tr.update(); }   // first look: learn what is mine
     if(this.eye==='view'&&!this.vw.probes){ this.extra=(this.extra||0)+this.probeView(state); this.vw.update(); }
+    if(!this.startState){ this.startState=state; }
     if(this.eye==='view'){ const M=memOfState(state); this.vwSelf=this.vw.self(M); const rm=this.vw.room(M); if(rm!==this.vwRoom||!this.vwSelf){ this.vwRoom=rm; this.vwNeed=true; }   /* a new room, or she can't find herself: probe where she stands */ const sig=this.blind?'-':this.vw.key(M); this.remember(sig,state); this.here=sig; this.walked.add(sig); return sig; }
     const sig=this.blind?'-':this.eye==='pixel'?navSee(frame,false):this.tr.key(ram); this.remember(sig,state); this.here=sig; this.walked.add(sig); return sig; }   // a·1, real console
   untried(c){ return this.A.filter(a=>!c.out.has(a)); }
@@ -417,6 +424,92 @@ function sceneRays(frame,self,mask,prev,t,mem){ const Q=4, CW=256/Q, CH=240/Q, B
   for(const o of out) if(o.tag!=='wall'&&o.from!=='oam'&&prev&&prev.list){ let best=null, bd=24; for(const p of prev.list) if(p.tag===o.tag){ const d=Math.hypot(p.dx+prev.sx-(o.dx+sx),p.dy+prev.sy-(o.dy+sy)); if(d<bd){ bd=d; best=p; } } if(best&&t>prev.t) o.dzdt=(o.z-best.z)/(t-prev.t); }
   for(const o of out) o.pri=(o.tag==='mover'?40:o.tag==='object'?25:10)+(o.los==='CLEAR'?20:0)+Math.max(0,30-o.z/8)+(o.dzdt<0?15:0);
   out.sort((a,b)=>b.pri-a.pri); return {list:out,sx,sy,t,floor:floor.c,votes:[...VOTES],selfVotes:[...sv],snapped,things,me:meT,tileVotes:[...tv]}; }
+// ---- REFLEX (v3.6, the user's "i want this level of action from a standalone .html"). Go-Explore's second half, ROBUSTIFY: her
+// map found a way to a doorway; now she distills it into a small neural network she can play by alone, in real time, from power-on,
+// with no map, no save states and no planning: what she sees -> which button. Trained here, in plain JavaScript (no library).
+//   sees:    the screen's 240 blocks (her eye's shape values), where her sprite is (the memory eye's viewer), rendering on/off
+//   network: 244 -> 64 (tanh) -> one score per button (softmax), Adam
+//   teacher: the map. From any remembered place, the first press of the shortest known route to the goal (DAgger: she plays, the
+//            map says what it would have pressed, and those become training examples too, so she learns to recover from her own slips)
+//   tested:  from power-on, after a random 0-30 frame wait, with 5% of presses repeated by accident (sticky buttons, as Go-Explore did)
+class Reflex{ constructor(nIn,nH,nOut,rng){ this.nIn=nIn; this.nH=nH; this.nOut=nOut; const r=rng||Math.random, g=()=>{ let u=0,v=0; while(!u) u=r(); v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+    this.W1=Float32Array.from({length:nH*nIn},()=>g()*Math.sqrt(1/nIn)); this.b1=new Float32Array(nH); this.W2=Float32Array.from({length:nOut*nH},()=>g()*Math.sqrt(1/nH)); this.b2=new Float32Array(nOut);
+    this.m=[this.W1,this.b1,this.W2,this.b2].map(a=>new Float32Array(a.length)); this.v=this.m.map(a=>new Float32Array(a.length)); this.t=0; }
+  forward(x){ const {nIn,nH,nOut,W1,b1,W2,b2}=this, h=new Float32Array(nH), o=new Float32Array(nOut);
+    for(let j=0;j<nH;j++){ let z=b1[j]; const r=j*nIn; for(let i=0;i<nIn;i++) z+=W1[r+i]*x[i]; h[j]=Math.tanh(z); }
+    let mx=-1e9; for(let k=0;k<nOut;k++){ let z=b2[k]; const r=k*nH; for(let j=0;j<nH;j++) z+=W2[r+j]*h[j]; o[k]=z; if(z>mx) mx=z; }
+    let s=0; for(let k=0;k<nOut;k++){ o[k]=Math.exp(o[k]-mx); s+=o[k]; } for(let k=0;k<nOut;k++) o[k]/=s; return {h,p:o}; }
+  // one Adam step on a batch of [x, target index]; returns the mean cross-entropy
+  train(batch,lr){ const {nIn,nH,nOut,W1,W2}=this, G=[new Float32Array(W1.length),new Float32Array(nH),new Float32Array(W2.length),new Float32Array(nOut)]; let loss=0;
+    for(const [x,y] of batch){ const {h,p}=this.forward(x); loss-=Math.log(p[y]+1e-9); const dh=new Float32Array(nH);
+      for(let k=0;k<nOut;k++){ const d=p[k]-(k===y?1:0); G[3][k]+=d; const r=k*nH; for(let j=0;j<nH;j++){ G[2][r+j]+=d*h[j]; dh[j]+=d*W2[r+j]; } }
+      for(let j=0;j<nH;j++){ const d=dh[j]*(1-h[j]*h[j]); if(!d) continue; G[1][j]+=d; const r=j*nIn; for(let i=0;i<nIn;i++) if(x[i]) G[0][r+i]+=d*x[i]; } }
+    this.t++; const P=[this.W1,this.b1,this.W2,this.b2], b1=.9, b2=.999, n=batch.length;
+    for(let q=0;q<4;q++){ const w=P[q], g=G[q], m=this.m[q], v=this.v[q]; for(let i=0;i<w.length;i++){ const gi=g[i]/n; m[i]=b1*m[i]+(1-b1)*gi; v[i]=b2*v[i]+(1-b2)*gi*gi; w[i]-=lr*(m[i]/(1-Math.pow(b1,this.t)))/(Math.sqrt(v[i]/(1-Math.pow(b2,this.t)))+1e-8); } }
+    return loss/n; }
+  export(){ return {nIn:this.nIn,nH:this.nH,nOut:this.nOut,W1:Array.from(this.W1),b1:Array.from(this.b1),W2:Array.from(this.W2),b2:Array.from(this.b2)}; }
+  static import(e){ const r=new Reflex(e.nIn,e.nH,e.nOut); r.W1=Float32Array.from(e.W1); r.b1=Float32Array.from(e.b1); r.W2=Float32Array.from(e.W2); r.b2=Float32Array.from(e.b2); return r; } }
+// what the reflex sees
+// (her position as ONE-HOT 8-px column (32) and row (30): as two decimals, one map square was 0.06 apart and the network could not tell
+//  squares apart; tested: it pressed UP into a wall forever where the teacher said RIGHT)
+const REFLEX_IN=240+32+30+2;
+function reflexObs(n,vw){ const fc=screenShape(n.frame), M=memOf(n), x=new Float32Array(REFLEX_IN); for(let b=0;b<240;b++) x[b]=fc[b]/288;
+  const T=vw?vw.self(M):null; if(T){ x[240+Math.min(31,(T.cx/8)|0)]=1; x[272+Math.min(29,(T.cy/8)|0)]=1; x[302]=1; } x[303]=(M.mask&0x18)?1:0; return x; }
+// the goal: of the doorways her map can reach from where she first stood, the one found last (the deepest)
+Navigator.prototype.startKeyNow=function(){ if(!this.startState) return null; this.sim.load(this.startState); return this.look(this.sim); };   // keys move when the eye relearns: ask again
+// v3.6: search from EVERY remembered moment in the start's room, not one exact key: in an intro the game moves her sprite by itself, so the
+// power-on key wobbles (tested on the page: '1,6' one run, '2,6' the next, and from '2,6' only the overworld's first door was reachable)
+Navigator.prototype.reflexGoal=function(){ const sk=this.startKeyNow(); if(!sk) return null; const room=sk.split(':')[0], q=[sk]; for(const k of this.map.keys()) if(k!==sk&&k.split(':')[0]===room) q.push(k);
+  // the newest doorway anywhere on her map (outside the start's own room) is the goal; whether a route to it is known is the teacher's
+  // question, and Robustify says 'not yet' when none is (tested on the page: requiring the route here fell back to the overworld's first door)
+  const st=new Set(q); let best=null; for(const c of this.map.values()) if(c.door&&!st.has(c.sig)&&(!best||c.born>best.born)) best=c;
+  return best?best.sig:null; };
+// the teacher: for every remembered place, the first press of a shortest known route to the goal (one backward search)
+Navigator.prototype.teacher=function(goal){ const back=new Map(); for(const c of this.map.values()) for(const [a,t] of c.out){ if(t===c.sig) continue; if(!back.has(t)) back.set(t,[]); back.get(t).push([c.sig,a]); }
+  const T=new Map([[goal,{d:0,a:null}]]), q=[goal]; for(let i=0;i<q.length;i++){ const d=T.get(q[i]).d; for(const [s,a] of back.get(q[i])||[]) if(!T.has(s)){ T.set(s,{d:d+1,a}); q.push(s); } } return T; };
+// ROBUSTIFY: rounds of (play, ask the teacher, train). `tick(ms)` does at most ms of work, so a page can run it between frames.
+class Robustify{ constructor(nav,opt={}){ this.nav=nav; this.sim=opt.sim||nav.sim; this.goal=opt.goal||nav.reflexGoal(); this.start=opt.start||nav.startState; this.A=nav.A;
+    this.rng=opt.rng||Math.random; this.net=opt.net||new Reflex(REFLEX_IN,64,this.A.length,this.rng); this.T=this.goal?nav.teacher(this.goal):new Map(); this.data=[];
+    // a place the teacher has never seen: use the best known move anywhere in the same ROOM (in an intro the game walks her sprite
+    // around by itself, so its moments are all different places; tested: the teacher got lost in the intro 8 times of 8)
+    this.R=new Map(); for(const [k,t] of this.T){ if(t.a==null) continue; const r=k.split(':')[0], b=this.R.get(r); if(!b||t.d<b.d) this.R.set(r,t); }
+    this.rounds=opt.rounds||5; this.eps=opt.episodes||12; this.maxSteps=opt.maxSteps||160; this.sticky=opt.sticky==null?.05:opt.sticky; this.delay=opt.delay==null?30:opt.delay;
+    this.round=0; this.ep=0; this.phase='play'; this.epoch=0; this.epochs=opt.epochs||25; this.lr=opt.lr||3e-3; this.loss=null; this.log=[]; this.done=!this.goal||!(()=>{ const k=nav.look(this.at0()); return this.T.has(k)||this.R.has(k.split(':')[0]); })();
+    if(this.done) this.why=!this.goal?'no doorway reachable from where she started yet':'the map has no route from the start to the goal'; }
+  at0(){ const n=this.sim; n.load(this.start); return n; }
+  // one episode: power-on moment, a random wait, then she presses; the teacher labels every remembered place she passes through.
+  // mix = chance of following the teacher instead of the net this round (all teacher in round 0, then fading out: DAgger)
+  episode(mix,label){ const n=this.sim, nav=this.nav, vw=nav.vw; n.load(this.start); n.pads[0]=0; const w=Math.floor(this.rng()*(this.delay+1)); for(let f=0;f<w;f++) n.runFrame();
+    let prev=0, steps=0, got=false; const seenK=new Map();
+    for(;steps<this.maxSteps;steps++){ const k=nav.look(n); if(k===this.goal){ got=true; break; } const x=reflexObs(n,vw), t=this.T.get(k)||this.R.get(k.split(':')[0]);
+      if(label&&t&&t.a!=null) this.data.push([x,this.A.indexOf(t.a)]);
+      let a; if(t&&t.a!=null&&this.rng()<mix) a=t.a; else { const {p}=this.net.forward(x); let bi=0; for(let i=1;i<p.length;i++) if(p[i]>p[bi]) bi=i; a=this.A[bi]; }
+      if(this.rng()<this.sticky) a=prev; prev=a; nav.act(n,a);
+      seenK.set(k,(seenK.get(k)||0)+1); if(seenK.get(k)>12) break; }   // stuck in one place: give up the episode
+    return {got,steps}; }
+  tick(ms){ const t0=performance.now(); while(!this.done&&performance.now()-t0<ms){
+      if(this.phase==='play'){ const mix=Math.max(0,1-this.round/Math.max(1,this.rounds-1)); this.episode(mix,true); if(++this.ep>=this.eps){ this.ep=0; this.phase='train'; this.epoch=0; } }
+      else { // one epoch of shuffled minibatches
+        const D=this.data; for(let i=D.length-1;i>0;i--){ const j=Math.floor(this.rng()*(i+1)); [D[i],D[j]]=[D[j],D[i]]; } let L=0, nb=0;
+        for(let i=0;i<D.length;i+=32){ L+=this.net.train(D.slice(i,i+32),this.lr); nb++; } this.loss=L/Math.max(1,nb);
+        if(++this.epoch>=this.epochs){ this.log.push({round:this.round,examples:D.length,loss:+this.loss.toFixed(3)}); this.phase='play'; if(++this.round>=this.rounds) this.done=true; } } }
+    return this.done; }
+  // test the reflex ALONE: no teacher, no map lookups for choosing, no save states during play (the map is used only to know the goal was reached)
+  evaluate(n_){ let ok=0, steps=0; const R=[]; for(let i=0;i<n_;i++){ const r=this.episode(0,false); R.push(r); if(r.got){ ok++; steps+=r.steps; } } return {ok,of:n_,meanSteps:ok?steps/ok:null,R}; } }
+// ---- THE ±13 CODE (v3.6, the user's {{ a1..m13 [[ n-13..z-1 (( .01-.26 )) ]] }}: "should be able to communicate anything in code").
+//   {{ }}  a..m = +1..+13          [[ ]]  n..z = -13..-1          so  -x  is the mirror letter (a<->z, b<->y, m<->n): Atbash
+//   0      the gap between words (no letter is 0)
+//   (( ))  anything else (capitals, digits, punctuation, any language, emoji): each UTF-8 byte as two base-26 digits written as
+//          the ordinals .01-.26 (digit d -> .(d+1)), so a byte is a pair like .03.14 (= 2*26+13 = 65, "A")
+// A message is numbers separated by spaces: plain digits, signs and dots, which no text encoding can garble.
+const N13={ enc(text){ const out=[], b=new TextEncoder().encode(text);
+    for(let i=0;i<b.length;i++){ const v=b[i]; if(v>=97&&v<=122){ const o=v-96; out.push(String(o<=13?o:o-27)); } else if(v===32) out.push('0');
+      else { const h=Math.floor(v/26), l=v%26, f=d=>'.'+String(d+1).padStart(2,'0'); out.push(f(h)+f(l)); } } return out.join(' '); },
+  dec(code){ const bytes=[]; for(const t of code.trim().split(/\s+/)){ if(!t) continue;
+      if(t[0]==='.'){ const m=t.match(/^\.(\d\d)\.(\d\d)$/); if(!m) throw Error('not a byte pair: '+t); const h=+m[1]-1, l=+m[2]-1; if(h<0||h>25||l<0||l>25||h*26+l>255) throw Error('out of range: '+t); bytes.push(h*26+l); }
+      else { const x=+t; if(!Number.isInteger(x)||x<-13||x>13) throw Error('not a letter number: '+t); bytes.push(x===0?32:96+(x>0?x:x+27)); } }
+    return new TextDecoder().decode(Uint8Array.from(bytes)); },
+  mirror(code){ return code.split(' ').map(t=>/^-?\d+$/.test(t)&&t!=='0'?String(-t):t).join(' '); } };   // flip every letter: Atbash
 // ---- MEMORY POOL (v3.0, the user's "start a memory pool"): what she has learned about a game outlives the page.
 // One pool per game (keyed by the cartridge's SHA-256) and per eye, shared by Jane, Toph, Patricia and the ghosts, kept in the browser.
 // It holds the map (each place's key, saved moment, presses out of it, doorway mark), where she has stood, and the eye's own learning.
@@ -447,4 +540,4 @@ Navigator.prototype.poolIn=function(p,checks){ if(!p||p.v!==POOL_VERSION||p.eye!
   this.map=map; this.walked=new Set(p.walked); this.doorN=new Map(p.doorN); this.tryN=new Map(p.tryN); this.effN=new Map(p.effN); this.doors=p.doors; this.lives=p.lives;
   this.here=null; this.cur=null; this.sceneProbes=9; this.fromPool={places:map.size,checked:k,saved:p.saved}; this.onRekey&&this.onRekey();
   return {ok:true,places:map.size,checked:k}; };
-if(typeof module!=='undefined') module.exports={ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
