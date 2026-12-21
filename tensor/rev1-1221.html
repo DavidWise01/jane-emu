@@ -213,6 +213,23 @@ Ground tone this build: SLATE INK.</div>
 </div>
 
 </div><!-- /ocho -->
+<div style="margin-top:16px;border:1px solid #c79bd8;padding:12px;border-radius:3px">
+ <div style="color:#c79bd8;letter-spacing:.2em;font-size:.75rem">v0+1 · 2026-12-21 · APPENDED, v0 above is frozen</div>
+ <div style="font-size:.95rem;margin:4px 0">The sheet becomes Jane's reasoning skill (REASON13, live in the emulator page)</div>
+ <div class="bigeli5" style="font-size:.85rem"><b>EXPLAIN LIKE I’M FIVE</b>Give every room a letter. When you walk through a door from room a into room b, put a sticker on the sheet at row a, column b. To find out if a can reach c, lay the sheet on top of itself: wherever a sticker’s column matches another sticker’s row, you’ve found a two-step path. That’s all “multiplying the sheet” means.</div>
+ <button onclick="v1run()" style="color:#c79bd8">RUN · reason about a tiny map (a→b, b→c, c→b)</button>
+ <pre class="out" id="o-v1">not run</pre>
+ <div style="font-size:.7rem;color:#7b8290">The same tests run against the real emulator: random graphs 2400/2400 agree with breadth-first search (LIT); seal = vᵀFw (LIT); the seal is a checksum, not a fingerprint: [1→2,2→0,2→3] and [2→0,3→0] both seal 91.</div>
+</div>
+<script>
+function v1run(){ const {v,w}=vecs(); const F=Array.from({length:26},()=>new Array(26).fill(0)); F[0][1]=1; F[1][2]=1; F[2][1]=1; const n=3, ab="abc";
+  const mul=(A,B)=>A.map((r,i)=>B[0].map((_,j)=>{ let s=0; for(let m=0;m<n;m++) s|=A[i][m]&B[m][j]; return s; }));
+  const P2=mul(F,F), P3=mul(P2,F); const reach=(x,y)=>F[x][y]?1:P2[x][y]?2:P3[x][y]?3:-1;
+  let seal=0; for(let i=0;i<26;i++) for(let j=0;j<26;j++) seal+=F[i][j]*v[i]*w[j];
+  const L=[]; for(let x=0;x<n;x++) for(let y=0;y<n;y++) if(x!==y){ const k=reach(x,y); L.push(ab[x]+" → "+ab[y]+": "+(k<0?"never":k+" door"+(k>1?"s":""))); }
+  $("o-v1").textContent="facts at addresses (1,2) (2,3) (3,2)\n\n"+L.join("\n")+"\n\nseal vᵀFw = "+Math.round(seal*1e4)+" ×10⁻⁴   (= .01·.12 + .02·.11 + .03·.12 = .0070)  "+(Math.round(seal*1e4)===70?"LIT":"DEAD")+"\nno way back to a: nothing has a sticker in column a."; }
+</script>
+
 
 <script>
 const SEATS = ["kun","gen","zhen","xun","qian","dui","li","kan"];

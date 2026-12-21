@@ -1,0 +1,40 @@
+// t_reason (v3.7): REASON13, Jane's reasoning skill built on the user's ±13 tensor. Rooms get letters a..z, doorways are facts at addresses
+// (from,to) on a 26x26 sheet, and questions are answered by composing the sheet with itself.
+//   1  composition is right: reach() agrees with a plain breadth-first search on 400 random room graphs (2..26 rooms)
+//   2  the seal is the tensor's bilinear form v'Fw, computed two ways
+//   3  every conclusion she writes in the ±13 code decodes back to the same words
+//   4  on the test cartridge (intro, title, map, level) she names its rooms from her own map and reasons from where she was switched on
+// Known-bad: delete one door on a two-door route; the answer MUST change (silence would mean she isn't reading the sheet).
+// Disclosed limit: the seal is a checksum, not a fingerprint; two different sheets with the same seal are searched for and reported.
+const fs=require('fs'), path=require('path'), cp=require('child_process'), os=require('os');
+const core=require('../src/core.js'), {makeWNES}=require('../src/wnes.js'), {Navigator,Reason13,T13,N13}=require('../src/nav.js');
+global.atob=global.atob||(s=>Buffer.from(s,'base64').toString('binary')); eval(fs.readFileSync(path.join(__dirname,'../src/wasm_adapter.js'),'utf8')+';global.WasmNES=WasmNES;');
+function rng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+const res=[], chk=(m,c)=>{ res.push(!!c); console.log((c?'  LIT  ':'  DEAD ')+m); };
+function bfs(F,n,x,y){ if(x===y) return 0; const d=new Array(n).fill(-1); d[x]=0; const q=[x]; for(let i=0;i<q.length;i++){ const u=q[i]; for(let j=0;j<n;j++) if(F[u][j]&&d[j]<0){ d[j]=d[u]+1; q.push(j); } } return d[y]; }
+(async()=>{ const r=rng(7); let bad=0, asks=0, sealBad=0;
+  for(let g=0;g<400;g++){ const n=2+Math.floor(r()*25), R=new Reason13(); for(let i=0;i<n;i++) R.letter('room'+i); const p=r()*.25;
+    for(let i=0;i<n;i++) for(let j=0;j<n;j++) if(i!==j&&r()<p) R.fact(i,j);
+    for(let q=0;q<6;q++){ const x=Math.floor(r()*n), y=Math.floor(r()*n); asks++; if(R.reach(x,y)!==bfs(R.F,n,x,y)) bad++; }
+    let s=0; for(let i=0;i<26;i++){ let row=0; for(let j=0;j<26;j++) row+=R.F[i][j]*T13.w[j]; s+=T13.v[i]*row; } if(Math.round(s*1e4)!==R.seal()) sealBad++; }
+  chk(`composition (sheet x sheet x ...) agrees with breadth-first search on ${asks-bad}/${asks} questions over 400 random graphs`, bad===0);
+  chk(`seal = v'Fw two ways on 400 sheets: ${400-sealBad}/400 agree`, sealBad===0);
+  { const R=new Reason13(); ['s','t','u'].forEach(x=>R.letter(x)); R.fact(0,1); R.fact(1,2); const before=R.ask('ac').k; R.F[1][2]=0; const after=R.ask('ac').k;
+    chk(`known-bad: a reaches c in ${before} doors; delete the b->c door and the answer becomes ${after} (must change)`, before===2&&after===-1); }
+  { const seen=new Map(); let pair=null; const r2=rng(3); for(let t=0;t<20000&&!pair;t++){ const R=new Reason13(); for(let i=0;i<4;i++) R.letter('r'+i); const k=[]; for(let i=0;i<4;i++) for(let j=0;j<4;j++) if(i!==j&&r2()<.4){ R.fact(i,j); k.push(i+''+j); }
+      const key=k.join(','), s=R.seal(); if(seen.has(s)&&seen.get(s)!==key) pair=[seen.get(s),key,s]; else seen.set(s,key); }
+    console.log('  disclosed: two different 4-room sheets with the same seal '+(pair?`[${pair[0]}] and [${pair[1]}] both seal ${pair[2]}`:'not found')+' (the seal is a checksum, not a fingerprint)'); }
+  // on the cartridge
+  const ROM=path.join(os.tmpdir(),'jane_reason.nes'); cp.execFileSync('python3',[path.join(__dirname,'make_world.py'),ROM,'--alive','--intro','--walker']);
+  const rom=fs.readFileSync(ROM), wasm=fs.readFileSync(path.join(__dirname,'../src/nes.wasm'));
+  const real=new core.NES(rom); real.apu.synth=false; const sim=new WasmNES(await makeWNES(wasm,rom,core)); sim.load(real.save());
+  const nav=new Navigator(sim,{rng:rng(1),eye:'view'}); nav.see(real.save(),real.frame,real.ram); let frames=0;
+  while(frames<40000&&!real.ram[8]){ frames+=nav.imagine(800); let walk=0; while(walk<800&&!real.ram[8]){ const p=nav.route(); if(!p) break; for(const st of p){ const f=nav.act(real,st.a); walk+=f; frames+=f; const g=nav.see(real.save(),real.frame,real.ram); const r=nav.landed(st,g); if(real.ram[8]) break; if(r==='miss') break; } } }   // the step into the level is seen and written down like any other
+  const R=new Reason13(); R.fromMap(nav.map); const start=R.letter(Reason13.roomOf(nav.startKeyNow()));
+  const rooms=[...R.name.entries()].map(([k,i])=>'abcdefghijklmnopqrstuvwxyz'[i]+'='+k); console.log('  rooms:',rooms.join('  '),'· facts',JSON.stringify(R.facts()),'· seal',R.seal());
+  const C=R.conclude(start); C.forEach(c=>console.log('   JANE: '+c.text+'   ⇢ '+c.code));
+  chk(`on the cartridge she named ${R.n()} rooms and ${R.facts().length} doors from her own map, starting in room ${'abcdefghijklmnopqrstuvwxyz'[start]}`, R.n()>=2&&R.facts().length>=1&&start===0);
+  chk('every conclusion round-trips through the ±13 code', C.length>0&&C.every(c=>N13.dec(c.code)===c.text));
+  const levelRoom=(()=>{ for(const c of nav.map.values()){ sim.load(c.s); if(sim.ram[8]) return R.letter(Reason13.roomOf(c.sig)); } return -1; })();
+  const k=R.reach(start,levelRoom); chk(`she concludes the room the level is in (${'abcdefghijklmnopqrstuvwxyz'[levelRoom]}, truth read only here) is reachable from power-on: ${k} doors`, k>0);
+  console.log(`  ${res.filter(Boolean).length} LIT / ${res.length-res.filter(Boolean).length} DEAD`); process.exit(res.every(Boolean)?0:1); })();

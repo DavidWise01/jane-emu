@@ -540,4 +540,43 @@ Navigator.prototype.poolIn=function(p,checks){ if(!p||p.v!==POOL_VERSION||p.eye!
   this.map=map; this.walked=new Set(p.walked); this.doorN=new Map(p.doorN); this.tryN=new Map(p.tryN); this.effN=new Map(p.effN); this.doors=p.doors; this.lives=p.lives;
   this.here=null; this.cur=null; this.sceneProbes=9; this.fromPool={places:map.size,checked:k,saved:p.saved}; this.onRekey&&this.onRekey();
   return {ok:true,places:map.size,checked:k}; };
-if(typeof module!=='undefined') module.exports={REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+// ---- REASON13 (v3.7, the user's "build it into jane as a reasoning skill"): his tensor {-+{.01|.13 [ -+[.13|.01 ((a-z)) ]] }} as Jane's
+// scratchpad for reasoning about her own map.  Rooms she has seen get letters a..z in the order she first saw them.  A doorway she has
+// walked from room x into room y is a FACT at ADDRESS (x,y) of a 26x26 sheet F.  Reasoning = composing the sheet: (F^k)[x][y] > 0 means
+// "x reaches y through k doors".  The tensor T = v(x)w carries no facts by its VALUES (rev1-1221: 144 values in 676 slots); it gives one
+// number for everything she knows, the seal  v'Fw = sum over facts of T[x][y]  (a checksum: two different fact sheets CAN share it).
+const T13=(()=>{ const v=[], w=[]; for(let i=0;i<26;i++){ v.push(i<13?(i+1)/100:(i-26)/100); w.push(i<13?(13-i)/100:-(i-12)/100); } return {v,w,at:(i,j)=>v[i]*w[j]}; })();
+const ABC='abcdefghijklmnopqrstuvwxyz';
+class Reason13{
+  constructor(){ this.name=new Map(); this.F=Array.from({length:26},()=>new Uint8Array(26)); this.over=0; }
+  static roomOf(k){ if(k==null) return null; const i=String(k).indexOf(':'); return i<0?String(k):String(k).slice(0,i); }
+  letter(room){ if(!this.name.has(room)){ if(this.name.size>=26){ this.over++; return -1; } this.name.set(room,this.name.size); } return this.name.get(room); }
+  fact(x,y){ if(x<0||y<0||x===y) return false; const had=this.F[x][y]; this.F[x][y]=1; return !had; }
+  // read her map: name rooms in order of birth, record every move whose result lies in another room
+  fromMap(map){ const cells=[...map.values()].sort((a,b)=>(a.born||0)-(b.born||0)); let added=0;
+    for(const c of cells) this.letter(Reason13.roomOf(c.sig));
+    for(const c of cells){ const x=this.letter(Reason13.roomOf(c.sig)); for(const t of c.out.values()){ if(!map.has(t)) continue; if(this.fact(x,this.letter(Reason13.roomOf(t)))) added++; } }
+    return added; }
+  n(){ return this.name.size; }
+  // fewest doors from x to y by composing the sheet (boolean matrix powers), or -1; k up to n
+  reach(x,y){ if(x===y) return 0; const n=this.n(); let P=this.F.map(r=>Uint8Array.from(r));
+    for(let k=1;k<=n;k++){ if(P[x][y]) return k; const Q=Array.from({length:26},()=>new Uint8Array(26));
+      for(let i=0;i<n;i++) for(let m=0;m<n;m++) if(P[i][m]) for(let j=0;j<n;j++) if(this.F[m][j]) Q[i][j]=1; P=Q; } return -1; }
+  seal(){ let s=0; for(let i=0;i<26;i++) for(let j=0;j<26;j++) if(this.F[i][j]) s+=T13.at(i,j); return Math.round(s*1e4); }
+  facts(){ const out=[]; for(let i=0;i<26;i++) for(let j=0;j<26;j++) if(this.F[i][j]) out.push([i,j]); return out; }
+  // her conclusions, plain and in the ±13 code.  start = the letter of the room she was switched on in
+  conclude(start){ const n=this.n(), lines=[]; if(start==null||start<0) return lines;
+    let far=-1, farK=0; const cant=[];
+    for(let y=0;y<n;y++){ if(y===start) continue; const k=this.reach(start,y); if(k<0) cant.push(ABC[y]); else if(k>farK){ farK=k; far=y; } }
+    const nf=this.facts().length; lines.push('i know '+n+' room'+(n===1?'':'s')+' and '+nf+' door'+(nf===1?'':'s'));
+    if(far>=0) lines.push(ABC[start]+' reaches '+ABC[far]+' in '+farK+' door'+(farK===1?'':'s'));
+    if(cant.length) lines.push('from '+ABC[start]+' i cannot reach '+cant.join(' '));
+    const back=[]; for(let y=0;y<n;y++) if(y!==start&&this.reach(start,y)>0&&this.reach(y,start)<0) back.push(ABC[y]);
+    if(back.length) lines.push('no way back from '+back.join(' '));
+    return lines.map(t=>({text:t, code:N13.enc(t)})); }
+  // a question in the code or in letters: two rooms -> the answer
+  ask(q){ let t=String(q).trim(); if(/^[-0-9 .]+$/.test(t)) t=N13.dec(t); const r=t.toLowerCase().replace(/[^a-z]/g,''); if(r.length<2) return null;
+    const x=ABC.indexOf(r[0]), y=ABC.indexOf(r[1]); if(x>=this.n()||y>=this.n()) return {x,y,k:null,text:'i have not seen room '+(x>=this.n()?r[0]:r[1])+' yet'};
+    const k=this.reach(x,y); const text=k<0?r[0]+' never reaches '+r[1]:k===0?'same room':r[0]+' reaches '+r[1]+' in '+k+' door'+(k>1?'s':'');
+    return {x,y,k,text,code:N13.enc(text),address:'('+(x+1)+','+(y+1)+')'}; } }
+if(typeof module!=='undefined') module.exports={Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};

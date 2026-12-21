@@ -722,3 +722,32 @@ The user: "i want this level of action from a standalone .html with embedded or 
 - Jane says what she's doing in it; the box converts both ways. `t_n13.js` 5 LIT / 0 DEAD. Known-bad: a decoder that drops the minus sign must fail, and does.
 
 **What this does not show:** one small test cartridge, one goal. On a real game the reflex is only as good as the map behind it, and the teacher's route goes only where Jane has already been.
+
+## v3.7: REASON13, a reasoning skill on the ±13 tensor (2026-12-21)
+The user: "yes now build it into jane as a reasoning skill please" (the tensor from `tensor/rev1-1221.html`).
+
+**What it does** (`nav.js: Reason13, T13`; the REASON13 block under the game)
+- Every room Jane has seen gets a letter a–z, in the order she first saw it.
+- Every doorway she has walked through, from room x into room y, is a **fact** at address (x, y) on the 26×26 sheet.
+- She reasons by **composing the sheet**. Sheet × sheet marks the two-door routes; the k-th power marks the k-door routes. That answers "can x reach y, and in how many doors?", "what can't I reach?" and "where is there no way back?".
+- She writes her conclusions in the ±13 code. The ASK box takes two room letters, or the same in code (`2 1`), and answers with the address and a sentence.
+- The tensor T = v ⊗ w gives one number for everything she knows: the **seal** vᵀFw, the sum of T over her facts.
+
+**Results**
+- LIT · `t_reason.js` 6/0:
+  - Composition agrees with a plain breadth-first search on 2400 of 2400 questions over 400 random room graphs.
+  - The seal matches vᵀFw on 400 of 400 sheets.
+  - Every conclusion round-trips through the code.
+  - On the test cartridge she named 3 rooms and 2 doors, and concluded that the room the level is in is reachable from power-on in 2 doors. That was checked against truth the test reads, not her.
+- LIT · `t_reason_page.py` 7/0 on the real page:
+  - Before RUN, REASON says she has no map yet (the known-bad).
+  - ASK answers in letters and in code.
+  - Asked about a room she has never seen, she says so.
+- Known-bad: delete the b→c door on an a→b→c route, and "a reaches c in 2 doors" must become "never". It does.
+
+**Limits, kept visible**
+- The seal is a **checksum, not a fingerprint**. Two different 4-room sheets, [1→2, 2→0, 2→3] and [2→0, 3→0], both seal to 91. That follows from rev1-1221's finding that values don't carry identity.
+- On the test cartridge the level and the overworld are one room, because the level uses the same screen layout. So "a room" here means one screen layout, and her reasoning is coarser than the game.
+- Only 26 rooms fit on the sheet. Rooms past z are counted and reported, not dropped silently.
+- AMBER: on the page, after 90 s she was in the level on one run and not on another (map 129 places, still in the intro). Exploring on the page varies from run to run; this is not new in v3.7.
+- Fixed while building: the REASON block was first inserted inside the line Jane speaks into, and her first sentence erased it. The page test caught it.

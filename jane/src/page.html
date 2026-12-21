@@ -81,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.6</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.7</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -95,7 +95,11 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="rfxTrain">🧠 TRAIN REFLEX</button><button class="btn" id="rfxPlay" disabled>✋ PLAY REFLEX</button><span id="rfxSay" style="font:12px 'Courier New',monospace"></span></div>
     <div style="margin-top:10px"><b>±13 CODE</b> <span class="note">a..m = +1..+13 · n..z = −13..−1 (the mirror: a↔z) · 0 = the gap · anything else = .HH.LL bytes · Jane speaks it below</span>
      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input id="n13in" placeholder="type words or numbers" style="flex:1;min-width:180px;font:13px 'Courier New',monospace;padding:4px"><button class="btn" id="n13go">⇄ convert</button></div>
-     <div id="n13out" style="font:12px 'Courier New',monospace;margin-top:6px;word-break:break-all"></div><div id="n13jane" style="font:12px 'Courier New',monospace;margin-top:4px;color:#7a5"></div></div></div>
+     <div id="n13out" style="font:12px 'Courier New',monospace;margin-top:6px;word-break:break-all"></div><div id="n13jane" style="font:12px 'Courier New',monospace;margin-top:4px;color:#7a5"></div>
+    <div style="margin-top:12px"><b>REASON13 · thinking on the tensor</b> <span class="note">v3.7 · rooms get letters a..z, every door she walked is a fact at (from,to) on the 26×26 sheet, answers come from multiplying the sheet by itself</span>
+     <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center"><button class="btn" id="rsGo">🧩 REASON</button><input id="rsAsk" placeholder="ask: two room letters, e.g. ac, or in code: 1 3" style="flex:1;min-width:160px;font:13px 'Courier New',monospace;padding:4px"><button class="btn" id="rsAskGo">? ask</button></div>
+     <div style="display:flex;gap:10px;margin-top:6px;align-items:flex-start"><canvas id="rsSheet" width="208" height="208" style="width:156px;height:156px;flex:0 0 156px;border:1px solid #33475e;border-radius:4px;background:#0b1220;image-rendering:pixelated"></canvas>
+      <pre id="rsOut" style="flex:1;min-width:0;margin:0;font:12px 'Courier New',monospace;white-space:pre-wrap"></pre></div></div></div></div>
    <div id="trio" hidden><div style="display:flex;gap:10px;align-items:flex-start"><canvas id="eyeC" width="256" height="240" style="width:256px;height:240px;flex:0 0 256px;border:1px solid #33475e;border-radius:6px;image-rendering:pixelated"></canvas><div style="flex:1;min-width:0"><canvas id="trioC" width="1080" height="160"></canvas><div class="trioN" id="eyeN"></div><div id="rayT" style="font:11px ui-monospace,Menlo,monospace;color:#c9d6e3;margin-top:6px"></div><div id="memBox" style="margin-top:8px"><div style="font:bold 11px ui-monospace,Menlo,monospace;color:#ffd23c">▦ RUNNING MEMORY <span id="memBtn" style="cursor:pointer;color:#7fe0ad;margin-left:8px">[on]</span></div><canvas id="memC" width="256" height="152" style="width:100%;max-width:512px;image-rendering:pixelated;background:#05080d;border:1px solid #233"></canvas><div id="memN" style="font:10px ui-monospace,Menlo,monospace;color:#9fb3c8;min-height:2.6em"></div></div></div></div><div class="trioN">✦ three loops, one map · each runs a -6 · b -4 · c -2 · d 0 · repeat, two ticks apart · at d 0 each re-presses the claims of the one before it, and only what lands the same goes on the map · no reward: "where am I" is learned by pressing nothing vs pressing each button: on the SCREEN (👁, ranked colours) or in game MEMORY (🧠) · the tilt and glow are ornament, the numbers are the record</div></div>
   </div>
   <div class="view" id="v-agents">
@@ -432,6 +436,18 @@ function rfxTick(now){ const rb=RFX.rb, nav=NAV.nav;
 $('rfxTrain').onclick=()=>{ if(!NAV.nav||!romBytes){ rfxSpeak('run her map first'); return; } const s=new NES(romBytes.slice()); if(s.apu) s.apu.synth=false;
   const rb=new Robustify(NAV.nav,{sim:s}); if(rb.done){ rfxSpeak('not yet: '+rb.why); return; } RFX.rb=rb; RFX.wasOn=NAV.on; NAV.on=false; RFX.mode='train'; };
 $('rfxPlay').onclick=()=>{ if(!RFX.rb) return; RFX.wasOn=NAV.on; NAV.on=false; nes.load(RFX.rb.start); RFX.steps=0; RFX.st=null; RFX.mode='play'; };
+/* v3.7 REASON13: Jane reads her own map into the 26×26 sheet and reasons on it */
+const RS={r:null};
+function rsDraw(R){ const c=$('rsSheet'), g=c.getContext('2d'); g.fillStyle='#0b1220'; g.fillRect(0,0,208,208); const n=R.n();
+  for(let i=0;i<26;i++) for(let j=0;j<26;j++){ const t=T13.at(i,j); g.fillStyle=(i<n&&j<n)?(t>=0?'#3a2a1c':'#1a2640'):'#101826'; g.fillRect(j*8,i*8,7,7); }
+  for(const [i,j] of R.facts()){ g.fillStyle=T13.at(i,j)>=0?'#ffb070':'#8fb0ff'; g.fillRect(j*8,i*8,7,7); } }
+function rsRun(){ if(!NAV.nav||!NAV.nav.map.size){ $('rsOut').textContent='run her first: she reasons about the map she has drawn'; return null; }
+  const R=new Reason13(); R.fromMap(NAV.nav.map); RS.r=R; const st=R.letter(Reason13.roomOf(NAV.nav.startKeyNow())); rsDraw(R);
+  const C=R.conclude(st); $('rsOut').textContent=[...R.name.entries()].map(([k,i])=>'abcdefghijklmnopqrstuvwxyz'[i]+' = '+k.slice(0,18)).join('\n')+(R.over?'\n(+'+R.over+' rooms past z: not on the sheet)':'')+
+    '\n\n'+C.map(c=>'JANE: '+c.text+'\n  ⇢ '+c.code).join('\n')+'\n\nseal vᵀFw = '+R.seal()+' ×10⁻⁴  (a checksum: two sheets can share it)';
+  $('n13jane').textContent='JANE ⇢ '+(C[1]||C[0]).code+'   ('+(C[1]||C[0]).text+')'; return R; }
+$('rsGo').onclick=rsRun;
+$('rsAskGo').onclick=()=>{ const R=RS.r||rsRun(); if(!R) return; const a=R.ask($('rsAsk').value); $('rsOut').textContent=a?('Q '+$('rsAsk').value+'  → address '+(a.address||'')+'\nJANE: '+a.text+(a.code?'\n  ⇢ '+a.code:'')):'ask with two room letters'; };
 $('n13go').onclick=()=>{ const v=$('n13in').value.trim(); let out; if(/^[-0-9 .]+$/.test(v)&&/\d/.test(v)){ try{ out='letters: '+N13.dec(v); }catch(e){ out='not a ±13 sentence: '+e.message; } } else out='code: '+N13.enc(v)+'   · mirror: '+N13.dec(N13.mirror(N13.enc(v))); $('n13out').textContent=out; };
 function navTick(now){ const N=NAV.nav; ghostTick(); if(NAV.on&&performance.now()-POOL.last>30000) poolSave();
   if(NAV.dirty){ N.see(nes.save(),nes.frame,nes.ram); NAV.dirty=false; NAV.path=null; NAV.step=null; }   // a·1: where am I on the map
@@ -562,7 +578,7 @@ function loop(now){ requestAnimationFrame(loop);
     $('sync').textContent=!nes?'—':!running?'IDLE':NAV.on&&!(performance.now()-keyTime<3000)?(NAV.phase==='imagine'?'MAPS':'WALKS'):(performance.now()-keyTime<3000)?'YOU':mode==='wait'&&driver==='jane'?'WAITS':waiting?'THINKING':'LIVE'; drawCards();
     document.querySelectorAll('td.now').forEach(td=>td.textContent=nes?nes.ram[+td.dataset.b]:'-'); if($('v-agents').classList.contains('on')){ bars(); ramView(); } }
   if($('v-agents').classList.contains('on')) drawCubit(now); }
-window.__jane={RFX,NES,Robustify,romBytes:()=>romBytes,jit:on=>{ nes.jitCPU=nes.jitPPU=nes.jitSpin=!!on; }, NAV, POOL, MEMV, mem:()=>memOf(nes), RAYS, poolSave:()=>poolSave(), poolKey:e=>poolKey(e), poolDB:()=>poolDB(), navStart:()=>navStart(), navStop:()=>navStop(), get nes(){ return nes; }, get jane(){ return jane; }, realF, setDriver:w=>setDriver(w), ROTA, PAT, saveRoom:()=>saveRoom(), get romKey(){ return romKey; }, setMode:m=>{ mode=m; }, run:()=>{ running=true; }}; // for the browser test
+window.__jane={RS,rsRun,RFX,NES,Robustify,romBytes:()=>romBytes,jit:on=>{ nes.jitCPU=nes.jitPPU=nes.jitSpin=!!on; }, NAV, POOL, MEMV, mem:()=>memOf(nes), RAYS, poolSave:()=>poolSave(), poolKey:e=>poolKey(e), poolDB:()=>poolDB(), navStart:()=>navStart(), navStop:()=>navStop(), get nes(){ return nes; }, get jane(){ return jane; }, realF, setDriver:w=>setDriver(w), ROTA, PAT, saveRoom:()=>saveRoom(), get romKey(){ return romKey; }, setMode:m=>{ mode=m; }, run:()=>{ running=true; }}; // for the browser test
 renderGoals(); requestAnimationFrame(loop);
 
 // ---- avatars: original portraits. The rings and dots are the element's real electron shells (H 1 · O 2,6 · N 2,5); the spin is ornament, faster while that one drives ----
