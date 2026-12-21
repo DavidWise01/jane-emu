@@ -508,3 +508,39 @@ The user: "have jane have an {{x(),y(),`z`()}} feelers to see, make x orange, y 
 - **Page, 2-core test machine, intro cartridge** (`t_ghosts_page.py`): **AMBER/slower.** v3.1 took 69.5 · 66.2 · 42.9 s against v3.0's 52.3 · 48.8 · 41.6 s on the live site. The likely cause: one more worker thread than there are cores.
   - Tried and dropped: sharing the ghost's worker. Feelers took all its time: 60.9 s, never, and 155 s.
 - `t_nav_page.py` 14 LIT / 0 DEAD · `t_handback.py` LIT · `t_pool_page.py` 5 LIT / 0 DEAD. Pools now keep the moment marks.
+
+## v3.2: rays {{x,y:z}} (2026-12-21)
+The user, with a screenshot of another trainer on SMB3: "see how it has the lines from the character to define the environment". That screenshot showed what `{{x,y:z}}` meant: an offset from the character to a thing in the scene, x and y in pixels, z the distance. v3.1's feelers (presses in the imagined console) stay; these rays are the spatial version.
+
+**`sceneRays` (nav.js), from the pixels only:**
+1. **Cells and regions:** the screen in 4-pixel cells, each cell its commonest colour; touching cells of one colour make a region.
+2. **Terrain:** a colour that makes any region bigger than 192 cells is terrain.
+3. **Floor:** the terrain colour she stands on. It's voted from 16 points on a ring around her, summed over every look so far.
+4. **Walls:** every region of a terrain colour other than the floor, islands included.
+5. **Her:** her eye's crosshair is only a rough guess (it's the middle of her last move). She snaps to the nearest small region within 24 px, favouring the colour she has been before.
+6. **Rays:** 4 straight and 4 diagonal, 1 px at a time, to the first wall pixel. Plus a line to the middle of every small region of a non-terrain colour (an object), with line of sight CLEAR or BLOCKED.
+   - Objects whose cells mostly move by themselves are tagged `mover`.
+   - `d/dt` is how fast z changed since the last look.
+7. **Cost:** about 1 ms a look; done every 2nd frame.
+
+**Drawn:**
+- **On the game screen itself** (a 4× overlay, ⟋ RAYS ON/OFF button) and on JANE'S EYE.
+- Wall rays: orange across, green up and down, each with a bar where it stops.
+- Objects: an orange x leg, a green y leg, and a straight blue z line (dashed when a wall blocks it).
+- Each line is labelled `{{x,y:z}}` with each number in its colour.
+- A table under the eye lists the targets: tag, `{{x,y:z}}`, line of sight, d/dt, priority.
+
+**Measured** (`tests/t_rays.js`; the player is put on all 60 open squares of the test map; the truth is the cartridge's own maze and panel square): **5 LIT / 0 DEAD**
+- Walls: 240 of 240 straight rays within 5 px of the real edge. That's one 4-px cell plus 1, because she can't see a wall's edge under her own sprite.
+- The level panel was found from 59 of 59 squares; line of sight to it agreed 59 of 59.
+- Snap: from a guess up to 16 px off, she started within 6 px of the sprite's middle 59 of 59 times.
+- **Known-bad:** rays cast 40 px from where he really is got 16 of 240 walls right, so the check catches it.
+
+**Fixed on the way (each found by the test):**
+- With 8-px cells, rays from a sprite straddling a wall's edge took the wall for floor (41 of 240 wrong). Fixed by the floor vote, summed over time.
+- A wall island (the maze's inner block) counted as an object, so rays passed through it. Fixed: terrain is by colour, not by region size.
+- At 8 px, the 8×8 player sprite owned no cell at all, so she couldn't snap to herself. Fixed: 4-px cells.
+
+**Not tested yet:** movers and d/dt; anything on SMB3 itself.
+
+Page checks: `t_nav_page.py` 14 LIT / 0 DEAD · `t_handback.py` LIT · `t_pool_page.py` 5 LIT / 0 DEAD · `t_feel.js` 6 LIT / 0 DEAD.

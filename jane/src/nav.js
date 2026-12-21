@@ -279,6 +279,55 @@ Navigator.prototype.feel=function(){ const n=this.sim, here=this.here, c=this.ma
 Navigator.prototype.applyFeel=function(out){ const c=this.map.get(out.at); this.feelers=out; (this.feelAt||(this.feelAt=new Map())).set(out.at,out); if(!c) return;
   for(const r of out.z) if(r.door&&r.moved){ const t=c.out.get(r.a), tc=t&&this.map.get(t); if(tc&&!tc.door){ tc.door=true; this.doors=(this.doors||0)+1; this.doorN.set(r.a,(this.doorN.get(r.a)||0)+1); } }
   if(out.moment){ c.moment=true; for(const t of c.out.values()){ const tc=this.map.get(t); if(tc&&!tc.door&&t!==out.at) tc.moment=true; } } };
+// ---- RAYS {{x,y:z}} (v3.2, the user's screenshot of another trainer: "see how it has the lines from the character to define the
+// environment"). From where she is, lines to what her eye can pick out on the screen, each labelled {{x,y:z}}: x and y the offset in
+// pixels (right and down are +), z the straight-line distance. Drawn in her feeler colours: x leg orange, y leg green, z line blue.
+// From the PIXELS only: the screen in 4-pixel cells, each cell its commonest colour; cells of one colour that touch make a region.
+//   floor   the region she stands in (the one her own sprite sits inside)
+//   wall    a colour that makes a big region (more than 192 cells) other than the floor's; every region of it is wall. Rays go 4 ways
+//           and 4 diagonals, 1 px at a time, to the first wall pixel
+//   object  a small region (4 to 192 cells) of a non-terrain colour that is not her: a line to its middle, with line of sight
+//   mover   an object most of whose cells move by themselves (her eye's noise mask)
+// d/dt: how fast z changed since the last look, matched to the nearest object of the same tag (negative = getting closer).
+function sceneRays(frame,self,mask,prev,t){ const Q=4, CW=256/Q, CH=240/Q, BIG=192, col=new Int16Array(CW*CH);   // 4-pixel cells: at 8, an 8x8 sprite that straddles cells owned none of them (tested)
+  const h=new Uint8Array(64); for(let cy=0;cy<CH;cy++) for(let cx=0;cx<CW;cx++){ let best=-1, bn=0; for(let yy=0;yy<Q;yy++) for(let xx=0;xx<Q;xx++){ const v=frame[(cy*Q+yy)*256+cx*Q+xx]&63; if(++h[v]>bn){ bn=h[v]; best=v; } }
+    for(let yy=0;yy<Q;yy++) for(let xx=0;xx<Q;xx++) h[frame[(cy*Q+yy)*256+cx*Q+xx]&63]=0; col[cy*CW+cx]=best; }
+  const reg=new Int32Array(CW*CH).fill(-1), regs=[];
+  for(let i=0;i<CW*CH;i++) if(reg[i]<0){ const r={id:regs.length,c:col[i],cells:[]}; regs.push(r); const q=[i]; reg[i]=r.id;
+    while(q.length){ const j=q.pop(); r.cells.push(j); const x=j%CW, y=(j/CW)|0; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+dx, Y=y+dy; if(X<0||Y<0||X>=CW||Y>=CH) continue; const k=Y*CW+X; if(reg[k]<0&&col[k]===col[j]){ reg[k]=r.id; q.push(k); } } } }
+  let sx=Math.max(0,Math.min(255,self.x)), sy=Math.max(0,Math.min(239,self.y));
+  // SNAP: her eye's crosshair is rough (it is the middle of her last move). The sprite she is: the small region, not of a terrain
+  // colour, nearest that guess (within 24 px), favouring the colour she has been before. Its middle is where the rays start.
+  const terr0=new Set(regs.filter(r=>r.cells.length>BIG).map(r=>r.c)), sv=new Map(prev&&prev.selfVotes||[]); let me=null, snapped=false;
+  { let best=null, bs=-1e9; for(const r of regs){ if(terr0.has(r.c)||r.cells.length>BIG) continue; let mx=0,my=0; for(const j of r.cells){ mx+=(j%CW)*Q+Q/2; my+=((j/CW)|0)*Q+Q/2; } mx/=r.cells.length; my/=r.cells.length;
+      const d=Math.hypot(mx-sx,my-sy); if(d>24||self.exact) continue; const sc=(sv.get(r.c)||0)*4-d; if(sc>bs){ bs=sc; best={r,mx,my}; } }
+    if(best){ me=best.r; sx=best.mx; sy=best.my; snapped=true; sv.set(best.r.c,(sv.get(best.r.c)||0)+1); } }
+  const si=((sy/Q)|0)*CW+((sx/Q)|0); if(!me) me=regs[reg[si]];
+  // her own region: if it is small (her sprite), the floor is the region that borders it most
+  // the floor: vote among 16 points on a ring around her middle (6 and 10 px out), counting only big regions. Her sprite can overlap
+  // a wall's edge, so "the region beside her sprite" was not enough (tested: 41 of 240 wall rays wrong, all where the sprite overlapped)
+  let floor=me; { const v=new Map(); for(const R of [6,10]) for(let k=0;k<8;k++){ const x=Math.round(sx+R*Math.cos(k*Math.PI/4)), y=Math.round(sy+R*Math.sin(k*Math.PI/4)); if(x<0||y<0||x>255||y>239) continue;
+      const r=regs[reg[((y/Q)|0)*CW+((x/Q)|0)]]; if(r.cells.length>BIG) v.set(r.c,(v.get(r.c)||0)+1); }
+    // ...summed over every look so far (she only ever moves through floor), so one look where she straddles an edge can't flip it
+    const votes=new Map(prev&&prev.votes||[]); for(const [c,k] of v) votes.set(c,(votes.get(c)||0)+k); var VOTES=votes;
+    let bn=0, fc=null; for(const [c,k] of votes) if(k>bn){ bn=k; fc=c; } if(fc!==null) floor={c:fc,cells:[]}; }
+  // a colour that makes any big region is terrain: every region of that colour is wall (an island of wall is still wall; tested: the
+  // maze's inner island read as an object and rays passed through it)
+  const big=r=>r.cells.length>BIG, terr=new Set(regs.filter(big).map(r=>r.c)), isWall=i=>{ const r=regs[reg[i]]; return terr.has(r.c)&&r.c!==floor.c; };
+  const out=[], mk=(tag,x,y,extra)=>{ const dx=Math.round(x-sx), dy=Math.round(y-sy); out.push(Object.assign({tag,dx,dy,z:Math.round(Math.hypot(dx,dy))},extra)); };
+  // walls: march 1 pixel at a time from her middle; stop at the first pixel inside a wall cell
+  for(const [ux,uy,nm] of [[1,0,'→'],[-1,0,'←'],[0,-1,'↑'],[0,1,'↓'],[1,-1,'↗'],[-1,-1,'↖'],[1,1,'↘'],[-1,1,'↙']]){ let x=sx, y=sy, hit=null;
+    for(let k=0;k<400;k++){ x+=ux; y+=uy; if(x<0||y<0||x>255||y>239) break; if(isWall(((y/Q)|0)*CW+((x/Q)|0))){ hit=[x,y]; break; } }
+    if(hit) mk('wall',hit[0],hit[1],{dir:nm,los:'CLEAR'}); }
+  // objects: small regions other than hers
+  for(const r of regs){ if(r===me||terr.has(r.c)||r.cells.length<4) continue; let mx=0, my=0, mv=0; for(const j of r.cells){ mx+=(j%CW)*Q+Q/2; my+=((j/CW)|0)*Q+Q/2; const b=((((j/CW)|0)*Q)>>4)*16+(((j%CW)*Q)>>4); if(mask&&mask[b]) mv++; }
+    mx/=r.cells.length; my/=r.cells.length; let los='CLEAR'; const n=Math.ceil(Math.hypot(mx-sx,my-sy));
+    for(let k=1;k<n;k++){ const x=sx+(mx-sx)*k/n, y=sy+(my-sy)*k/n, i=((y/Q)|0)*CW+((x/Q)|0); if(reg[i]===r.id) break; if(isWall(i)){ los='BLOCKED'; break; } }
+    mk(mv>r.cells.length/2?'mover':'object',mx,my,{los,cells:r.cells.length,colour:r.c}); }
+  // d/dt against the last look
+  for(const o of out) if(o.tag!=='wall'&&prev&&prev.list){ let best=null, bd=24; for(const p of prev.list) if(p.tag===o.tag){ const d=Math.hypot(p.dx+prev.sx-(o.dx+sx),p.dy+prev.sy-(o.dy+sy)); if(d<bd){ bd=d; best=p; } } if(best&&t>prev.t) o.dzdt=(o.z-best.z)/(t-prev.t); }
+  for(const o of out) o.pri=(o.tag==='mover'?40:o.tag==='object'?25:10)+(o.los==='CLEAR'?20:0)+Math.max(0,30-o.z/8)+(o.dzdt<0?15:0);
+  out.sort((a,b)=>b.pri-a.pri); return {list:out,sx,sy,t,floor:floor.c,votes:[...VOTES],selfVotes:[...sv],snapped}; }
 // ---- MEMORY POOL (v3.0, the user's "start a memory pool"): what she has learned about a game outlives the page.
 // One pool per game (keyed by the cartridge's SHA-256) and per eye, shared by Jane, Toph, Patricia and the ghosts, kept in the browser.
 // It holds the map (each place's key, saved moment, presses out of it, doorway mark), where she has stood, and the eye's own learning.
@@ -309,4 +358,4 @@ Navigator.prototype.poolIn=function(p,checks){ if(!p||p.v!==POOL_VERSION||p.eye!
   this.map=map; this.walked=new Set(p.walked); this.doorN=new Map(p.doorN); this.tryN=new Map(p.tryN); this.effN=new Map(p.effN); this.doors=p.doors; this.lives=p.lives;
   this.here=null; this.cur=null; this.sceneProbes=9; this.fromPool={places:map.size,checked:k,saved:p.saved}; this.onRekey&&this.onRekey();
   return {ok:true,places:map.size,checked:k}; };
-if(typeof module!=='undefined') module.exports={ghostRun,feelRun,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={ghostRun,feelRun,sceneRays,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};

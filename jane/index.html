@@ -81,17 +81,17 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.1</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.2</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
-    <canvas id="tv" width="256" height="240"></canvas>
+    <canvas id="tv" width="256" height="240"></canvas><canvas id="rayC" width="1024" height="960" style="position:absolute;pointer-events:none;display:none;image-rendering:auto;box-shadow:none;height:auto"></canvas>
    </div>
-   <div class="ctl"><button class="run" id="run">▶ RUN</button><label class="plain">▢ LOAD .NES…<input type="file" accept=".nes" hidden class="romin"></label><button class="plain" id="eyeBtn" title="✦ how Jane knows where she is: SCREEN (pixels, ranked colours) or MEMORY (game bytes she moves)">👁 SCREEN</button><button class="plain" id="poolBtn" title="✦ v3.0 MEMORY POOL: what she learned about this game, kept in this browser between visits. Click to forget this game.">🫙 POOL</button><button class="plain" id="navBtn" title="✦ hand Jane any game: she maps it in her head, then walks it (N)">◈ NAVIGATE</button><span class="sep"></span>
+   <div class="ctl"><button class="run" id="run">▶ RUN</button><label class="plain">▢ LOAD .NES…<input type="file" accept=".nes" hidden class="romin"></label><button class="plain" id="eyeBtn" title="✦ how Jane knows where she is: SCREEN (pixels, ranked colours) or MEMORY (game bytes she moves)">👁 SCREEN</button><button class="plain" id="rayBtn" title="✦ v3.2 RAYS: lines from Jane to what her eye picks out, labelled {{x,y:z}} (x orange, y green, z blue)">⟋ RAYS ON</button><button class="plain" id="poolBtn" title="✦ v3.0 MEMORY POOL: what she learned about this game, kept in this browser between visits. Click to forget this game.">🫙 POOL</button><button class="plain" id="navBtn" title="✦ hand Jane any game: she maps it in her head, then walks it (N)">◈ NAVIGATE</button><span class="sep"></span>
     <div class="stat"><small>FPS</small><b id="fps">60</b></div><div class="stat"><small>CLOCK</small><b id="clock">—</b></div><div class="stat"><small>SYNC</small><b id="sync">—</b></div><span class="sep"></span>
     <button class="plain reset" id="reset">↻ RESET</button></div>
    <div class="status"><span class="dot"></span> <b id="st1">READY</b> · <span id="st2">No cartridge loaded</span></div>
-   <div id="trio" hidden><div style="display:flex;gap:10px;align-items:flex-start"><canvas id="eyeC" width="256" height="240" style="width:256px;height:240px;flex:0 0 256px;border:1px solid #33475e;border-radius:6px;image-rendering:pixelated"></canvas><div style="flex:1;min-width:0"><canvas id="trioC" width="1080" height="160"></canvas><div class="trioN" id="eyeN"></div></div></div><div class="trioN">✦ three loops, one map · each runs a -6 · b -4 · c -2 · d 0 · repeat, two ticks apart · at d 0 each re-presses the claims of the one before it, and only what lands the same goes on the map · no reward: "where am I" is learned by pressing nothing vs pressing each button: on the SCREEN (👁, ranked colours) or in game MEMORY (🧠) · the tilt and glow are ornament, the numbers are the record</div></div>
+   <div id="trio" hidden><div style="display:flex;gap:10px;align-items:flex-start"><canvas id="eyeC" width="256" height="240" style="width:256px;height:240px;flex:0 0 256px;border:1px solid #33475e;border-radius:6px;image-rendering:pixelated"></canvas><div style="flex:1;min-width:0"><canvas id="trioC" width="1080" height="160"></canvas><div class="trioN" id="eyeN"></div><div id="rayT" style="font:11px ui-monospace,Menlo,monospace;color:#c9d6e3;margin-top:6px"></div></div></div><div class="trioN">✦ three loops, one map · each runs a -6 · b -4 · c -2 · d 0 · repeat, two ticks apart · at d 0 each re-presses the claims of the one before it, and only what lands the same goes on the map · no reward: "where am I" is learned by pressing nothing vs pressing each button: on the SCREEN (👁, ranked colours) or in game MEMORY (🧠) · the tilt and glow are ornament, the numbers are the record</div></div>
   </div>
   <div class="view" id="v-agents">
    <div class="h"><span class="crumb">02 <span>/</span> AGENTS</span><span class="big">WHO IS WATCHING</span></div>
@@ -851,6 +851,55 @@ Navigator.prototype.feel=function(){ const n=this.sim, here=this.here, c=this.ma
 Navigator.prototype.applyFeel=function(out){ const c=this.map.get(out.at); this.feelers=out; (this.feelAt||(this.feelAt=new Map())).set(out.at,out); if(!c) return;
   for(const r of out.z) if(r.door&&r.moved){ const t=c.out.get(r.a), tc=t&&this.map.get(t); if(tc&&!tc.door){ tc.door=true; this.doors=(this.doors||0)+1; this.doorN.set(r.a,(this.doorN.get(r.a)||0)+1); } }
   if(out.moment){ c.moment=true; for(const t of c.out.values()){ const tc=this.map.get(t); if(tc&&!tc.door&&t!==out.at) tc.moment=true; } } };
+// ---- RAYS {{x,y:z}} (v3.2, the user's screenshot of another trainer: "see how it has the lines from the character to define the
+// environment"). From where she is, lines to what her eye can pick out on the screen, each labelled {{x,y:z}}: x and y the offset in
+// pixels (right and down are +), z the straight-line distance. Drawn in her feeler colours: x leg orange, y leg green, z line blue.
+// From the PIXELS only: the screen in 4-pixel cells, each cell its commonest colour; cells of one colour that touch make a region.
+//   floor   the region she stands in (the one her own sprite sits inside)
+//   wall    a colour that makes a big region (more than 192 cells) other than the floor's; every region of it is wall. Rays go 4 ways
+//           and 4 diagonals, 1 px at a time, to the first wall pixel
+//   object  a small region (4 to 192 cells) of a non-terrain colour that is not her: a line to its middle, with line of sight
+//   mover   an object most of whose cells move by themselves (her eye's noise mask)
+// d/dt: how fast z changed since the last look, matched to the nearest object of the same tag (negative = getting closer).
+function sceneRays(frame,self,mask,prev,t){ const Q=4, CW=256/Q, CH=240/Q, BIG=192, col=new Int16Array(CW*CH);   // 4-pixel cells: at 8, an 8x8 sprite that straddles cells owned none of them (tested)
+  const h=new Uint8Array(64); for(let cy=0;cy<CH;cy++) for(let cx=0;cx<CW;cx++){ let best=-1, bn=0; for(let yy=0;yy<Q;yy++) for(let xx=0;xx<Q;xx++){ const v=frame[(cy*Q+yy)*256+cx*Q+xx]&63; if(++h[v]>bn){ bn=h[v]; best=v; } }
+    for(let yy=0;yy<Q;yy++) for(let xx=0;xx<Q;xx++) h[frame[(cy*Q+yy)*256+cx*Q+xx]&63]=0; col[cy*CW+cx]=best; }
+  const reg=new Int32Array(CW*CH).fill(-1), regs=[];
+  for(let i=0;i<CW*CH;i++) if(reg[i]<0){ const r={id:regs.length,c:col[i],cells:[]}; regs.push(r); const q=[i]; reg[i]=r.id;
+    while(q.length){ const j=q.pop(); r.cells.push(j); const x=j%CW, y=(j/CW)|0; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+dx, Y=y+dy; if(X<0||Y<0||X>=CW||Y>=CH) continue; const k=Y*CW+X; if(reg[k]<0&&col[k]===col[j]){ reg[k]=r.id; q.push(k); } } } }
+  let sx=Math.max(0,Math.min(255,self.x)), sy=Math.max(0,Math.min(239,self.y));
+  // SNAP: her eye's crosshair is rough (it is the middle of her last move). The sprite she is: the small region, not of a terrain
+  // colour, nearest that guess (within 24 px), favouring the colour she has been before. Its middle is where the rays start.
+  const terr0=new Set(regs.filter(r=>r.cells.length>BIG).map(r=>r.c)), sv=new Map(prev&&prev.selfVotes||[]); let me=null, snapped=false;
+  { let best=null, bs=-1e9; for(const r of regs){ if(terr0.has(r.c)||r.cells.length>BIG) continue; let mx=0,my=0; for(const j of r.cells){ mx+=(j%CW)*Q+Q/2; my+=((j/CW)|0)*Q+Q/2; } mx/=r.cells.length; my/=r.cells.length;
+      const d=Math.hypot(mx-sx,my-sy); if(d>24||self.exact) continue; const sc=(sv.get(r.c)||0)*4-d; if(sc>bs){ bs=sc; best={r,mx,my}; } }
+    if(best){ me=best.r; sx=best.mx; sy=best.my; snapped=true; sv.set(best.r.c,(sv.get(best.r.c)||0)+1); } }
+  const si=((sy/Q)|0)*CW+((sx/Q)|0); if(!me) me=regs[reg[si]];
+  // her own region: if it is small (her sprite), the floor is the region that borders it most
+  // the floor: vote among 16 points on a ring around her middle (6 and 10 px out), counting only big regions. Her sprite can overlap
+  // a wall's edge, so "the region beside her sprite" was not enough (tested: 41 of 240 wall rays wrong, all where the sprite overlapped)
+  let floor=me; { const v=new Map(); for(const R of [6,10]) for(let k=0;k<8;k++){ const x=Math.round(sx+R*Math.cos(k*Math.PI/4)), y=Math.round(sy+R*Math.sin(k*Math.PI/4)); if(x<0||y<0||x>255||y>239) continue;
+      const r=regs[reg[((y/Q)|0)*CW+((x/Q)|0)]]; if(r.cells.length>BIG) v.set(r.c,(v.get(r.c)||0)+1); }
+    // ...summed over every look so far (she only ever moves through floor), so one look where she straddles an edge can't flip it
+    const votes=new Map(prev&&prev.votes||[]); for(const [c,k] of v) votes.set(c,(votes.get(c)||0)+k); var VOTES=votes;
+    let bn=0, fc=null; for(const [c,k] of votes) if(k>bn){ bn=k; fc=c; } if(fc!==null) floor={c:fc,cells:[]}; }
+  // a colour that makes any big region is terrain: every region of that colour is wall (an island of wall is still wall; tested: the
+  // maze's inner island read as an object and rays passed through it)
+  const big=r=>r.cells.length>BIG, terr=new Set(regs.filter(big).map(r=>r.c)), isWall=i=>{ const r=regs[reg[i]]; return terr.has(r.c)&&r.c!==floor.c; };
+  const out=[], mk=(tag,x,y,extra)=>{ const dx=Math.round(x-sx), dy=Math.round(y-sy); out.push(Object.assign({tag,dx,dy,z:Math.round(Math.hypot(dx,dy))},extra)); };
+  // walls: march 1 pixel at a time from her middle; stop at the first pixel inside a wall cell
+  for(const [ux,uy,nm] of [[1,0,'→'],[-1,0,'←'],[0,-1,'↑'],[0,1,'↓'],[1,-1,'↗'],[-1,-1,'↖'],[1,1,'↘'],[-1,1,'↙']]){ let x=sx, y=sy, hit=null;
+    for(let k=0;k<400;k++){ x+=ux; y+=uy; if(x<0||y<0||x>255||y>239) break; if(isWall(((y/Q)|0)*CW+((x/Q)|0))){ hit=[x,y]; break; } }
+    if(hit) mk('wall',hit[0],hit[1],{dir:nm,los:'CLEAR'}); }
+  // objects: small regions other than hers
+  for(const r of regs){ if(r===me||terr.has(r.c)||r.cells.length<4) continue; let mx=0, my=0, mv=0; for(const j of r.cells){ mx+=(j%CW)*Q+Q/2; my+=((j/CW)|0)*Q+Q/2; const b=((((j/CW)|0)*Q)>>4)*16+(((j%CW)*Q)>>4); if(mask&&mask[b]) mv++; }
+    mx/=r.cells.length; my/=r.cells.length; let los='CLEAR'; const n=Math.ceil(Math.hypot(mx-sx,my-sy));
+    for(let k=1;k<n;k++){ const x=sx+(mx-sx)*k/n, y=sy+(my-sy)*k/n, i=((y/Q)|0)*CW+((x/Q)|0); if(reg[i]===r.id) break; if(isWall(i)){ los='BLOCKED'; break; } }
+    mk(mv>r.cells.length/2?'mover':'object',mx,my,{los,cells:r.cells.length,colour:r.c}); }
+  // d/dt against the last look
+  for(const o of out) if(o.tag!=='wall'&&prev&&prev.list){ let best=null, bd=24; for(const p of prev.list) if(p.tag===o.tag){ const d=Math.hypot(p.dx+prev.sx-(o.dx+sx),p.dy+prev.sy-(o.dy+sy)); if(d<bd){ bd=d; best=p; } } if(best&&t>prev.t) o.dzdt=(o.z-best.z)/(t-prev.t); }
+  for(const o of out) o.pri=(o.tag==='mover'?40:o.tag==='object'?25:10)+(o.los==='CLEAR'?20:0)+Math.max(0,30-o.z/8)+(o.dzdt<0?15:0);
+  out.sort((a,b)=>b.pri-a.pri); return {list:out,sx,sy,t,floor:floor.c,votes:[...VOTES],selfVotes:[...sv],snapped}; }
 // ---- MEMORY POOL (v3.0, the user's "start a memory pool"): what she has learned about a game outlives the page.
 // One pool per game (keyed by the cartridge's SHA-256) and per eye, shared by Jane, Toph, Patricia and the ghosts, kept in the browser.
 // It holds the map (each place's key, saved moment, presses out of it, doorway mark), where she has stood, and the eye's own learning.
@@ -881,7 +930,7 @@ Navigator.prototype.poolIn=function(p,checks){ if(!p||p.v!==POOL_VERSION||p.eye!
   this.map=map; this.walked=new Set(p.walked); this.doorN=new Map(p.doorN); this.tryN=new Map(p.tryN); this.effN=new Map(p.effN); this.doors=p.doors; this.lives=p.lives;
   this.here=null; this.cur=null; this.sceneProbes=9; this.fromPool={places:map.size,checked:k,saved:p.saved}; this.onRekey&&this.onRekey();
   return {ok:true,places:map.size,checked:k}; };
-if(typeof module!=='undefined') module.exports={ghostRun,feelRun,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={ghostRun,feelRun,sceneRays,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
 </script>
 <script>
 'use strict';
@@ -1158,6 +1207,7 @@ function ghostTick(){ const N=NAV.nav; if(!N||!N.map.size) return;
   if(NAV.ghostQ&&NAV.ghostQ.length) N.takeGhost(NAV.ghostQ.shift(),4);
   if(NAV.feelQ&&NAV.feelQ.length){ const r=NAV.feelQ.shift(); if(N.takeGhost(r,2)){ N.applyFeel(r.feelers); N.feels=(N.feels||0)+1; } else N.feelRefused=(N.feelRefused||0)+1; } }
 function navStop(){ poolSave(); NAV.on=false; ghostsStop(); NAV.off=true;   /* you switched it off: the old reward-seeking Jane plays until you switch it back */ $('trio').hidden=true; $('navBtn').classList.remove('on'); $('navBtn').textContent='◈ NAVIGATE'; }
+$('rayBtn').onclick=()=>{ RAYS.on=!RAYS.on; $('rayBtn').textContent=RAYS.on?'⟋ RAYS ON':'⟋ RAYS OFF'; };
 $('poolBtn').onclick=()=>{ if(confirm('Forget everything Jane learned about this game?')) poolForget(); };
 $('eyeBtn').onclick=()=>{ NAV.eye=NAV.eye==='screen'?'track':'screen'; $('eyeBtn').textContent=NAV.eye==='screen'?'👁 SCREEN':'🧠 MEMORY'; if(NAV.on){ navStop(); NAV.off=false; navStart(); } };
 $('navBtn').onclick=()=>{ if(NAV.on) navStop(); else { NAV.off=false; navStart(); } };
@@ -1177,6 +1227,35 @@ function navTick(now){ const N=NAV.nav; ghostTick(); if(NAV.on&&performance.now(
     if(NAV.st.after(nes)){ const sig=N.see(nes.save(),nes.frame,nes.ram); const r=N.landed(NAV.step,sig); if(r==='land') NAV.land++; else if(r==='live'){ NAV.live=(NAV.live||0)+1; NAV.path=null; } else { NAV.miss++; NAV.path=null; }   /* a byte that keeps making her wrong is not place */ NAV.step=null; } } }
 // ---- the trio readout: three tilted rings, four stations each (-6 -4 -2 0), the agent's dot where it stands ----
 const TRIO_COL=['#ff8c2a','#2fd27a','#4aa3ff'];
+// ---- ✦ RAYS {{x,y:z}} (v3.2): lines from where she is to what her eye picks out (walls, objects, movers), labelled with the offset
+// in pixels and the distance. x leg orange, y leg green, z line blue; dashed when a wall blocks the line of sight.
+const RAYS={on:true,res:null,t:0};
+function raySelf(N){ const F=N.feelers&&N.feelers.at===N.here?N.feelers:(N.feelAt&&N.feelAt.get(N.here)); const p=(F&&F.self)||N.scr.self; return p?{x:p.x*16+8,y:p.y*16+8}:null; }
+function rayTick(){ const N=NAV.nav; if(!RAYS.on||!N||!nes){ RAYS.res=null; return; } const me=raySelf(N); if(!me){ RAYS.res=null; return; }
+  RAYS.res=sceneRays(realF,me,N.scr.mask,RAYS.res,nes.frames); }
+function drawRays(g,k,R,max){ if(!R) return; const sx=R.sx*k, sy=R.sy*k, OR='#ff8c1a', GR='#2ecc40', BL='#3d8bff';
+  const walls=R.list.filter(o=>o.tag==='wall'&&'←→↑↓'.includes(o.dir)), objs=R.list.filter(o=>o.tag!=='wall').slice(0,max);
+  g.save(); g.lineCap='round';
+  for(const o of walls){ const tx=sx+o.dx*k, ty=sy+o.dy*k, c=o.dx?OR:GR; g.strokeStyle=c; g.globalAlpha=.85; g.lineWidth=Math.max(1,k*.6); g.beginPath(); g.moveTo(sx,sy); g.lineTo(tx,ty); g.stroke();
+    g.lineWidth=Math.max(1.5,k); g.beginPath(); if(o.dx){ g.moveTo(tx,ty-4*k); g.lineTo(tx,ty+4*k); } else { g.moveTo(tx-4*k,ty); g.lineTo(tx+4*k,ty); } g.stroke(); }
+  for(const o of objs){ const tx=sx+o.dx*k, ty=sy+o.dy*k; g.globalAlpha=.9; g.lineWidth=Math.max(1,k*.5);
+    g.setLineDash([3*k,2*k]); g.strokeStyle=OR; g.beginPath(); g.moveTo(sx,sy); g.lineTo(tx,sy); g.stroke(); g.strokeStyle=GR; g.beginPath(); g.moveTo(tx,sy); g.lineTo(tx,ty); g.stroke();
+    g.setLineDash(o.los==='BLOCKED'?[2*k,3*k]:[]); g.strokeStyle=BL; g.lineWidth=Math.max(1.5,k*.8); g.shadowColor=BL; g.shadowBlur=o.tag==='mover'?12:4; g.beginPath(); g.moveTo(sx,sy); g.lineTo(tx,ty); g.stroke(); g.shadowBlur=0; g.setLineDash([]);
+    g.strokeStyle=o.tag==='mover'?'#ff4d6d':'#e6eef7'; g.lineWidth=Math.max(1,k*.5); g.strokeRect(tx-5*k,ty-5*k,10*k,10*k); }
+  // labels {{x,y:z}}: each part in its colour
+  const fs=Math.max(8,Math.round(3.2*k)); g.font='bold '+fs+'px ui-monospace,Menlo,monospace'; g.globalAlpha=1;
+  const label=(o,x,y,al)=>{ const parts=[['{{','#e6eef7'],[(o.dx>=0?'+':'')+o.dx,OR],[',','#e6eef7'],[(o.dy>=0?'+':'')+o.dy,GR],[':','#e6eef7'],[String(o.z),BL],['}}','#e6eef7']];
+    let w=0; for(const [t] of parts) w+=g.measureText(t).width; const X=Math.min(Math.max(2,al==='r'?x-w-4:al==='l'?x+4:x-w/2),g.canvas.width-w-2), Y=Math.min(Math.max(fs+2,y),g.canvas.height-4);
+    g.fillStyle='rgba(8,14,24,.78)'; g.fillRect(X-3,Y-fs,w+6,fs+4); let cx=X; for(const [t,c] of parts){ g.fillStyle=c; g.fillText(t,cx,Y); cx+=g.measureText(t).width; } };
+  for(const o of objs) label(o,sx+o.dx*k,sy+o.dy*k-7*k);
+  if(k>=2) for(const o of walls) label(o,sx+o.dx*k,sy+o.dy*k+(o.dy<0?-3*k:o.dy>0?fs+3*k:fs/2-2),o.dx<0?'r':o.dx>0?'l':'c');   /* walls: labels outside the hit, so they don't pile up on her */
+  g.fillStyle='#ffd23c'; g.beginPath(); g.arc(sx,sy,Math.max(2,k*1.5),0,2*Math.PI); g.fill(); g.restore(); }
+function drawRayLayer(){ const c=$('rayC'), tv=$('tv'); if(!RAYS.on||!RAYS.res||!NAV.on||tv.style.display==='none'){ c.style.display='none'; return; }
+  const sc=tv.parentElement.getBoundingClientRect(), r=tv.getBoundingClientRect(); Object.assign(c.style,{display:'block',left:(r.left-sc.left)+'px',top:(r.top-sc.top)+'px',width:r.width+'px',height:r.height+'px'});
+  const g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height); drawRays(g,4,RAYS.res,6); }
+function rayTable(){ const R=RAYS.res, el=$('rayT'); if(!el) return; if(!R){ el.textContent='⟋ rays: waiting for her eye to find where she is'; return; }
+  const f=o=>`<span style="color:#ff8c1a">${o.dx>=0?'+':''}${o.dx}</span>,<span style="color:#2ecc40">${o.dy>=0?'+':''}${o.dy}</span>:<span style="color:#3d8bff">${o.z}</span>`;
+  el.innerHTML='⟋ RAYS from ('+Math.round(R.sx)+','+Math.round(R.sy)+') · floor colour $'+R.floor.toString(16).padStart(2,'0')+'<br>'+R.list.slice(0,10).map(o=>`<span style="display:inline-block;width:58px">${o.tag.toUpperCase()}</span><span style="display:inline-block;width:38px">${o.dir||o.cells+'c'}</span>{{${f(o)}}} <span style="color:${o.los==='CLEAR'?'#7fe0ad':'#ff4d6d'}">${o.los}</span>${o.dzdt!=null?' · d/dt '+o.dzdt.toFixed(2):''} · pri ${Math.round(o.pri)}`).join('<br>'); }
 function drawEye(){ const N=NAV.nav; if(!N||!nes) return; const c=$('eyeC'), g=c.getContext('2d'), img=g.createImageData(256,240), f=nes.frame;
   const hist=new Uint16Array(64); for(let i=0;i<61440;i+=5) hist[f[i]&63]++; let r0=0; for(let i=1;i<64;i++) if(hist[i]>hist[r0]) r0=i; let r1=r0?0:1; for(let i=0;i<64;i++) if(i!==r0&&hist[i]>hist[r1]) r1=i;
   for(let i=0;i<61440;i++){ const v=f[i]&63, o=i*4, k=v===r0?18:v===r1?70:235; img.data[o]=k*.55; img.data[o+1]=k*.8; img.data[o+2]=k; img.data[o+3]=255; }   // what she sees: ranks, not colours
@@ -1191,6 +1270,7 @@ function drawEye(){ const N=NAV.nav; if(!N||!nes) return; const c=$('eyeC'), g=c
       if(r.moved&&r.ex!=null){ g.moveTo(sx,sy); g.lineTo(r.ex*16+8,r.ey*16+8); g.stroke(); g.beginPath(); g.arc(r.ex*16+8,r.ey*16+8,3.5,0,2*Math.PI); g.fillStyle=COL[k]; g.fill(); }
       else { const ex=sx+dir[0]*9, ey=sy+dir[1]*9; g.moveTo(sx,sy); g.lineTo(ex,ey); g.moveTo(ex-dir[1]*6,ey-dir[0]*6); g.lineTo(ex+dir[1]*6,ey+dir[0]*6); g.stroke(); } g.shadowBlur=0; }
     F.z.forEach((r,i)=>{ g.strokeStyle='#3d8bff'; g.shadowColor='#3d8bff'; g.shadowBlur=r.door?16:4; g.lineWidth=r.door?3:1.5; g.globalAlpha=r.moved?1:.35; g.beginPath(); g.arc(sx,sy,14+i*5+r.frac*40,0,2*Math.PI); g.stroke(); g.globalAlpha=1; g.shadowBlur=0; }); }
+  drawRays(g,1,RAYS.res,5);
   g.fillStyle='#ffd23c'; g.font='bold 11px ui-monospace,Menlo,monospace'; g.fillText(N.eye==='screen'?"JANE'S EYE":'MEMORY EYE',6,14);
   if(F){ const nm={64:'←',128:'→',16:'↑',32:'↓',1:'A',2:'B',8:'START',4:'SEL'}, ln=k=>F[k].map(r=>nm[r.a]+(r.moved?'':'|')).join(' ');
     g.font='bold 10px ui-monospace,Menlo,monospace'; g.fillStyle='#ff8c1a'; g.fillText('x('+ln('x')+')',6,228); g.fillStyle='#2ecc40'; g.fillText('y('+ln('y')+')',70,228);
@@ -1221,9 +1301,10 @@ function loop(now){ requestAnimationFrame(loop);
       else { if(PAT.tap>0){ nes.pads[0]=PAT.tap>4?8:0; PAT.tap--; } else nes.pads[0]=padMask(jane.pad()); jane.t++; jane.t2=0; eye(false); nes.runFrame(); realF.set(nes.frame); fpsN++; } }
     else { acc+=Math.min(50,now-last); while(acc>=16.64){ acc-=16.64; oneFrame(); } } }
   last=now; for(let i=0;i<61440;i++){ const p=NES_PALETTE[realF[i]&63], o=i*4; img.data[o]=p[0]; img.data[o+1]=p[1]; img.data[o+2]=p[2]; img.data[o+3]=255; } g.putImageData(img,0,0);
+  if(NAV.on&&(tick&1)===0){ rayTick(); drawRayLayer(); } else if(!NAV.on) drawRayLayer();
   if(now-fpsT>1000){ $('fps').textContent=fpsN; fpsN=0; fpsT=now; }
   if((tick++&7)===0){ if(nes){ const s=Math.floor(nes.frames/60); $('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
-    if(NAV.on&&NAV.nav){ drawTrio(); const N=NAV.nav; $('st2').textContent='◈ '+(NAV.phase==='imagine'?'imagining '+NAV.im+'/'+NAV.BUDGET+' frames':'walking')+' · map '+N.map.size+' places · stood on '+N.walked.size+' · steps as predicted '+NAV.land+'/'+(NAV.land+NAV.miss)+' · '+NAV.core; }
+    if(NAV.on&&NAV.nav){ drawTrio(); rayTable(); const N=NAV.nav; $('st2').textContent='◈ '+(NAV.phase==='imagine'?'imagining '+NAV.im+'/'+NAV.BUDGET+' frames':'walking')+' · map '+N.map.size+' places · stood on '+N.walked.size+' · steps as predicted '+NAV.land+'/'+(NAV.land+NAV.miss)+' · '+NAV.core; }
     $('sync').textContent=!nes?'—':!running?'IDLE':NAV.on&&!(performance.now()-keyTime<3000)?(NAV.phase==='imagine'?'MAPS':'WALKS'):(performance.now()-keyTime<3000)?'YOU':mode==='wait'&&driver==='jane'?'WAITS':waiting?'THINKING':'LIVE'; drawCards();
     document.querySelectorAll('td.now').forEach(td=>td.textContent=nes?nes.ram[+td.dataset.b]:'-'); if($('v-agents').classList.contains('on')){ bars(); ramView(); } }
   if($('v-agents').classList.contains('on')) drawCubit(now); }
@@ -1320,6 +1401,7 @@ for(const [w,a] of Object.entries(AVATARS)){ const el=document.getElementById('a
     else plain(); }; })();
 // ---- Claude's ideas, listed in the app (each marked ✦ where it lives) ----
 (function(){ const IDEAS=[
+  ['Rays {{x,y:z}} (v3.2)','LIT','You showed another trainer drawing lines from the character to the things around it. Jane now does that from the pixels alone: from where her eye says she is, straight rays to the first wall each way, and lines to every small object, each labelled {{x,y:z}}: x the offset across (orange), y the offset down (green), z the straight distance (blue). Dashed blue means a wall blocks the line of sight. Checked on the test map against its own maze: 240 of 240 wall rays within 4 px, the level panel found from all 59 squares, line of sight 59 of 59. Rays cast from the wrong spot fail, as they must. Not tested yet: movers and d/dt.'],
   ['Feelers {{x(),y(),`z`()}} (v3.1)','AMBER','You asked for feelers to see, x orange, y green, z blue. Wherever she stands, before she walks on, she reaches out once each way in the imagined console: x() left and right, y() up and down, `z`() through (A, B, START, SELECT: how much of the screen turns into something else). On her eye a long line is open, a short bar is a wall, a bright blue ring is a doorway. Each reach is a real press, so it also goes on the map, after Toph re-presses it on his own console. Checked against the cartridge\'s memory: open-or-wall right 199 of 204, the correct direction 94 of 95, and the level door felt. Feelers wired the wrong way round failed the check 106 of 106, as they must. Not yet: at an intro, START only made a sprite vanish, and `z` did not count that as a way through.'],
   ['Memory pool (v3.0)','AMBER','You said start a memory pool. What she learns about a game now stays in this browser: the map, where she has stood, her eye\'s tuning, the saved moments. One pool per game and eye, shared by Jane, Toph, Patricia and the ghosts, saved every 30 s. Nothing comes back unchecked: 6 remembered presses are re-pressed first, and one wrong answer refuses the whole pool. Tested: tampered pools and pools from the other eye were refused 12 of 12. Whether it gets her into a level sooner is mixed so far (3 faster, 2 slower, 1 neither, on my SMB3-like cartridge).'],
   ['She does something now (v2.9)','AMBER','On SMB3 she did nothing, and my test cartridges never showed it, because they had no intro. I built one that does: a 30-second intro that plays by itself, START skips it, a still title, START again, then the map, which moves by itself. v2.8 never reached the map in 10 minutes of game. Three causes: (1) every moment of an intro is a new place with no known way out, so she had no route and pressed NOTHING; now she presses buttons live, right there, favouring ones that have opened doors before. (2) her eye learned what moves by itself during the intro and stayed blind on the map; now newer looks count more, and a new scene gets looked at where she stands. (3) she kept imagining from intro moments she can never get back to; now she imagines from places she can walk to.'],
