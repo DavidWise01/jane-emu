@@ -842,3 +842,29 @@ The user, with a screenshot of his game: "the grid screen is blank lol. should m
 - On the page: 90 probes, and her own marks still match the truth within 2 px, 886/886.
 - Fixed by looking at the page: the accumulated red was first shared across screens, and the title's whole-screen START change leaked onto the map's walls. It's now kept per screen.
 - Limit: 8 frames is a short horizon. A press whose effect shows later (a jump's arc, a menu that fades in) is undercounted.
+
+## v3.11: MOTION, probing at the pauses, and the referee (2026-12-22)
+The user, with REACH on SMB3's world map (every direction 0, B 5539): "the character will always be in motion for the most part with maybe interludes of a couple seconds to ponder, decide and act on obstacles".
+
+**Why every direction said 0.** Mid-walk, many games ignore the D-pad. On the test cartridge: probes taken mid-walk saw **no** direction on 18/18, and probes taken at pauses saw one on 25/25. So a probe in the middle of motion is true and useless.
+
+**What changed**
+- **MOTION** (`nav.js: Motion`). Every frame she is MOVING (her sprite moved in the last 4 frames) or PONDERING. A pause of ≥ 8 frames is a **decision point**, and that's where REACH probes now. The panel shows a timeline strip (green moving, grey pondering), the share of time moving, pause lengths, and pauses over 2 s.
+- **WHO** (`Reach.who`): she is the sprite with the most pixels inside the area her presses changed. A probe that changed ≥ 1/4 of the screen (a scene change) names nobody.
+- **Follow**: between probes she's followed by shared sprite slot, then palette, then distance. Not found for 10 frames = lost.
+- **Referee**: her eye's sprite guess (`vw.self`) is used while probes agree with it. Once probes disagree, the eye is overruled for that game.
+- **Fresh press**: each button test starts with one released frame. AMBER: this cartridge keeps walking while a direction is held, so it can't show whether a game needs this. It does no harm (0/5 changed).
+
+**Results.** `t_motion.js` 6/0 · `t_track_page.py` 9/0 · `t_reach.js` 6/0. Truth is the cartridge's RAM, read only by tests.
+- WHO at the pauses is her on 23/23.
+- Moving/pondering matches the truth on 3850/3912 frames.
+- With no presses for 1500 frames, she is moving 0.0% of the time, even though the walker keeps moving (known-bad).
+- A whole-screen change names nobody (known-bad).
+- On the page, her marks match the truth 879/879. **Known-bad, the user's SMB3 case forced:** her eye was pointed at a still sprite, the probes overruled it (−14 votes), and her marks stayed right on 464/464.
+
+**What the controls caught on the way (kept)**
+1. Following by nearest centre jumped to the walker (786/833).
+2. Following by same tiles lost her, because her tiles animate (84/940).
+3. Who-from-the-intro picked the intro's sprite, which never paused, so no probe corrected it (72/1052). Fixed by no-identity-from-scene-changes plus a probe every 2 s.
+4. Every remaining miss was inside the level after the black screen: a stale "her". Fixed with the 10-frame lost rule.
+5. Follow alone still swung 777–923 of ~960 between runs. Fixed with the referee: 769/769, 880/880, 879/879.

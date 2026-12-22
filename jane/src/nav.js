@@ -649,9 +649,11 @@ const REACH_BTNS=[0x80,0x40,0x20,0x10,0x01,0x02];   // RIGHT LEFT DOWN UP A B (S
 class Reach{ use(room){ room=room||'screen'; let r=this.per.get(room); if(!r){ r={M:new Uint16Array(61440),I:new Uint16Array(61440),S:new Uint16Array(61440)}; this.per.set(room,r); } this.M=r.M; this.I=r.I; this.S=r.S; this.room=room; return r; }
   constructor(){ this.per=new Map(); this.use('screen'); this.lastM=new Uint8Array(61440); this.lastI=new Uint8Array(61440); this.probes=0; this.byBtn=new Map(); this.ms=0; }
   // incremental: start() then tick(k) runs k copy-frames per call, so the page never stalls (one probe = (1+buttons)*F frames)
-  start(sim,state,F=8,btns=REACH_BTNS,room){ if(room) this.use(room); this.job={room:this.room,sim,state,F,btns,run:-1,f:0,base:null,f0:null,t:0,acc:{M:new Uint8Array(61440)}}; sim.load(state); sim.pads[0]=0; }
+  // v3.11 fresh press: one released frame first, so a button held when the moment was saved still arrives as a NEW press (games act on
+  // the moment a button goes down; tested: from a state saved mid-RIGHT, holding RIGHT changed nothing)
+  start(sim,state,F=8,btns=REACH_BTNS,room,fresh){ if(room) this.use(room); this.job={fresh:fresh!==false,room:this.room,sim,state,F,btns,run:-1,f:0,base:null,f0:null,t:0,acc:{M:new Uint8Array(61440)}}; sim.load(state); sim.pads[0]=0; }
   tick(k=2){ const J=this.job; if(!J) return true; const t0=(typeof performance!=='undefined'?performance:Date).now(), sim=J.sim;
-    while(k-->0){ sim.runFrame(); J.f++;
+    while(k-->0){ if(J.run>=0&&J.fresh) sim.pads[0]=J.f===0?0:J.btns[J.run]; sim.runFrame(); J.f++;
       if(J.run<0&&J.f===1) J.f0=Uint32Array.from(sim.frame);
       if(J.f<J.F) continue;
       if(J.run<0){ J.base=Uint32Array.from(sim.frame); }
@@ -660,12 +662,36 @@ class Reach{ use(room){ room=room||'screen'; let r=this.per.get(room); if(!r){ r
       sim.load(J.state); sim.pads[0]=J.btns[J.run]; }
     J.t+=(typeof performance!=='undefined'?performance:Date).now()-t0; return false; }
   finish(){ const J=this.job, LM=this.lastM, LI=this.lastI; this.use(J.room); LM.set(J.acc.M); LI.fill(0); for(let i=0;i<61440;i++){ if(J.f0[i]!==J.base[i]){ LI[i]=1; if(this.I[i]<65535) this.I[i]++; } if(LM[i]&&this.M[i]<65535) this.M[i]++; } this.probes++; }
-  probe(sim,state,F=8,btns=REACH_BTNS){ this.start(sim,state,F,btns); while(!this.tick(64)); return this.count(this.lastM); }
+  probe(sim,state,F=8,btns=REACH_BTNS,fresh){ this.start(sim,state,F,btns,undefined,fresh); while(!this.tick(64)); return this.count(this.lastM); }
+  // v3.11 WHO is she: the sprite with the most pixels inside the area her presses changed (what her presses move is her)
+  // no identity from a SCENE CHANGE: if her presses changed >= 1/4 of the screen (START on a title), every sprite is 'moved' (tested on the page:
+  // she took the intro's sprite for herself, it never paused, so no probe ever corrected it)
+  who(mem){ if(this.count(this.lastM)>=61440/4) return null; let best=null, bs=0; for(const T of oamThings(mem.oam,mem.tall)){ let n=0; for(let y=Math.max(0,T.y0);y<Math.min(240,T.y1);y++) for(let x=Math.max(0,T.x0);x<Math.min(256,T.x1);x++) if(this.lastM[y*256+x]) n++; if(n>bs){ bs=n; best=T; } } return best; }
   self(x,y){ x=Math.round(x); y=Math.round(y); if(x>=0&&x<256&&y>=0&&y<240){ const i=y*256+x; if(this.S[i]<65535) this.S[i]++; } }
   count(a){ let n=0; for(let i=0;i<a.length;i++) if(a[i]) n++; return n; }
   // 768x240 R/G/B stripes: R = manipulable (this probe bright, earlier ones dim) · G = where she found herself · B = changed by itself (this probe)
   stripes(){ const img=new Uint8ClampedArray(768*240*4); let mM=1,mS=1; for(let i=0;i<61440;i++){ if(this.M[i]>mM) mM=this.M[i]; if(this.S[i]>mS) mS=this.S[i]; }
     for(let i=0;i<61440;i++){ const y=(i/256)|0, x=i%256, o=(y*768+x*3)*4;
-      const r=this.lastM[i]?255:this.M[i]?50+90*Math.log1p(this.M[i])/Math.log1p(mM):0, g=this.S[i]?90+165*Math.log1p(this.S[i])/Math.log1p(mS):0, b=this.lastI[i]?230:0;
+      const r=this.lastM[i]?255:this.M[i]?50+90*Math.log1p(this.M[i])/Math.log1p(mM):0, g=this.S[i]?90+165*Math.log1p(this.S[i])/Math.log1p(mS):0, b=this.lastI[i]?230:this.I[i]?60:0;
       img[o]=r; img[o+3]=r?255:0; img[o+5]=g; img[o+7]=g?255:0; img[o+10]=b; img[o+11]=b?255:0; } return img; } }
-if(typeof module!=='undefined') module.exports={REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+// ---- MOTION (v3.11, the user: "the character will always be in motion for the most part with maybe interludes of a couple seconds to
+// ponder, decide and act on obstacles"). Every frame she is MOVING (her sprite's position changed in the last 4 frames) or PONDERING
+// (still). A pause of >= `settle` frames is a decision point: that is where REACH probes (mid-walk many games ignore the pad, so a probe
+// there says 0 for every direction: true and useless). Pauses longer than `cap` frames (2 s) are counted as overlong.
+class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; this.her=null; this.hist=[]; this.still=0; this.frames=0; this.moving=0; this.ponders=[]; this.over=0; this.timeline=[]; this.decide=false; }
+  // things: this frame's sprites; hint: a sprite named as her (by Reach.who) or null. Follows her by nearest centre (<= 12 px).
+  step(things,hint){ this.frames++; let me=null;
+    // follow: a sprite that shares one of HER sprite slots and her palette beats one that is merely nearest. (Tried: nearest centre alone
+    // jumped onto the walker when it passed close, 786/833 on the page; same TILES lost her, because her tiles animate as she walks.)
+    if(hint){ me=hint; this.slots=new Set(hint.slots); this.pal=hint.pal; } else if(this.her){ let best=1e9; for(const T of things){ const d=Math.abs(T.cx-this.her.cx)+Math.abs(T.cy-this.her.cy); if(d>16) continue;
+        const sc=d-(this.slots&&T.slots.some(k=>this.slots.has(k))?20:0)-(T.pal===this.pal?5:0); if(sc<best){ best=sc; me=T; } } if(me&&this.slots) this.slots=new Set(me.slots); }
+    // lost: not found for 10 frames (a scene change teleported her: tested, every miss on the page was inside the level after the black screen)
+    if(me){ this.her={cx:me.cx,cy:me.cy}; this.lost=0; } else if(this.her&&++this.lost>=10){ this.her=null; this.lost=0; this.hist.length=0; }
+    this.hist.push(this.her?[this.her.cx,this.her.cy]:null); if(this.hist.length>5) this.hist.shift();
+    const a=this.hist[0], b=this.hist[this.hist.length-1]; const mv=!!(a&&b&&(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])>=1));
+    this.decide=false;
+    if(mv){ if(this.still>=this.settle){ this.ponders.push(this.still); if(this.still>this.cap) this.over++; if(this.ponders.length>500) this.ponders.shift(); } this.still=0; this.moving++; }
+    else { this.still++; if(this.still===this.settle) this.decide=true; }
+    this.timeline.push(mv?1:0); if(this.timeline.length>600) this.timeline.shift(); return mv; }
+  stats(){ const P=this.ponders, n=P.length, mean=n?P.reduce((s,x)=>s+x,0)/n:0; return {moving:this.frames?this.moving/this.frames:0, ponders:n, meanPonder:mean/60, longest:n?Math.max(...P)/60:0, over:this.over, now:this.still}; } }
+if(typeof module!=='undefined') module.exports={Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
