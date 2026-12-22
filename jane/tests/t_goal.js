@@ -36,5 +36,6 @@ chk(`known-bad: when nothing may count as rare she says "nothing ... stands out"
 { const n=new core.NES(rom); n.apu.synth=false; const sim=new core.NES(rom); sim.apu.synth=false; const ev=[]; const M=new Mind({sim,onEvent:(k,t)=>ev.push([k,t])});
   for(let f=0;f<3000;f++){ M.frame(n); n.pads[0]=0; n.runFrame(); }
   const stuck=ev.filter(e=>e[0]==='stuck').length, door=ev.filter(e=>e[0]==='door').length;
-  chk(`known-bad: the real console ignores her (pads held at 0): she tried ${door} door(s), said "that door did not open" ${stuck} time(s), never reached the map (${n.ram[0x10]!==2}) or claimed herself (${!M.her})`, door>=1&&stuck===door-(M.bphase==='press'?1:0)&&n.ram[0x10]!==2&&!M.her); }
+  // v3.17: "stuck" is now said only where the screen held still after a press; on the animated intro the room changes by itself, so not every door gets it (was: every door)
+  chk(`known-bad: the real console ignores her (pads held at 0): she tried ${door} door(s), said "that door did not open" ${stuck} time(s), never reached the map (${n.ram[0x10]!==2}) or claimed herself (${!M.her})`, door>=1&&stuck>=1&&n.ram[0x10]!==2&&!M.her); }
 console.log(`  ${res.filter(Boolean).length} LIT / ${res.length-res.filter(Boolean).length} DEAD`); process.exit(res.every(Boolean)?0:1);

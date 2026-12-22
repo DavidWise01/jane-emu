@@ -653,7 +653,7 @@ class Reach{ use(room){ room=room||'screen'; let r=this.per.get(room); if(!r){ r
   // incremental: start() then tick(k) runs k copy-frames per call, so the page never stalls (one probe = (1+buttons)*F frames)
   // v3.11 fresh press: one released frame first, so a button held when the moment was saved still arrives as a NEW press (games act on
   // the moment a button goes down; tested: from a state saved mid-RIGHT, holding RIGHT changed nothing)
-  start(sim,state,F=8,btns=REACH_BTNS,room,fresh){ if(room) this.use(room); this.job={fresh:fresh!==false,room:this.room,sim,state,F,btns,run:-1,f:0,base:null,f0:null,t:0,acc:{M:new Uint8Array(61440)}}; sim.load(state); sim.pads[0]=0; }
+  start(sim,state,F=8,btns=REACH_BTNS,room,fresh){ if(room) this.use(room); this.byBtn=new Map(); this.job={fresh:fresh!==false,room:this.room,sim,state,F,btns,run:-1,f:0,base:null,f0:null,t:0,acc:{M:new Uint8Array(61440)}}; sim.load(state); sim.pads[0]=0; }
   tick(k=2){ const J=this.job; if(!J) return true; const t0=(typeof performance!=='undefined'?performance:Date).now(), sim=J.sim;
     while(k-->0){ if(J.run>=0&&J.fresh) sim.pads[0]=J.f===0?0:J.btns[J.run]; sim.runFrame(); J.f++;
       if(J.run<0&&J.f===1) J.f0=Uint32Array.from(sim.frame);
@@ -715,7 +715,7 @@ class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; t
 //   ACT      the chosen button, pressed on the real console exactly as imagined
 //   REFLECT  where she really ended up vs where she predicted; a miss is a SURPRISE, written in her journal, and she looks again at once
 const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B',8:'START',4:'SELECT'};
-class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
+class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
     this.flow=o.flow!==false; this.reach=new Reach(); this.her=null; this.phase='idle'; this.plan=null; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0;
     this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy='';
     this.unit=o.unit||0.05; this.steep=o.steep??2; this.sure=new Map(); this.sure0=o.sure0||7;
@@ -754,7 +754,13 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(n=>this.ownRoo
   // v3.15 her OWN room sense (so THINK needs no other explorer): the name table minus the bytes she has seen change BY THEMSELVES from one
   // frame to the next. A frame where >= 1/4 of the bytes change is a scene change, not noise.
   watch(real){ const V=memOf(real).vram; if(this.prevV){ let n=0; for(let i=0;i<960;i++) if(V[i]!==this.prevV[i]) n++; if(n>0&&n<240) for(let i=0;i<960;i++) if(V[i]!==this.prevV[i]) this.noise[i]=1; } this.prevV=Uint8Array.from(V.subarray(0,960)); }
-  ownRoom(n){ const m=memOf(n); let h=2166136261; for(let i=0;i<960;i++){ if(this.noise[i]) continue; h^=m.vram[i]; h=Math.imul(h,16777619); } return (h>>>0).toString(36)+'.'+m.pal[0]; }
+  ownRoom(n){ const m=memOf(n); return this.ownRoomOf(m.vram,m.pal[0]); }
+  ownRoomOf(vram,p0){ const m={vram,pal:[p0]}; let nz=0; for(let i=0;i<960;i++) nz+=this.noise[i];
+    // v3.17 the user's SMB3 report: 960/960 bytes became 'noise' (the title animates), so every room was just the palette. Once over half
+    // the screen is noise she switches to WHAT THE SCREEN IS MADE OF: the kinds of tile with >= 16 copies (which kinds, not how many: counts in steps of 32 tested DEAD, a tile swap crossed a step), which
+    // animation does not wear away. (Kept the old way when the mask still means something.)
+    if(nz>480&&!this.oldRoom){ const c=new Uint16Array(256); for(let i=0;i<960;i++) c[m.vram[i]]++; let h=2166136261; for(let t=0;t<256;t++) if(c[t]>=16){ h^=t; h=Math.imul(h,16777619); } this.roomMode='made-of'; return 'm'+(h>>>0).toString(36)+'.'+m.pal[0]; }
+    this.roomMode='mask'; let h=2166136261; for(let i=0;i<960;i++){ if(this.noise[i]) continue; h^=m.vram[i]; h=Math.imul(h,16777619); } return (h>>>0).toString(36)+'.'+m.pal[0]; }
   event(kind,text){ this.say(text); if(this.onEvent) try{ this.onEvent(kind,text); }catch(e){} }
   // v3.15 BEFORE SHE HAS FOUND HERSELF (title screens, menus, intros): she tests every button, START and SELECT too, 24 frames each, in the
   // copy. If one moves a sprite, that sprite is her. If none does but one changes a big part of the screen (>= 2%), it is a DOOR: she presses
@@ -763,11 +769,18 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(n=>this.ownRoo
   blind(real){ const NM={...MIND_NAMES,8:'START',4:'SELECT'};
     if(this.bphase==='press'){ const B=this.bpress; B.af++; if(B.af>=44){ this.bphase=null; const NM={...MIND_NAMES,8:'START',4:'SELECT'}; if(this.room(real)===this.broom) this.event('stuck','I pressed '+(NM[B.b]||B.b)+' but the screen did not change: that door did not open'); } return B.af<=4?B.b:0; }
     if(this.wait>0){ this.wait--; return 0; }
-    if(this.bphase!=='probe'){ this.bstate=real.save(); const m0=memOf(real); this.bmem={oam:Uint8Array.from(m0.oam),tall:m0.tall}; this.broom=this.room(real); this.reach.start(this.sim,this.bstate,24,[...REACH_BTNS,0x08,0x04]); this.bphase='probe'; return 0; }
-    if(!this.reach.tick(this.per)) return 0; this.bphase=null;
-    const w=this.reach.who(this.bmem); if(w){ this.setHer(w); this.event('self','I found myself: the sprite my buttons move, at '+Math.round(w.cx)+','+Math.round(w.cy)); return 0; }
-    const r=[...this.reach.byBtn].filter(([b,n])=>n>=61440*0.02&&!(this.reach.camMoved&&this.reach.camMoved.get(b))).sort((a,b)=>((this.btried.get(this.broom+a[0])||0)-(this.btried.get(this.broom+b[0])||0))||b[1]-a[1]);
-    if(r.length){ const [b,n]=r[0]; this.btried.set(this.broom+b,(this.btried.get(this.broom+b)||0)+1); this.event('door',"I can't see myself yet. "+(NM[b]||b)+' changes '+Math.round(100*n/61440)+'% of the screen: it is a door, I press it'); this.bpress={b,af:0}; this.bphase='press'; return 0; }
+    if(this.bphase!=='probe'&&this.bphase!=='probe2'){ this.bstate=real.save(); const m0=memOf(real); this.bmem={oam:Uint8Array.from(m0.oam),tall:m0.tall}; this.broom=this.room(real); this.reach.start(this.sim,this.bstate,24,this.oldBlind?[...REACH_BTNS,0x08,0x04]:REACH_BTNS); this.bphase='probe'; return 0; }
+    if(!this.reach.tick(this.per)) return 0;
+    if(this.bphase==='probe'){ const w=this.reach.who(this.bmem); if(w){ this.bphase=null; this.setHer(w); this.event('self','I found myself: the sprite my buttons move, at '+Math.round(w.cx)+','+Math.round(w.cy)); return 0; }
+      if(!this.oldBlind){ this.bby=new Map(this.reach.byBtn); this.reach.start(this.sim,this.bstate,24,[0x08,0x04]); this.bphase='probe2'; return 0; } }
+    // v3.17 START and SELECT never name her: on SMB3 SELECT moved the 1P/2P cursor and she took the cursor for herself (her report: found herself at 100,97)
+    this.bphase=null; const all=new Map([...(this.bby||[]),...this.reach.byBtn]); this.bby=null;
+    const r=[...all].filter(([b,n])=>n>=61440*0.02&&!(this.reach.camMoved&&this.reach.camMoved.get(b))).sort((a,b)=>((this.btried.get(this.broom+a[0])||0)-(this.btried.get(this.broom+b[0])||0))||b[1]-a[1]);
+    // v3.17 no big change anywhere: START/SELECT that change ANYTHING are tried, the less-tried first (on the scroll cart START skips the intro
+    // but changes only 52 px in 24 frames: the title looks like the intro; on SMB3's menu SELECT only moves the cursor). Walking is never a door.
+    if(!r.length&&!this.oldBlind) for(const [b,n] of all) if((b===0x08||b===0x04)&&n>0) r.push([b,n]);
+    r.sort((a,b)=>((this.btried.get(this.broom+a[0])||0)-(this.btried.get(this.broom+b[0])||0))||b[1]-a[1]);
+    if(r.length){ const [b,n]=r[0]; this.btried.set(this.broom+b,(this.btried.get(this.broom+b)||0)+1); this.event('door',"I can't see myself yet. "+(NM[b]||b)+' changes '+Math.round(100*n/61440)+'% of the screen: '+(n>=61440*0.02?'it is a door, I press it':'not much, but it is the only thing that does anything; I try it')); this.bpress={b,af:0}; this.bphase='press'; return 0; }
     if(this.f-this.bsaid>600){ this.bsaid=this.f; this.say('nothing my buttons do changes the screen yet; I wait and look again'); } this.wait=30; return 0; }
   find(n,ref){ const r=ref||this.her; if(!r) return null; const m=memOf(n); let best=null, bs=1e9; for(const T of oamThings(m.oam,m.tall)){ const d=Math.abs(T.cx-r.cx)+Math.abs(T.cy-r.cy);
       const sc=d-(r.slots&&T.slots.some(k=>r.slots.has(k))?40:0)-(T.pal===r.pal?10:0); if(sc<bs){ bs=sc; best=T; } } return best; }

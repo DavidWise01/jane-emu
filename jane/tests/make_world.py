@@ -534,7 +534,7 @@ wdone: lda #131
  lda wx
  sta $0207
 '''
-def build(path, alive=False, intro=False, walker=False, scroll=False):
+def build(path, alive=False, intro=False, walker=False, scroll=False, menu=False):
     src = SRC.replace('MAZEBYTES', ','.join(f'${b:02X}' for b in M.maze_bytes()))
     src = src.replace(' DRAW\n', tile(LEVEL, 2) + tile(M.GATE, 3))
     src = src.replace(' WALKINIT\n', WALK_INIT if walker else '').replace(' WALKER\n', WALKER if walker else '')
@@ -546,6 +546,15 @@ def build(path, alive=False, intro=False, walker=False, scroll=False):
     t4 = bytes([0xF0, 0xF0, 0x0F, 0x0F] * 2 + [0x3C] * 8); t5 = bytes([0x0F, 0x0F, 0xF0, 0xF0] * 2 + [0xC3] * 8)   # two bush shapes
     t6 = bytes([0x3C, 0x7E, 0xFF, 0xFF, 0xFF, 0xFF, 0x7E, 0x3C] + [0] * 8)                                    # the player's second shape
     t7 = bytes([0x18, 0x3C, 0x7E, 0xFF, 0xFF, 0x7E, 0x3C, 0x18] + [0] * 8)                                    # the walker: a diamond, its own tile (v3.4)
+    # --menu (v3.16.1, after the user's SMB3 report): the title screen gets a MENU CURSOR (her sprite at x 80, y 100 or 124, like 1P/2P).
+    # SELECT flips it (AMBER: what I believe SMB3 does); START begins the game. On SMB3 she took such a cursor for herself and never left the title.
+    if menu:
+        old=" lda #1\n sta stage\n lda #$E8\n sta spy\n"
+        assert src.count(old)==2, 'title entry not found'
+        src=src.replace(old," lda #1\n sta stage\n lda #100\n sta spy\n lda #80\n sta spx\n")
+        old="nostart: lda stage\n bne jd\n"
+        assert old in src, 'nostart not found'
+        src=src.replace(old,"nostart: lda stage\n beq introrun\n cmp #1\n bne jd\n lda new\n and #$20\n beq jd\n lda spy\n eor #$18\n sta spy\n jmp done\nintrorun:\n",1)
     # --scroll (v3.16): the camera follows her: each frame the NMI writes her pixel x ($02) as the horizontal scroll. A positive control
     # for the scroll probe (the plain cart writes 0 every frame: the known-bad)
     if scroll:
@@ -556,5 +565,5 @@ def build(path, alive=False, intro=False, walker=False, scroll=False):
     open(path, 'wb').write(data)
 
 if __name__ == '__main__':
-    build(next((a for a in sys.argv[1:] if not a.startswith('--')), 'world.nes'), alive='--alive' in sys.argv, intro='--intro' in sys.argv, walker='--walker' in sys.argv, scroll='--scroll' in sys.argv)
+    build(next((a for a in sys.argv[1:] if not a.startswith('--')), 'world.nes'), alive='--alive' in sys.argv, intro='--intro' in sys.argv, walker='--walker' in sys.argv, scroll='--scroll' in sys.argv, menu='--menu' in sys.argv)
     up = M.reach(False); print(f'level panel at {LEVEL} reachable: {LEVEL in up}; walking reaches {len(up)} cells; inside the level: {len(M.reach(True) - up)} cells, only by entering')

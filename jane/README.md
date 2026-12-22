@@ -1018,3 +1018,19 @@ The user: "worked about the same as before lol, how about you take a turn and of
 **Still screen-bound (AMBER):** her feet, floor and landmark positions are in screen coordinates. On the test scroll cart she still reached the level, but in a real side-scroller those slide with the camera. The next step is world tiles. Not built, because the REPORT from his game should say first whether it's needed.
 
 **Caught on the way:** the gradient drawing crashed when an option was START or SELECT (no name). Names added.
+
+## v3.17 (2026-12-22) — after the user's SMB3 REPORT (appended; v3.16 untouched)
+
+His report (rom 393,232 bytes, 1076 frames): she "found herself" at 100,97 on the title, weighed START/SELECT as moves, and 960/960 background
+bytes had worn to "noise". Read and fixed:
+
+- **Stale buttons (DEAD, fixed).** `Reach.byBtn` was never cleared between probes, so START/SELECT from her blind probe stayed among her moves.
+- **A menu cursor is not her.** The self probe now uses only RIGHT LEFT DOWN UP A B; START/SELECT are probed separately, only as doors.
+  Control: new `--menu` cart (title cursor flipped by SELECT, like 1P/2P). Known-bad: a probe with SELECT in it names the cursor (88,124).
+  AMBER: that SMB3's cursor moves on SELECT only; if UP/DOWN move it too, she would still take it.
+- **Small doors.** When nothing changes 2% of the screen, START/SELECT that change *anything* are tried (the scroll cart's START changes 52 px).
+- **Room sense "made-of".** Once over half the name table is noise, a room = which tile kinds have >= 16 copies (counts in steps of 32: DEAD).
+- **REPORT**: PAIRS line (x value of each scroll write pair: status bar vs playfield), real mapper number, room-sense mode.
+
+Tests: t_menu 5/0 · t_menu_page 4/0 · t_scroll 4/0 · t_mind 10/0 · t_goal 7/0 (stuck-count check loosened, noted in the file) · t_reach 6/0 ·
+t_motion 6/0 · t_reason 15/0 · t_n13 5/0.
