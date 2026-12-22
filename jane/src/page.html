@@ -81,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.15</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.16</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -98,6 +98,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
      <div id="n13out" style="font:12px 'Courier New',monospace;margin-top:6px;word-break:break-all"></div><div id="n13jane" style="font:12px 'Courier New',monospace;margin-top:4px;color:#7a5"></div>
     <div style="margin-top:12px"><b>MIND · see → hesitate → act → reflect</b> <span class="note">v3.15 · ▶ RUN now starts her THINKING from power-on: no reward, no watching you; before she can see herself she tests every button and opens doors (titles, menus); her decisions go into Patricia's archive. (?explorer in the address for the old explorer.) v3.14 · she DECIDES what to do from what she sees, no reward: she learns which tiles are floor by standing on them, notices what is RARE on screen (a door, a panel, a flag), decides to go there (magenta box), walks the route, and at it tries A and B. v3.13 · the {−+{.01–.13}} is now her GRADIENT OF CHOICE: each button gets a lean from −.13 to +.13, recomputed every decision, times how sure she is of it (.01–.13, learned from her surprises); a shallow gradient or a doubtful favourite makes her hesitate. v3.12.1 · she thinks WHILE she walks: the next step is planned from where she expects to land, so she only stops for a reason (a surprise, nothing answering, a close call). v3.12 · her eyes drive her hands: she SEES which buttons change anything (the rest are dropped), HESITATES while she imagines each one in a copy of the game (longer when the best two are close), ACTS, then REFLECTS on whether she ended up where she predicted. Her journal is below; her predicted spot is the cyan cross on the grid</span>
      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center"><button class="btn" id="thinkGo">🤔 THINK</button><span id="thinkS" style="font:12px 'Courier New',monospace"></span></div>
+     <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="repGo">📋 REPORT</button><button class="btn" id="repCopy">copy</button><span class="note">v3.16 · after a run on YOUR game, press REPORT and paste the block back: it measures what she sees there instead of guessing</span></div><pre id="repOut" style="display:none;margin:4px 0 0;font:11px 'Courier New',monospace;white-space:pre-wrap;max-height:22em;overflow:auto;border:1px dashed #64748b;padding:6px"></pre>
      <canvas id="gradC" width="520" height="126" style="display:block;width:100%;max-width:520px;margin-top:6px;background:#0b1220;border:1px solid #33475e;border-radius:4px"></canvas>
      <pre id="thinkJ" style="margin:4px 0 0;font:12px 'Courier New',monospace;white-space:pre-wrap;max-height:9.5em;overflow:auto"></pre></div>
     <div style="margin-top:12px"><b>REACH · what she can change on screen</b> <span class="note">v3.10 · the real game dimmed underneath; every pixel split in three like a TV: <b style="color:#ff5a4a">R</b> her presses change it (tested in a copy of the game: same moment, no press vs each button) · <b style="color:#4ade80">G</b> where she found her own sprite · <b style="color:#60a5fa">B</b> it changed by itself. White line = her last 4 seconds. Bottom strip: green moving, grey pondering. REACH probes at her pauses</span>
@@ -429,7 +430,7 @@ const EYE_NAMES={view:'🧠 MEMORY',screen:'👁 SCREEN',track:'🔢 BYTES'}; $(
 $('eyeBtn').onclick=()=>{ NAV.eye={view:'screen',screen:'track',track:'view'}[NAV.eye]; $('eyeBtn').textContent=EYE_NAMES[NAV.eye]; if(NAV.on){ navStop(); NAV.off=false; navStart(); } };
 $('navBtn').onclick=()=>{ if(NAV.on) navStop(); else { NAV.off=false; navStart(); } };
 addEventListener('keydown',e=>{ if(e.code==='KeyN'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) NAV.on?navStop():navStart(); });
-function navReal(pad){ if(pad) RS.W.press(nes.frames); nes.pads[0]=pad; nes.runFrame(); if(nes.frames!==TRK.f){ TRK.f=nes.frames; trkTick(); } realF.set(nes.frame); fpsN++; }
+function navReal(pad){ if(pad) RS.W.press(nes.frames); nes.pads[0]=pad; nes.runFrame(); repTick(); if(nes.frames!==TRK.f){ TRK.f=nes.frames; trkTick(); } realF.set(nes.frame); fpsN++; }
 /* v3.6 REFLEX: train in slices of 8 ms per frame; play drives the REAL game one press at a time from the moment she was switched on */
 const RFX={mode:null,rb:null,st:null,steps:0,why:''};
 function rfxSpeak(t){ RFX.why=t; $('rfxSay').textContent=t; $('n13jane').textContent='JANE ⇢ '+N13.enc(t.toLowerCase().replace(/[^a-z ]/g,'').slice(0,40))+'   ('+t.toLowerCase().replace(/[^a-z ]/g,'').slice(0,40)+')'; }
@@ -449,6 +450,29 @@ $('rfxPlay').onclick=()=>{ if(!RFX.rb) return; RFX.wasOn=NAV.on; NAV.on=false; n
 const RS={r:null,wit:[],W:new Witness(3,30)};
 /* v3.12 MIND driver: one decision loop on the real console (THINK) */
 const THINK={on:false,m:null,acc:0,last:0};
+/* v3.16 REPORT: measured on whatever game is loaded, every real frame */
+const REP={f:0,wpf:new Map(),cams:new Set(),R:{n:0,d:0},N:{n:0,d:0},back:0,last:null,rooms:new Set(),roomAt:[],ntFlip:0,lastNt:null};
+function repTick(){ if(!nes) return; REP.f++; const sw=nes.swLast||[], k=Math.min(6,sw.length); REP.wpf.set(k,(REP.wpf.get(k)||0)+1);
+  if(sw.length){ const cam=sw[0]+(((nes.ctrl&1)?256:0)); REP.cams.add(cam); if(REP.last!=null){ const d=cam-REP.last; if(d<-64&&d>-400) REP.back++; const B=(nes.pads[0]&0x80)?REP.R:REP.N; if(Math.abs(d)<=16){ B.n++; B.d+=d; } } REP.last=cam; }
+  const nt=nes.ctrl&3; if(REP.lastNt!=null&&nt!==REP.lastNt) REP.ntFlip++; REP.lastNt=nt;
+  if(THINK.m&&REP.f%30===0){ const r=THINK.m.ownRoom(nes); if(!REP.rooms.has(r)){ REP.rooms.add(r); REP.roomAt.push(REP.f); } } }
+function repText(){ const m=THINK.m, F=Math.max(1,REP.f), pct=x=>(100*x).toFixed(0)+'%';
+  const wpf=[...REP.wpf].sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+' writes:'+pct(n/F)).join(' '), split=[...REP.wpf].filter(([k])=>k>=4).reduce((s,[,n])=>s+n,0)/F;
+  const vr=REP.R.n?REP.R.d/REP.R.n:0, vn=REP.N.n?REP.N.d/REP.N.n:0, moved=REP.cams.size>2&&Math.abs(vr-vn)>0.2;
+  const noise=m?m.noise.reduce((s,x)=>s+x,0):0, rate=REP.rooms.size*1000/F, ev=m?m.journal.slice(-6):[];
+  const L=[];
+  L.push('JANE REPORT v3.16 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.map&&nes.map.constructor?nes.map.constructor.name:'?')+' · '+F+' frames watched');
+  L.push('SELF    '+(m&&m.her?'found herself (sprite at '+Math.round(m.her.cx)+','+Math.round(m.her.cy)+', '+(m.her.slots?m.her.slots.size:0)+' slots)':'NOT found herself')+(m?' · feet offset '+m.off+' · floor kinds '+JSON.stringify([...m.floorIds])+' · purity '+(m.purity?pct(m.purity):'–'):''));
+  L.push('SEEING  rooms (her own room sense): '+REP.rooms.size+' · '+rate.toFixed(1)+' new per 1000 frames · background bytes she learned to ignore: '+noise+'/960 ('+pct(noise/960)+')');
+  L.push('SCROLL  scroll writes per frame: '+wpf+' · split screen (2+ pairs a frame): '+pct(split)+' · camera values seen: '+REP.cams.size+' · camera px/frame with RIGHT held '+vr.toFixed(2)+', without '+vn.toFixed(2)+' · big backward jumps: '+REP.back+' · nametable flips: '+REP.ntFlip);
+  L.push('HANDS   '+(m?m.decisions+' decisions · '+m.hits+' as predicted · '+m.surprises+' surprises · goals '+m.goalLog.length+' · tried '+m.tried.size+' · moving '+(TRK.motion?pct(TRK.motion.stats().moving):'–'):'THINK never ran'));
+  L.push('VERDICT '+(moved?'the camera MOVES with her: a scrolling game → her "rooms" should become one world (camera + sprite); this is where v3.15 breaks':REP.cams.size<=2?'the camera never moved: a one-screen game here (or the scroll is set elsewhere)':'the camera moves, but not with RIGHT: scrolling by itself or a split screen; needs a closer look'));
+  L.push('VERDICT '+(rate>20?'rooms multiply fast ('+rate.toFixed(0)+'/1000 frames): her room sense is breaking on this game':'room count is calm ('+rate.toFixed(1)+'/1000 frames)')+(noise/960>0.5?' · she ignores over half the background: on this game "a room" means little more than the palette':''));
+  L.push('VERDICT '+(m&&m.her?'she found herself':'she never found herself: everything after "self" in her mind is idle on this game'));
+  L.push('LAST    '+(ev.length?ev.join(' | '):'(no notes)'));
+  return L.join('\n'); }
+$('repGo').onclick=()=>{ const t=repText(); $('repOut').style.display='block'; $('repOut').textContent=t; if(typeof archive==='function') archive('report taken: '+REP.f+' frames','report'); };
+$('repCopy').onclick=()=>{ const t=$('repOut').textContent||repText(); try{ navigator.clipboard.writeText(t); $('repCopy').textContent='copied'; }catch(e){ $('repCopy').textContent='select the text'; } };
 function thinkStart(){ if(!nes||!romBytes){ $('thinkS').textContent='load a game first'; return; }
   /* v3.15: no explorer needed. Her own room sense; before she has found herself she tests every button and opens doors (menus, titles) */
   const sim=new NES(romBytes.slice()); if(sim.apu) sim.apu.synth=false;
@@ -469,7 +493,7 @@ function gradDraw(m){ const c=$('gradC'), g=c.getContext('2d'); g.fillStyle='#0b
   const cx=344, u=12; g.strokeStyle='#334155'; g.beginPath(); g.moveTo(cx,6); g.lineTo(cx,106); g.stroke(); g.font='11px monospace'; g.fillStyle='#64748b'; g.fillText('−.13',cx-13*u-2,96+12); g.fillText('+.13',cx+13*u-22,96+12);
   const rows=P.out.slice(0,6), h=Math.min(18,94/Math.max(1,rows.length));
   rows.forEach((o,i)=>{ const y=6+i*h, v=o.v??0, w=o.w??7; g.globalAlpha=.25+.75*w/13; g.fillStyle=v>=0?'#f59e0b':'#60a5fa'; g.fillRect(v>=0?cx:cx+v*u,y+2,Math.max(2,Math.abs(v)*u),h-5); g.globalAlpha=1;
-    g.fillStyle='#e2e8f0'; g.fillText((MIND_NAMES[o.b]||o.b).padEnd(6)+' '+(v===0?' 0  ':(v<0?'−':'+')+'.'+String(Math.abs(v)).padStart(2,'0'))+' × sure .'+String(w).padStart(2,'0'),4,y+h-5);
+    g.fillStyle='#e2e8f0'; g.fillText(String(MIND_NAMES[o.b]||o.b).padEnd(6)+' '+(v===0?' 0  ':(v<0?'−':'+')+'.'+String(Math.abs(v)).padStart(2,'0'))+' × sure .'+String(w).padStart(2,'0'),4,y+h-5);
     if(P.choice&&o.b===P.choice.b){ g.strokeStyle='#22d3ee'; g.lineWidth=2; g.strokeRect(1,y,518,h-1); } });
   g.fillStyle='#94a3b8'; g.fillStyle=(P.margin!=null&&P.margin<m.steep)?'#fbbf24':'#94a3b8'; g.fillText('steepness '+(P.margin!=null?P.margin.toFixed(1):'–')+(P.margin!=null&&P.margin<m.steep?' · shallow: she hesitates':' · steep: she goes'),4,122); }
 $('thinkGo').onclick=()=>{ if(THINK.on) thinkStop(); else thinkStart(); };
@@ -652,7 +676,7 @@ function loop(now){ requestAnimationFrame(loop);
     $('sync').textContent=!nes?'—':!running?'IDLE':NAV.on&&!(performance.now()-keyTime<3000)?(NAV.phase==='imagine'?'MAPS':'WALKS'):(performance.now()-keyTime<3000)?'YOU':mode==='wait'&&driver==='jane'?'WAITS':waiting?'THINKING':'LIVE'; drawCards();
     document.querySelectorAll('td.now').forEach(td=>td.textContent=nes?nes.ram[+td.dataset.b]:'-'); if($('v-agents').classList.contains('on')){ bars(); ramView(); } }
   if($('v-agents').classList.contains('on')) drawCubit(now); }
-window.__jane={THINK,TRK,RS,rsRun,RFX,NES,Robustify,romBytes:()=>romBytes,jit:on=>{ nes.jitCPU=nes.jitPPU=nes.jitSpin=!!on; }, NAV, POOL, MEMV, mem:()=>memOf(nes), RAYS, poolSave:()=>poolSave(), poolKey:e=>poolKey(e), poolDB:()=>poolDB(), navStart:()=>navStart(), navStop:()=>navStop(), get nes(){ return nes; }, get jane(){ return jane; }, realF, setDriver:w=>setDriver(w), ROTA, PAT, saveRoom:()=>saveRoom(), get romKey(){ return romKey; }, setMode:m=>{ mode=m; }, run:()=>{ running=true; }}; // for the browser test
+window.__jane={REP,repText,THINK,TRK,RS,rsRun,RFX,NES,Robustify,romBytes:()=>romBytes,jit:on=>{ nes.jitCPU=nes.jitPPU=nes.jitSpin=!!on; }, NAV, POOL, MEMV, mem:()=>memOf(nes), RAYS, poolSave:()=>poolSave(), poolKey:e=>poolKey(e), poolDB:()=>poolDB(), navStart:()=>navStart(), navStop:()=>navStop(), get nes(){ return nes; }, get jane(){ return jane; }, realF, setDriver:w=>setDriver(w), ROTA, PAT, saveRoom:()=>saveRoom(), get romKey(){ return romKey; }, setMode:m=>{ mode=m; }, run:()=>{ running=true; }}; // for the browser test
 renderGoals(); requestAnimationFrame(loop);
 
 // ---- avatars: original portraits. The rings and dots are the element's real electron shells (H 1 · O 2,6 · N 2,5); the spin is ornament, faster while that one drives ----

@@ -646,6 +646,8 @@ class Track1px{ constructor(){ this.rooms=new Map(); this.trail=[]; this.moves=n
 // sprite that never moved, so the grid was one pixel on black.)
 const REACH_BTNS=[0x80,0x40,0x20,0x10,0x01,0x02];   // RIGHT LEFT DOWN UP A B (START/SELECT pause many games: the whole screen would change)
 // (v3.10: the 'ever' layers are kept PER SCREEN: on the page the title's whole-screen START change leaked onto the map's walls as dim red)
+// v3.16 the camera: the frame's first horizontal-scroll write ($2005) plus the nametable bit, or null where the core does not record it
+function camOf(n){ const w=(n.sw&&n.sw.length)?n.sw:(n.swLast&&n.swLast.length?n.swLast:null); return w?w[0]+(((n.ctrl||0)&1)?256:0):null; }
 class Reach{ use(room){ room=room||'screen'; let r=this.per.get(room); if(!r){ r={M:new Uint16Array(61440),I:new Uint16Array(61440),S:new Uint16Array(61440)}; this.per.set(room,r); } this.M=r.M; this.I=r.I; this.S=r.S; this.room=room; return r; }
   constructor(){ this.per=new Map(); this.use('screen'); this.lastM=new Uint8Array(61440); this.lastI=new Uint8Array(61440); this.probes=0; this.byBtn=new Map(); this.ms=0; }
   // incremental: start() then tick(k) runs k copy-frames per call, so the page never stalls (one probe = (1+buttons)*F frames)
@@ -656,8 +658,11 @@ class Reach{ use(room){ room=room||'screen'; let r=this.per.get(room); if(!r){ r
     while(k-->0){ if(J.run>=0&&J.fresh) sim.pads[0]=J.f===0?0:J.btns[J.run]; sim.runFrame(); J.f++;
       if(J.run<0&&J.f===1) J.f0=Uint32Array.from(sim.frame);
       if(J.f<J.F) continue;
-      if(J.run<0){ J.base=Uint32Array.from(sim.frame); }
-      else { const b=J.btns[J.run], fr=sim.frame, M=J.acc.M; let n=0; for(let i=0;i<61440;i++) if(fr[i]!==J.base[i]){ n++; M[i]=1; } this.byBtn.set(b,n); }
+      if(J.run<0){ J.base=Uint32Array.from(sim.frame); const m=memOf(sim); J.cam0=camOf(sim); J.baseW=oamThings(m.oam,m.tall).map(T=>({cx:T.cx+(J.cam0||0),cy:T.cy})); this.camMoved=new Map(); this.movedSlots=new Map(); }
+      else { const b=J.btns[J.run], fr=sim.frame, M=J.acc.M; let n=0; for(let i=0;i<61440;i++) if(fr[i]!==J.base[i]){ n++; M[i]=1; } this.byBtn.set(b,n);
+        // world positions: a sprite whose (screen x + camera, y) matches nothing at the baseline moved in the WORLD
+        const c=camOf(sim), m=memOf(sim); this.camMoved.set(b,c!=null&&J.cam0!=null&&c!==J.cam0);
+        const mv=oamThings(m.oam,m.tall).filter(T=>!J.baseW.some(B=>Math.abs(B.cx-(T.cx+(c||0)))<=2&&Math.abs(B.cy-T.cy)<=2)); this.movedSlots.set(b,mv.flatMap(T=>T.slots)); }
       J.run++; J.f=0; if(J.run>=J.btns.length){ this.finish(); J.t+=(typeof performance!=='undefined'?performance:Date).now()-t0; this.ms=J.t; this.job=null; sim.pads[0]=0; return true; }
       sim.load(J.state); sim.pads[0]=J.btns[J.run]; }
     J.t+=(typeof performance!=='undefined'?performance:Date).now()-t0; return false; }
@@ -666,7 +671,13 @@ class Reach{ use(room){ room=room||'screen'; let r=this.per.get(room); if(!r){ r
   // v3.11 WHO is she: the sprite with the most pixels inside the area her presses changed (what her presses move is her)
   // no identity from a SCENE CHANGE: if her presses changed >= 1/4 of the screen (START on a title), every sprite is 'moved' (tested on the page:
   // she took the intro's sprite for herself, it never paused, so no probe ever corrected it)
-  who(mem){ if(this.count(this.lastM)>=61440/4) return null; let best=null, bs=0; for(const T of oamThings(mem.oam,mem.tall)){ let n=0; for(let y=Math.max(0,T.y0);y<Math.min(240,T.y1);y++) for(let x=Math.max(0,T.x0);x<Math.min(256,T.x1);x++) if(this.lastM[y*256+x]) n++; if(n>bs){ bs=n; best=T; } } return best; }
+  who(mem){ if(this.count(this.lastM)>=61440/4){
+      // a big change: if the CAMERA moved, it was her walking (a scrolling game), not a scene change: she is the sprite that moved in the
+      // world. (Fixed: on a scrolling cart one step changed 35% of the screen, the old rule named nobody, and she never found herself.)
+      if(this.camMoved&&[...this.camMoved.values()].some(Boolean)){ const cnt=new Map(); for(const [b,sl] of this.movedSlots) if(this.camMoved.get(b)) for(const k of sl) cnt.set(k,(cnt.get(k)||0)+1);
+        let best=null, bs=0; for(const T of oamThings(mem.oam,mem.tall)){ const n=T.slots.reduce((a,k)=>a+(cnt.get(k)||0),0); if(n>bs){ bs=n; best=T; } } return best; }
+      return null; }
+    let best=null, bs=0; for(const T of oamThings(mem.oam,mem.tall)){ let n=0; for(let y=Math.max(0,T.y0);y<Math.min(240,T.y1);y++) for(let x=Math.max(0,T.x0);x<Math.min(256,T.x1);x++) if(this.lastM[y*256+x]) n++; if(n>bs){ bs=n; best=T; } } return best; }
   self(x,y){ x=Math.round(x); y=Math.round(y); if(x>=0&&x<256&&y>=0&&y<240){ const i=y*256+x; if(this.S[i]<65535) this.S[i]++; } }
   count(a){ let n=0; for(let i=0;i<a.length;i++) if(a[i]) n++; return n; }
   // 768x240 R/G/B stripes: R = manipulable (this probe bright, earlier ones dim) · G = where she found herself · B = changed by itself (this probe)
@@ -703,7 +714,7 @@ class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; t
 //            running while she thinks (pad released), so a long think can make her prediction stale: that is the price of hesitating.
 //   ACT      the chosen button, pressed on the real console exactly as imagined
 //   REFLECT  where she really ended up vs where she predicted; a miss is a SURPRISE, written in her journal, and she looks again at once
-const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B'};
+const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B',8:'START',4:'SELECT'};
 class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
     this.flow=o.flow!==false; this.reach=new Reach(); this.her=null; this.phase='idle'; this.plan=null; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0;
     this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy='';
@@ -755,7 +766,7 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(n=>this.ownRoo
     if(this.bphase!=='probe'){ this.bstate=real.save(); const m0=memOf(real); this.bmem={oam:Uint8Array.from(m0.oam),tall:m0.tall}; this.broom=this.room(real); this.reach.start(this.sim,this.bstate,24,[...REACH_BTNS,0x08,0x04]); this.bphase='probe'; return 0; }
     if(!this.reach.tick(this.per)) return 0; this.bphase=null;
     const w=this.reach.who(this.bmem); if(w){ this.setHer(w); this.event('self','I found myself: the sprite my buttons move, at '+Math.round(w.cx)+','+Math.round(w.cy)); return 0; }
-    const r=[...this.reach.byBtn].filter(([b,n])=>n>=61440*0.02).sort((a,b)=>((this.btried.get(this.broom+a[0])||0)-(this.btried.get(this.broom+b[0])||0))||b[1]-a[1]);
+    const r=[...this.reach.byBtn].filter(([b,n])=>n>=61440*0.02&&!(this.reach.camMoved&&this.reach.camMoved.get(b))).sort((a,b)=>((this.btried.get(this.broom+a[0])||0)-(this.btried.get(this.broom+b[0])||0))||b[1]-a[1]);
     if(r.length){ const [b,n]=r[0]; this.btried.set(this.broom+b,(this.btried.get(this.broom+b)||0)+1); this.event('door',"I can't see myself yet. "+(NM[b]||b)+' changes '+Math.round(100*n/61440)+'% of the screen: it is a door, I press it'); this.bpress={b,af:0}; this.bphase='press'; return 0; }
     if(this.f-this.bsaid>600){ this.bsaid=this.f; this.say('nothing my buttons do changes the screen yet; I wait and look again'); } this.wait=30; return 0; }
   find(n,ref){ const r=ref||this.her; if(!r) return null; const m=memOf(n); let best=null, bs=1e9; for(const T of oamThings(m.oam,m.tall)){ const d=Math.abs(T.cx-r.cx)+Math.abs(T.cy-r.cy);
@@ -830,4 +841,4 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(n=>this.ownRoo
     this.log.push({foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
     this.say('at '+this.pos(P.her)+(this.pause>2?' I stopped '+(this.pause/60).toFixed(1)+' s ('+this.why+') and':'')+' weighed '+weighed+(P.ext?(P.unsure?' (unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': I looked twice as far)':' (shallow: I looked twice as far)'):' (steep)')+'; chose '+(MIND_NAMES[c.b]||c.b)+'; expected '+Math.round(c.x)+','+Math.round(c.y)+(c.door?' through a door':'')+'; got '+(T?Math.round(x)+','+Math.round(y):'lost sight of me')+(hit?' ✓':' ✗ surprise: I stop and look again'));
     this.phase='idle'; } }
-if(typeof module!=='undefined') module.exports={Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={camOf,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};

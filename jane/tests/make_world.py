@@ -534,7 +534,7 @@ wdone: lda #131
  lda wx
  sta $0207
 '''
-def build(path, alive=False, intro=False, walker=False):
+def build(path, alive=False, intro=False, walker=False, scroll=False):
     src = SRC.replace('MAZEBYTES', ','.join(f'${b:02X}' for b in M.maze_bytes()))
     src = src.replace(' DRAW\n', tile(LEVEL, 2) + tile(M.GATE, 3))
     src = src.replace(' WALKINIT\n', WALK_INIT if walker else '').replace(' WALKER\n', WALKER if walker else '')
@@ -546,9 +546,15 @@ def build(path, alive=False, intro=False, walker=False):
     t4 = bytes([0xF0, 0xF0, 0x0F, 0x0F] * 2 + [0x3C] * 8); t5 = bytes([0x0F, 0x0F, 0xF0, 0xF0] * 2 + [0xC3] * 8)   # two bush shapes
     t6 = bytes([0x3C, 0x7E, 0xFF, 0xFF, 0xFF, 0xFF, 0x7E, 0x3C] + [0] * 8)                                    # the player's second shape
     t7 = bytes([0x18, 0x3C, 0x7E, 0xFF, 0xFF, 0x7E, 0x3C, 0x18] + [0] * 8)                                    # the walker: a diamond, its own tile (v3.4)
+    # --scroll (v3.16): the camera follows her: each frame the NMI writes her pixel x ($02) as the horizontal scroll. A positive control
+    # for the scroll probe (the plain cart writes 0 every frame: the known-bad)
+    if scroll:
+        old=" lda #$02\n sta $4014\n lda #0\n sta $2005\n sta $2005\n"
+        assert old in src, 'nmi scroll writes not found'
+        src=src.replace(old," lda #$02\n sta $4014\n lda $02\n sta $2005\n lda #0\n sta $2005\n",1)
     data, _ = rom(head + src, M.ops(), t0 + t1 + t2 + t3 + t4 + t5 + t6 + t7)
     open(path, 'wb').write(data)
 
 if __name__ == '__main__':
-    build(next((a for a in sys.argv[1:] if not a.startswith('--')), 'world.nes'), alive='--alive' in sys.argv, intro='--intro' in sys.argv, walker='--walker' in sys.argv)
+    build(next((a for a in sys.argv[1:] if not a.startswith('--')), 'world.nes'), alive='--alive' in sys.argv, intro='--intro' in sys.argv, walker='--walker' in sys.argv, scroll='--scroll' in sys.argv)
     up = M.reach(False); print(f'level panel at {LEVEL} reachable: {LEVEL in up}; walking reaches {len(up)} cells; inside the level: {len(M.reach(True) - up)} cells, only by entering')

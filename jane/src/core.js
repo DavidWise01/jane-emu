@@ -158,7 +158,7 @@ class NES{
     if(a<0x4000){ const r=a&7;
       if(r===0){ const was=this.ctrl&0x80; this.ctrl=v; this.t=(this.t&0xf3ff)|((v&3)<<10); if(!was&&(v&0x80)&&(this.status&0x80)) this.nmiPend=true; }
       else if(r===1) this.mask=v; else if(r===3) this.oamAddr=v; else if(r===4){ this.oam[this.oamAddr]=v; this.oamAddr=(this.oamAddr+1)&0xff; }
-      else if(r===5){ if(!this.w){ this.t=(this.t&0xffe0)|(v>>3); this.fx=v&7; this.w=1; } else { this.t=(this.t&0x8c1f)|((v&7)<<12)|((v&0xf8)<<2); this.w=0; } }
+      else if(r===5){ (this.sw||(this.sw=[])).push(v); if(!this.w){ this.t=(this.t&0xffe0)|(v>>3); this.fx=v&7; this.w=1; } else { this.t=(this.t&0x8c1f)|((v&7)<<12)|((v&0xf8)<<2); this.w=0; } }
       else if(r===6){ if(!this.w){ this.t=(this.t&0x00ff)|((v&0x3f)<<8); this.w=1; } else { this.t=(this.t&0xff00)|v; this.v=this.t; this.w=0; } }
       else if(r===7){ this.ppuWrite(this.v,v); this.v=(this.v+((this.ctrl&4)?32:1))&0x7fff; }
       return; }
@@ -230,7 +230,7 @@ class NES{
       if(s&&(!c||!spPri[x])) c=s; line[base+x]=this.pal[c?this.palIdx(0x3f00|c):0]; }
   }
   // ---- run ----
-  runFrame(){ const f=this.frames; let guard=0;
+  runFrame(){ this.swLast=this.sw||[]; this.sw=[]; const f=this.frames; let guard=0;
     while(this.frames===f&&guard++<200000){
       if(this.jitCPU&&this.PC>=0x8000&&!this.trace&&this.stall<=0&&!this.nmiPend&&((this.P&4)||!this.irqLine())){ const fn=this.block(this.PC); if(fn){ guard+=fn(this,f); continue; } }
       const c=this.step(); this.cyc+=c; this.apu.catchUp(this.cyc); this.ppuRun(c*3); }

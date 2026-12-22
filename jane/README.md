@@ -987,3 +987,34 @@ The user sent Patricia's archive from his game: three lines ("opened a door: STA
 - **AMBER:** `t_track_page`'s forced-SMB3 check swung 511/574 (89%, under its 90% line) on one run and passed on the next. The panel is unchanged this version; it varies run to run.
 
 **Caught on the way:** her arrival note said "nothing changed" as she walked into the level. She judged after ~28 frames, but this door's black screen lasts 48. Presses at goals now get 90 frames.
+
+## v3.16: my turn: measure your game, and the camera (2026-12-22)
+The user: "worked about the same as before lol, how about you take a turn and offer up something".
+
+**My read.** For many versions I graded Jane on a test cartridge I wrote: one screen, a maze, a panel, a gate. Everything came out LIT there, and on his game she did "about the same". That gap is the finding. Several pieces lean on things only my toy has:
+- rooms as background fingerprints,
+- floor = tiles stood on,
+- landmarks = rare tiles,
+- no death.
+
+**What I offered, and built**
+1. **📋 REPORT** (in the MIND panel). After a run on *his* game, one pasteable block. What she sees, measured, not guessed:
+   - SELF: did she find herself; feet; floor.
+   - SEEING: rooms and how fast they multiply; background ignored as noise.
+   - SCROLL: every $2005 write per frame (so split screens, like SMB3's status bar, are caught); camera speed with and without RIGHT held; big backward jumps (a death or a reset); nametable flips.
+   - HANDS: decisions, predictions, goals, moving %.
+   - Plain VERDICT lines, and her last notes.
+2. **The camera** (`camOf`, core records every scroll write per frame). Her place in a scrolling world = camera + screen position.
+
+**It found a real failure on my own positive control.** A new cartridge option `--scroll` makes the camera follow her. On it, v3.15 **never found herself**: one step scrolled 35% of the screen, the rule "a big change is a scene change, name nobody" fired every time, and she called LEFT and RIGHT "doors that did not open". SMB3's levels scroll. This is very likely what happened on his game.
+
+**Fixed with the camera.** When a press changes a lot of the screen and the camera moved, she compares sprites in **world** positions (screen x + camera). The one that moved in the world is her. A camera move is walking, not a door.
+
+**Results.** `t_scroll.js` 4/0 · `t_report_page.py` 4/0 · `t_goal.js` 7/0 · `t_mind.js` 10/0 · `t_think_default.py` 5/0.
+- Scrolling cart, power-on, no help: found herself, **0 walking moves taken for doors**, 71 maze cells, predictions 276/277, in the level at frame 2789.
+- Known-bad: with the camera record hidden from her copy, she never finds herself, so the world rule is what does it.
+- REPORT, positive control: on the scrolling cart it says "the camera MOVES with her". Known-bad: on the plain cart it says "the camera never moved".
+
+**Still screen-bound (AMBER):** her feet, floor and landmark positions are in screen coordinates. On the test scroll cart she still reached the level, but in a real side-scroller those slide with the camera. The next step is world tiles. Not built, because the REPORT from his game should say first whether it's needed.
+
+**Caught on the way:** the gradient drawing crashed when an option was START or SELECT (no name). Names added.
