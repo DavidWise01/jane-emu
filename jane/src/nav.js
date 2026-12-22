@@ -715,7 +715,170 @@ class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; t
 //   ACT      the chosen button, pressed on the real console exactly as imagined
 //   REFLECT  where she really ended up vs where she predicted; a miss is a SURPRISE, written in her journal, and she looks again at once
 const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B',8:'START',4:'SELECT'};
-class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
+// Cortex II, v3.18. This is a small model of Jane's own decisions. It never
+// presses a button itself, reads the cartridge, or runs another simulation.
+class SecondCortex {
+  constructor(mode='guide') {
+    this.mode=mode;
+    this.history=[];                 // completed moves only, scoped to this Mind
+    this.current=null;
+    this.lastTurn=null;
+    this.reviews=0; this.turns=0; this.pauses=0;
+    this.rechecking=false;
+    this.intention='Explore';
+    this.sinceTurn=54;
+    this.trial=null;
+    this.avoidReversing=null;
+    this.lesson='';
+    this.asked=false;this.reply='';
+  }
+  // Compare only choices already imagined by Mind. The pipeline may have
+  // finished its next plan before we learned the result of the previous one.
+  // Review at commitment so that result counts, even when thinking in motion.
+  consider(m,p) {
+    const first=p.choice, from=m.key(p.room0,p.her.cx,p.her.cy);
+    const recent=this.history.slice(-8), last=recent.at(-1);
+    const target=o=>m.key(o.room,o.x,o.y);
+    const failures=o=>{
+      let n=0;
+      for(let i=this.history.length-1;i>=0;i--){
+        const h=this.history[i];
+        if(h.from!==from||h.action!==o.b)continue;
+        if(h.hit&&h.to!==from)break;
+        if(++n===2)break;
+      }
+      return n;
+    };
+    const repeats=o=>target(o)===from||recent.some(h=>h.from===target(o)||h.to===target(o));
+    const atDoor=p.atGoal||first.room!==p.room0;
+    const failed=failures(first)>=2;
+    const loop=repeats(first);
+    const recovery=last&&!last.hit;
+    let aim=p.goal?'Reach the landmark':recovery?'Find my bearings':'Explore';
+    let reason=p.goal?'I want to reach the landmark at '+p.goal.x+', '+p.goal.y+'.':
+      recovery?'My last prediction missed. I want a move I can predict.':
+      loop?'This path looks familiar.':'This step takes me beyond my recent path.';
+    // A familiar tile is not enough to infer a loop. Match a whole run of
+    // four realized steps, ending back here, followed by the same proposal.
+    const lap=this.history.findIndex((h,i,H)=>i>=4&&i<=H.length-8&&h.from===from&&
+      last?.to===from&&h.action===first.b&&h.to===target(first)&&
+      H.slice(i-4,i).every((a,j)=>{
+        const b=H[H.length-4+j];
+        return a.hit&&b.hit&&a.from===b.from&&a.action===b.action&&a.to===b.to;
+      }));
+    let alternative=null;
+    if(atDoor){
+      aim=p.atGoal?'Try the landmark':'Cross the scene';
+      reason=p.atGoal?'I came here to try this. I will let the action finish.':'I expect the scene to change. I will see where it leads.';
+    }else if(failed||loop||recovery){
+      // The extended look estimates further ahead than the actual move.
+      // Compare the immediate endpoints, keeping progress toward the active goal.
+      const distance=o=>{
+        const [x,y]=m.foot(o.x,o.y);
+        return p.dist[y*32+x];
+      };
+      alternative=p.out.find(o=>{
+        if(o===first||!o.T||o.room!==p.room0||repeats(o)||failures(o)>0)return false;
+        if(p.goal&&(!p.dist||distance(o)<0||distance(o)>distance(first)))return false;
+        if(o.w<5)return false;
+        if(failed)return true;
+        if(first.e-o.e>m.steep)return false;
+        return loop ? o.w>=first.w : o.w>first.w;
+      });
+      if(alternative){
+        aim=p.goal?aim:failed||recovery?'Find my bearings':'Break the loop';
+        reason=failed?'That move failed twice from here. I can try a different path.':
+          loop?'I have been there recently. Another way looks just as reliable.':
+          'After that surprise, I prefer the move I have predicted more reliably.';
+      }else if(failed){
+        aim='Look again';
+        reason=this.rechecking?'I checked again. I will try the best remaining move.':
+          'That choice failed twice here. I want a fresh look before I repeat it.';
+      }else if(loop&&!p.goal){
+        reason='I recognize this path. I see no better way out yet.';
+      }
+    }
+    if(!alternative&&!atDoor&&!failed&&!p.goal&&lap>=0&&this.sinceTurn>=8&&this.avoidReversing!==p.room0){
+      const other=p.out.find(o=>o!==first&&o.T&&o.room===p.room0&&o.w>=5&&
+        target(o)!==from&&target(o)!==target(first)&&!failures(o)&&
+        !this.history.some(h=>h.from===from&&h.action===o.b));
+      if(other){
+        alternative=other;aim='Break the loop';
+        reason='I remember these four steps. I want to try '+MIND_NAMES[other.b]+' from here before I repeat the circuit.';
+      }
+    }
+    if(!atDoor&&!p.goal&&!failed&&this.avoidReversing===p.room0&&(loop||lap>=0)){
+      alternative=null;aim='Stay the course';
+      reason='Turning back brought me nowhere new. I will keep going this time.';
+    }
+    // A question is permission to reconsider, never an instruction to press.
+    if(this.asked){
+      this.asked=false;
+      if(!alternative&&!atDoor&&!p.goal&&!failed){
+        const other=p.out.find(o=>o!==first&&o.T&&o.room===p.room0&&
+          target(o)!==target(first)&&target(o)!==from&&o.w>=5&&!failures(o)&&
+          first.e-o.e<=m.steep&&!repeats(o));
+        if(other){
+          alternative=other;aim='Try another way';
+          reason='I can try '+MIND_NAMES[other.b]+'. It looks close enough to my first choice.';
+        }
+      }
+      this.reply=alternative?
+        (this.mode==='guide'?'I’ll try ':'I would try ')+MIND_NAMES[alternative.b]+' instead of '+MIND_NAMES[first.b]+'.':
+        atDoor?'I want to finish checking this doorway first.':
+        p.goal?'I want to stay with the landmark I chose.':
+        failed?'I need another look before I trust a different move.':
+        'I don’t see another path I trust from here.';
+    }
+    const pause=failed&&!atDoor&&!alternative&&!this.rechecking;
+    const proposed=pause?null:(alternative||first);
+    const chosen=this.mode==='guide'?proposed:first;
+    const name=o=>o?(MIND_NAMES[o.b]||String(o.b)):'WAIT';
+    this.intention=aim;
+    this.current={from,scene:p.room0,aim,reason,impulse:name(first),advice:name(proposed),hand:name(chosen),
+      action:chosen?.b??null,predicted:chosen?target(chosen):null,mode:this.mode,
+      expected:chosen?[Math.round(chosen.x),Math.round(chosen.y)]:null};
+    this.reviews++;
+    if(!chosen){
+      this.pauses++;this.rechecking=true;
+      return null;
+    }
+    if(chosen!==first)this.turns++;
+    this.rechecking=false;
+    return chosen;
+  }
+  reflect(review,to,hit,x,y,newPlace){
+    const place=to?[Math.round(x),Math.round(y)]:null;
+    const outcome=!place?'I lost sight of myself.':
+      (hit?'I landed where I expected':'I expected '+review.expected.join(', '))+'. I reached '+place.join(', ')+'.';
+    const memory={...review,to,hit,outcome,place};
+    this.history.push(memory);
+    if(this.history.length>54)this.history.shift();
+    this.sinceTurn++;
+    if(review.impulse!==review.hand){
+      this.lastTurn=memory;this.sinceTurn=0;
+      if(!this.trial)this.lesson='';
+    }
+    // Was my intervention useful? A correct prediction alone is not progress.
+    if(!this.trial&&review.impulse!==review.hand&&['Break the loop','Try another way'].includes(review.aim)){
+      this.trial={scene:review.scene,left:8};
+      this.lesson='I’ll give this turn eight moves to reach somewhere new.';
+    }
+    if(newPlace){
+      this.avoidReversing=null;
+      if(this.trial){
+        this.lesson='I reached a new spot after changing course.';
+        this.trial=null;
+      }
+    }else if(this.trial&&--this.trial.left===0){
+      this.avoidReversing=this.trial.scene;
+      this.lesson='Eight moves, no new spot. I’ll stop reversing here until something changes.';
+      this.trial=null;
+    }
+    this.current=null;
+  }
+}
+class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
     this.flow=o.flow!==false; this.reach=new Reach(); this.her=null; this.phase='idle'; this.plan=null; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0;
     this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy='';
     this.unit=o.unit||0.05; this.steep=o.steep??2; this.sure=new Map(); this.sure0=o.sure0||7;
@@ -841,7 +1004,17 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(n=>this.ownRoo
     if(!this.plan){ const m0=memOf(real); this.startPlan(real.save(),{...this.her},this.room(real),{oam:Uint8Array.from(m0.oam),tall:m0.tall,vram:Uint8Array.from(m0.vram)}); this.pauseWhy=this.pauseWhy||'looking'; }
     const P=this.plan; if(!P.done){ this.pauseF++; if(P.ext) this.pauseWhy=P.unsure?'unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': certainty .'+String(P.unsureW).padStart(2,'0'):'shallow gradient'; else if(P.longer) this.pauseWhy='nothing answers yet: looking longer'; return 0; }
     if(P.none){ if(this.f-this.idleSaid>300){ this.say('at '+this.pos(P.her)+' my buttons change nothing here; I wait'); this.idleSaid=this.f; } this.plan=null; this.wait=30; this.pauseWhy='obstacle'; return 0; }
-    // act now
+    // Last decision before sending the pad. Never learn from imagined outcomes.
+    if(this.cortex&&this.cortex.mode!=='off'){
+      const choice=this.cortex.consider(this,P);
+      if(!choice){
+        this.plan=null;this.pauseF++;this.pauseWhy='second look';
+        this.say(this.cortex.current.reason);
+        return 0;
+      }
+      P.review=this.cortex.current;
+      P.choice=choice;
+    }
     const c=P.choice; this.choice=c; this.cur=P; this.her=P.her; this.af=0; this.phase='act'; this.pause=this.pauseF; this.why=this.pauseF>2?(this.pauseWhy||'looking'):''; this.pauseF=0; this.pauseWhy='';
     this.plan=null; if(this.flow){ this.startPlan(c.end,this.asHer(c.T)||{...P.her,cx:c.x,cy:c.y},c.room,c.mem); this.plan.forChoice=c; }   // think while walking
     const pad=this.af<this.hold?c.b:0; this.af++; return pad; }
@@ -850,8 +1023,11 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(n=>this.ownRoo
     if(P.atGoal&&P.goal){ this.tried.add(P.goal.key); this.event('arrive','at the thing at tile '+P.goal.x+','+P.goal.y+' I pressed '+(MIND_NAMES[c.b]||c.b)+': '+((room!==P.room0||!T)?'the screen changed: it took me somewhere.':'nothing changed; I cross it off.')); if(this.goal&&this.goal.key===P.goal.key) this.goal=null; }
     const hit=!!T&&Math.abs(x-c.x)+Math.abs(y-c.y)<=4&&room===c.room; this.decisions++; if(hit) this.hits++; else this.surprises++; this.sure.set(c.b,hit?Math.min(13,this.sureOf(c.b)+1):Math.max(1,this.sureOf(c.b)-3)); this.visits.set(key,(this.visits.get(key)||0)+1); if(T) this.setHer(T);
     if(!hit&&this.plan&&this.plan.forChoice===c){ this.plan=null; this.pauseWhy='surprise'; }   // the next plan was made for a place she did not reach
+    if(P.review&&this.cortex&&P.review===this.cortex.current){
+      this.cortex.reflect(P.review,T?key:null,hit,x,y,!!T&&this.visits.get(key)===1);
+    }
     const weighed=P.out.map(o=>this.gtext(o)).join(' · ');
-    this.log.push({foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
+    this.log.push({proposal:P.review?.impulse,advice:P.review?.advice,foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
     this.say('at '+this.pos(P.her)+(this.pause>2?' I stopped '+(this.pause/60).toFixed(1)+' s ('+this.why+') and':'')+' weighed '+weighed+(P.ext?(P.unsure?' (unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': I looked twice as far)':' (shallow: I looked twice as far)'):' (steep)')+'; chose '+(MIND_NAMES[c.b]||c.b)+'; expected '+Math.round(c.x)+','+Math.round(c.y)+(c.door?' through a door':'')+'; got '+(T?Math.round(x)+','+Math.round(y):'lost sight of me')+(hit?' ✓':' ✗ surprise: I stop and look again'));
     this.phase='idle'; } }
-if(typeof module!=='undefined') module.exports={camOf,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={camOf,SecondCortex,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};

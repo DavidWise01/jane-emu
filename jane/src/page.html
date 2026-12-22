@@ -71,6 +71,32 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 .drop{position:fixed;inset:0;background:rgba(251,248,243,.9);display:none;align-items:center;justify-content:center;font:700 22px var(--mono);letter-spacing:.3em;color:var(--green-d);z-index:9}
 .note{color:var(--dim);font-size:12px}
 @media (max-width:1100px){ main{grid-template-columns:1fr} header{flex-wrap:wrap} }
+
+/* The second cortex lives below the controls, outside the playfield. */
+.inner{margin:14px 0;padding:16px 18px;background:#11252a;color:#f8f5ec;border-radius:14px;line-height:1.45}
+.innerHead,.innerFlow,.innerBottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.innerHead b{color:#86f0c5;font-size:13px;letter-spacing:.12em}
+.innerHead span{font-size:12px;color:#b7cad1}
+.innerHead select{margin-left:auto;background:#1c363b;color:#f9faf6;border:1px solid #648487;border-radius:7px;padding:7px 10px;font:600 12px var(--mono)}
+.innerFlow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0}
+.innerFlow div{padding:7px 10px;background:#1d373b;border-radius:7px}
+.innerFlow small,.innerBottom{color:#bdd0d1;font-size:11px}
+.innerFlow b{display:block;font-size:17px;letter-spacing:.04em}
+#cxAdvice{color:#8fe8ff}#cxHand{color:#ffca9e}
+#cxVoice{font:500 16px/1.42 system-ui,sans-serif;margin:10px 0}
+#cxResult,#cxTurn{color:#c3d6d6;font-size:12px;overflow-wrap:anywhere}
+#cxTurn{color:#ffca9e;border-top:1px solid #395257;padding-top:8px;margin-top:10px}
+.innerBottom{justify-content:space-between;margin-top:12px}
+#cxTrace{display:flex;gap:3px;align-items:center}
+#cxTrace i{width:7px;height:12px;background:#3c5357;border-radius:3px}
+#cxTrace i.hit{background:#86f0c5}#cxTrace i.miss{background:#ffaa80}#cxTrace i.turn{background:#88ddff;height:18px}
+.cxAskRow{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:12px;color:#d2ede7;flex-wrap:wrap}
+#cxAsk{font:600 12px var(--mono);background:#d3faeb;border:1px solid #85d1b8;color:#113e36;border-radius:7px;padding:8px 13px;cursor:pointer}
+#cxAsk:disabled{cursor:default;opacity:.55}
+.inner details{font-size:12px;margin-top:10px;color:#c3d6d6}
+.inner summary{cursor:pointer;color:#b8ddd9}
+.inner ol{margin:8px 0;padding-left:22px}.inner li{margin:5px 0}
+@media(max-width:560px){.inner{padding:12px}.innerFlow{gap:5px}.innerFlow div{padding:6px}.innerFlow b{font-size:14px}.innerHead select{margin:0}}
 </style></head><body>
 <header>
  <div class="logo"><svg width="54" height="54" viewBox="-30 -30 60 60" aria-hidden="true"><g fill="none" stroke="#ff5aa8" stroke-width="2.2"><ellipse rx="26" ry="10"/><ellipse rx="26" ry="10" transform="rotate(60)"/><ellipse rx="26" ry="10" transform="rotate(120)"/></g><circle r="4.5" fill="#ff5aa8"/></svg>JANE<b>EMU</b></div>
@@ -81,7 +107,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.17.1</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.18.0</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -91,6 +117,24 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
     <div class="stat"><small>FPS</small><b id="fps">60</b></div><div class="stat"><small>CLOCK</small><b id="clock">—</b></div><div class="stat"><small>SYNC</small><b id="sync">—</b></div><span class="sep"></span>
     <button class="plain reset" id="reset">↻ RESET</button></div>
    <div class="status"><span class="dot"></span> <b id="st1">READY</b> · <span id="st2">No cartridge loaded</span></div>
+   <section class="inner" id="cortex" aria-label="Jane’s secondary cortex">
+    <div class="innerHead"><b>CORTEX II</b><span>Simulated inner voice</span>
+     <select id="cxMode" aria-label="Secondary cortex mode"><option value="guide">Guide actions</option><option value="listen">Advise only</option><option value="off">Off</option></select></div>
+    <div class="innerFlow">
+     <div><small>First impulse</small><b id="cxFirst">—</b></div>
+     <div><small>Second thought</small><b id="cxAdvice">—</b></div>
+     <div><small>Hand</small><b id="cxHand">—</b></div>
+    </div>
+    <p id="cxVoice">Load a cartridge and press RUN. I’ll look for what I can move.</p>
+    <div id="cxResult"></div><div id="cxTurn" hidden></div>
+    <div class="cxAskRow"><button id="cxAsk" type="button" disabled>Another way?</button><span id="cxReply" role="status"></span></div>
+    <div class="innerBottom"><span id="cxStats">Waiting for THINK</span><span id="cxTrace" aria-hidden="true"></span></div>
+    <details id="cxDetails"><summary>Recent choices and how this works</summary>
+     <p>Green means the move landed as expected. Orange marks a surprise. Blue marks a changed choice. The newest move is on the right.</p>
+     <p>Guide can change a move or wait for one fresh look. Another way? asks Jane to consider a different path on her next movement decision. She can decline. Advise only keeps the first impulse. Off clears this memory. New runs of THINK, cartridge changes, resets and restores start fresh.</p>
+     <ol id="cxPast"></ol>
+    </details>
+   </section>
    <div id="rfx" class="panel" style="margin:10px 0"><b>REFLEX · the 0.1 ms hand</b> <span class="note">v3.6 · Go-Explore’s second half: Jane’s map TEACHES a tiny neural net, then the net plays from power-on with no map, no save states, no thinking</span>
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="rfxTrain">🧠 TRAIN REFLEX</button><button class="btn" id="rfxPlay" disabled>✋ PLAY REFLEX</button><span id="rfxSay" style="font:12px 'Courier New',monospace"></span></div>
     <div style="margin-top:10px"><b>±13 CODE</b> <span class="note">a..m = +1..+13 · n..z = −13..−1 (the mirror: a↔z) · 0 = the gap · anything else = .HH.LL bytes · Jane speaks it below</span>
@@ -180,7 +224,9 @@ function planAnswer(d){ const e={data:d}; const {best,scores,think}=e.data; if(e
     if(e.data.forT!=null){ if(driver==='jane') PAT.next={best:pick,forT:e.data.forT}; const L=(PAT.planLog||[]).slice().sort((a,b)=>a-b), med=L.length?L[L.length>>1]:900; jane.every=Math.min(128,Math.max(16,Math.ceil(med*60/1000*1.15/16)*16)); { const LT=PAT.late||[], lr=LT.length>=20?LT.reduce((a,b)=>a+b,0)/LT.length:0; PAT.lateRate=lr; if(lr>.1) PAT.widen=Math.min(128,(PAT.widen||jane.every)+16); else if(LT.length>=30&&lr<.03&&PAT.widen) PAT.widen=PAT.widen>jane.every+16?PAT.widen-16:0; if(PAT.widen) jane.every=Math.max(jane.every,PAT.widen); }   /* ✦ late guard: more than 1 in 10 recent decisions late → widen 16 frames; under 3 in 100 → narrow again */   /* fair test: deciding every 16 frames is what wins; widen only when thinking can't keep up */ }
     else if(driver==='jane'){ jane.cur=pick; jane.why='the back room imagined each move '+jane.H+' frames ahead'+(pick!==best?' · tie broken by Patricia':''); }
     else if(lastReq!=null){ watchAgree.push(lastReq===best?1:0); if(watchAgree.length>100) watchAgree.shift(); if(ROTA.cur) ROTA.cur.agree.push(lastReq===best?1:0); } }
-function boot(bytes,name){ try{ romBytes=new Uint8Array(bytes); nes=new NES(romBytes.slice()); jane=new Jane(nes); jane.every=16; if(worker) worker.terminate(); startWorker();
+function boot(bytes,name){ try{ const incoming=new Uint8Array(bytes), nextConsole=new NES(incoming.slice());
+  romBytes=incoming; nes=nextConsole; saved=null; clearThinking(); TRK.sim=null; TRK.reach=new Reach();
+  jane=new Jane(nes); jane.every=16; if(worker) worker.terminate(); startWorker();
   $('empty').style.display='none'; tv.style.display='block'; $('st1').textContent='LOADED'; romKey=hashRom(romBytes); const back=loadRoom(); $('st2').textContent=name+' · mapper '+nes.cart.mapper+(back?' · welcome back: Patricia remembers '+Object.values(jane.goals).flat().length+' goals, Toph '+(jane.cubit?jane.cubit.seen:0)+' lessons':'')+' · press RUN'; running=false; $('run').textContent='▶ RUN'; renderGoals(); }
   catch(e){ $('st1').textContent='ERROR'; $('st2').textContent=e.message; } }
 document.querySelectorAll('.romin').forEach(i=>i.onchange=e=>{ const f=e.target.files[0]; if(f) f.arrayBuffer().then(b=>boot(b,f.name)); });
@@ -195,9 +241,9 @@ $('vol').oninput=()=>{ if(gain) gain.gain.value=$('vol').value/100*.8; };
 /* v3.15: RUN starts THINK (she sees and decides, no reward); ?explorer in the address keeps the old explorer */
 const EXPLORER=/[?&]explorer/.test(location.search);
 $('run').onclick=()=>{ if(!nes) return; running=!running; audioOn(); setSynth(); $('run').textContent=running?'❚❚ PAUSE':'▶ RUN'; $('st1').textContent=running?'RUNNING':'PAUSED'; if(running&&EXPLORER&&!NAV.on&&!NAV.off) navStart(); if(running&&!EXPLORER&&!THINK.on) thinkStart(); };   /* ✦ v2.3: no reward by default: running a cartridge starts the explorer */
-$('reset').onclick=()=>{ if(nes){ nes.reset(); $('st2').textContent='reset'; } };
+$('reset').onclick=()=>{ if(nes){ nes.reset(); restartThinking(); $('st2').textContent='reset'; } };
 $('gear').onclick=()=>$('settings').classList.toggle('on'); $('forget').onclick=()=>{ try{ if(romKey) localStorage.removeItem(romKey); }catch(e){} $('st2').textContent='this room is forgotten; reload the cartridge to start fresh'; }; $('rot').onchange=e=>{ ROTA.on=e.target.checked; ROTA.cur=null; }; $('mode').onchange=e=>{ mode=e.target.value; if(jane) jane.pl=null; };
-$('save').onclick=()=>{ if(nes){ saved=nes.save(); $('st2').textContent='saved at frame '+nes.frames; } }; $('load').onclick=()=>{ if(nes&&saved){ nes.load(saved); if(jane) jane.pl=null; $('st2').textContent='restored frame '+nes.frames; } };
+$('save').onclick=()=>{ if(nes){ saved=nes.save(); $('st2').textContent='saved at frame '+nes.frames; } }; $('load').onclick=()=>{ if(nes&&saved){ nes.load(saved); restartThinking(); if(jane) jane.pl=null; $('st2').textContent='restored frame '+nes.frames; } };
 function discoverAsk(manual){ /* the worker plays every move and rewinds on its own copy; the game here keeps running */
   if(worker&&worker.alive){ if(PAT.discovering) return; PAT.discovering=true; worker.postMessage({discover:1,state:nes.save(),manual}); if(manual){ $('st1').textContent='DISCOVERING'; $('st2').textContent='Patricia plays every move and rewinds, in the back room…'; } return; }
   const t=performance.now(), synth=nes.apu.synth; nes.apu.synth=false; const S=nes.save(); jane.discover(); nes.load(S); nes.apu.synth=synth;   /* no worker: the old way, which blocks the page */
@@ -213,7 +259,7 @@ $('discover').onclick=discover; $('discover2').onclick=discover;
 document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button[data-v]').forEach(x=>x.classList.toggle('on',x===b)); document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v)); });
 document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{ if(c.dataset.who==='patricia'){ discover(); return; } if(c.dataset.who==='jane'){ setDriver('jane'); } });   /* Toph advises, Patricia archives; only Jane plays */
 const KEY={ArrowUp:16,ArrowDown:32,ArrowLeft:64,ArrowRight:128,KeyX:1,KeyZ:2,Enter:8,ShiftLeft:4,ShiftRight:4};
-addEventListener('keydown',e=>{ if(KEY[e.code]){ keys|=KEY[e.code]; keyTime=performance.now(); e.preventDefault(); } }); addEventListener('keyup',e=>{ if(KEY[e.code]) keys&=~KEY[e.code]; });
+addEventListener('keydown',e=>{ if(e.target===$('cxMode')||(e.target===$('cxAsk')&&e.code==='Enter'))return; if(KEY[e.code]){ keys|=KEY[e.code]; keyTime=performance.now(); e.preventDefault(); } }); addEventListener('keyup',e=>{ if(KEY[e.code]) keys&=~KEY[e.code]; });
 function renderGoals(){ const T=$('goals'); if(!jane||!jane.goals){ T.innerHTML='<tr><td class="note">press discover once the game is in play</td></tr>'; return; } const col={gain:'#128a52',theirs:'#ff5aa8',mine:'#2a9ec0'}; let h='<tr><th>byte</th><th>meaning</th><th>now</th><th>evidence</th></tr>';
   for(const k of ['gain','theirs','mine']) for(const b of jane.goals[k]){ const e=(jane.evidence||{})[b]||{}, pk=jane.pokes&&jane.pokes[b]!=null?' · poke '+jane.pokes[b].toFixed(2):''; h+=`<tr data-b="${b}" data-k="${k}" style="cursor:pointer"><td>$${b.toString(16).padStart(3,'0')}</td><td style="color:${col[k]}">${k==='gain'?'raise':k==='theirs'?'lower (theirs)':'protect (mine)'}</td><td class="now" data-b="${b}">-</td><td class="note">up ${e.up||0} · down ${e.dn||0} · idle ${e.idleMoved||0}${pk}</td></tr>`; }
   T.innerHTML=h; T.querySelectorAll('tr[data-b]').forEach(r=>r.onclick=()=>{ const b=+r.dataset.b, k=r.dataset.k, nx={gain:'theirs',theirs:'mine',mine:'gain'}[k]; jane.goals[k]=jane.goals[k].filter(x=>x!==b); jane.goals[nx].push(b); renderGoals(); }); }
@@ -450,6 +496,63 @@ $('rfxPlay').onclick=()=>{ if(!RFX.rb) return; RFX.wasOn=NAV.on; NAV.on=false; n
 const RS={r:null,wit:[],W:new Witness(3,30)};
 /* v3.12 MIND driver: one decision loop on the real console (THINK) */
 const THINK={on:false,m:null,acc:0,last:0};
+// The voice is derived from the exact choice and landing, with no background player.
+function drawCortex(){
+  const mind=THINK.m, c=mind?.cortex, mode=$('cxMode').value;
+  const live=THINK.on&&c&&mode!=='off';
+  const last=live?c.history.at(-1):null, now=live?(c.current||last):null;
+  const set=(id,v)=>{const el=$(id);if(el.textContent!==v)el.textContent=v;};
+  set('cxFirst',now?.impulse||'—');set('cxAdvice',now?.advice||'—');set('cxHand',now?.hand||'—');
+  const idle=mode==='off'?'Cortex II is off.':!THINK.on?
+    (nes?'Start THINK to activate my inner voice.':'Load a cartridge and press RUN. I’ll look for what I can move.'):
+    (!mind.her?'I’m testing which part of the screen moves with me.':'I’m comparing the moves I can make.');
+  set('cxVoice',now?now.aim+' · '+now.reason:idle);
+  set('cxResult',last?'Last move · '+last.hand+' · '+last.outcome:'');
+  const turn=live&&c.lastTurn;
+  $('cxTurn').hidden=!turn;
+  set('cxTurn',turn?'Last change · '+turn.impulse+' → '+turn.hand+' · '+turn.reason+' '+turn.outcome+(c.lesson?' '+c.lesson:''):'');
+  set('cxStats',live?c.history.length+'/54 remembered · '+c.turns+' changed · '+c.pauses+' rechecks':mode==='off'?'Memory cleared':'Waiting for THINK');
+  $('cxAsk').disabled=!live||c.asked;
+  set('cxReply',live?(c.asked?'I’ll reconsider at my next movement choice.':c.reply):'');
+  const trace=$('cxTrace');
+  if(!trace.children.length)for(let i=0;i<12;i++)trace.appendChild(document.createElement('i'));
+  for(let i=0;i<12;i++){
+    const h=live&&c.history[c.history.length-12+i];
+    trace.children[i].className=!h?'':h.impulse!==h.hand?'turn':h.hit?'hit':'miss';
+  }
+  const list=$('cxPast');list.textContent='';
+  if(live&&$('cxDetails').open)for(const h of c.history.slice(-6).reverse()){
+    const li=document.createElement('li');
+    li.textContent=h.impulse+' → '+h.advice+' → '+h.hand+' · '+h.reason+' '+h.outcome;
+    list.appendChild(li);
+  }
+}
+$('cxAsk').onclick=()=>{
+  const c=THINK.m?.cortex;
+  if(THINK.on&&c){c.asked=true;drawCortex();}
+};
+$('cxDetails').ontoggle=drawCortex;
+$('cxMode').onchange=()=>{
+  const m=THINK.m, mode=$('cxMode').value;
+  if(m){
+    if(mode==='off')m.cortex=null;
+    else if(!m.cortex)m.cortex=new SecondCortex(mode);
+    else {m.cortex.mode=mode;m.cortex.rechecking=false;}
+  }
+  drawCortex();
+};
+function clearThinking(){
+  THINK.on=false;THINK.m=null;THINK.jn=-1;THINK.stamp=null;
+  $('thinkGo').textContent='🤔 THINK';$('thinkJ').textContent='';$('thinkS').textContent='';
+  $('gradC').getContext('2d').clearRect(0,0,520,126);
+  drawCortex();
+}
+function restartThinking(){
+  const active=THINK.on;
+  clearThinking();
+  if(active)thinkStart();
+}
+
 /* v3.16 REPORT: measured on whatever game is loaded, every real frame */
 const REP={f:0,wpf:new Map(),cams:new Set(),R:{n:0,d:0},N:{n:0,d:0},back:0,last:null,rooms:new Set(),play:new Set(),roomAt:[],ntFlip:0,lastNt:null,pairs:[]};
 function repTick(){ if(!nes) return; REP.f++; const sw=nes.swLast||[], k=Math.min(6,sw.length); REP.wpf.set(k,(REP.wpf.get(k)||0)+1);
@@ -462,12 +565,13 @@ function repText(){ const m=THINK.m, F=Math.max(1,REP.f), pct=x=>(100*x).toFixed
   const vr=REP.R.n?REP.R.d/REP.R.n:0, vn=REP.N.n?REP.N.d/REP.N.n:0, moved=REP.cams.size>2&&Math.abs(vr-vn)>0.2;
   const noise=m?m.noise.reduce((s,x)=>s+x,0):0, rate=REP.rooms.size*1000/F, ev=m?m.journal.slice(-6):[];
   const L=[];
-  L.push('JANE REPORT v3.17.1 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
+  L.push('JANE REPORT v3.18.0 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
   L.push('SELF    '+(m&&m.her?'found herself (sprite at '+Math.round(m.her.cx)+','+Math.round(m.her.cy)+', '+(m.her.slots?m.her.slots.size:0)+' slots)':'NOT found herself')+(m?' · feet offset '+m.off+' · floor kinds '+JSON.stringify([...m.floorIds])+' · purity '+(m.purity?pct(m.purity):'–'):''));
   L.push('SEEING  scenes she told apart: '+REP.rooms.size+' ('+REP.play.size+' where she moved herself: map or levels · '+(REP.rooms.size-REP.play.size)+' where she could not: title, menus, transitions) · '+rate.toFixed(1)+' new per 1000 frames · background bytes she learned to ignore: '+noise+'/960 ('+pct(noise/960)+') · scene sense: '+(m?m.roomMode||'mask':'–')+(m&&m.roomMode==='made-of'?' (over half the screen animates, so a scene = which tiles it is made of)':''));
   L.push('SCROLL  scroll writes per frame: '+wpf+' · split screen (2+ pairs a frame): '+pct(split)+' · camera values seen: '+REP.cams.size+' · camera px/frame with RIGHT held '+vr.toFixed(2)+', without '+vn.toFixed(2)+' · big backward jumps: '+REP.back+' · nametable flips: '+REP.ntFlip);
   L.push('PAIRS   x value of each scroll write pair, how many different values seen: '+REP.pairs.map((S,i)=>'pair '+(i+1)+': '+S.size+(S.size<=4?' ['+[...S].join(',')+']':'')).join(' · ')+' (a split screen: one pair is the status bar, another the playfield; the one with many values is the camera)');
   L.push('HANDS   '+(m?m.decisions+' decisions · '+m.hits+' as predicted · '+m.surprises+' surprises · goals '+m.goalLog.length+' · tried '+m.tried.size+' · moving '+(TRK.motion?pct(TRK.motion.stats().moving):'–'):'THINK never ran'));
+  if(m&&m.cortex)L.push('CORTEX II '+m.cortex.mode+' · '+m.cortex.turns+' changes · '+m.cortex.pauses+' rechecks · '+m.cortex.lesson);
   L.push('VERDICT '+(moved?'the camera MOVES with her: a scrolling game → her "scenes" should become one world (camera + sprite); this is where v3.15 breaks':REP.cams.size<=2?'the camera never moved: a one-screen game here (or the scroll is set elsewhere)':'the camera moves, but not with RIGHT: scrolling by itself or a split screen; needs a closer look'));
   L.push('VERDICT '+(rate>20?'scenes multiply fast ('+rate.toFixed(0)+'/1000 frames): her scene sense is breaking on this game':'scene count is calm ('+rate.toFixed(1)+'/1000 frames)')+(noise/960>0.5?' · she ignores over half the background: on this game "a scene" means little more than the palette':''));
   L.push('VERDICT '+(m&&m.her?'she found herself':'she never found herself: everything after "self" in her mind is idle on this game'));
@@ -478,18 +582,21 @@ $('repCopy').onclick=()=>{ const t=$('repOut').textContent||repText(); try{ navi
 function thinkStart(){ if(!nes||!romBytes){ $('thinkS').textContent='load a game first'; return; }
   /* v3.15: no explorer needed. Her own room sense; before she has found herself she tests every button and opens doors (menus, titles) */
   const sim=new NES(romBytes.slice()); if(sim.apu) sim.apu.synth=false;
-  const m=new Mind({sim,hold:4,per:8,onEvent:(k,t)=>{ if(typeof archive==='function') archive(t,'mind-'+k); }});
+  const mode2=$('cxMode').value;
+  const m=new Mind({sim,hold:4,per:8,cortex:mode2==='off'?null:new SecondCortex(mode2),onEvent:(k,t)=>{ if(typeof archive==='function') archive(t,'mind-'+k); }});
   const R=new Reach(); R.probe(sim,nes.save(),8); const w=R.who(memOf(nes)); if(w) m.setHer(w);
-  THINK.m=m; THINK.mv0=TRK.motion?{m:TRK.motion.moving,f:TRK.motion.frames}:{m:0,f:0}; THINK.on=true; THINK.wasOn=NAV.on; NAV.on=false; THINK.last=performance.now(); THINK.acc=0; $('thinkGo').textContent='■ STOP THINKING'; }
-function thinkStop(){ THINK.on=false; NAV.on=!!THINK.wasOn; $('thinkGo').textContent='🤔 THINK'; }
+  THINK.m=m; THINK.jn=-1; THINK.stamp=null; THINK.mv0=TRK.motion?{m:TRK.motion.moving,f:TRK.motion.frames}:{m:0,f:0}; THINK.on=true; THINK.wasOn=NAV.on; NAV.on=false; THINK.last=performance.now(); THINK.acc=0; $('thinkGo').textContent='■ STOP THINKING'; drawCortex(); }
+function thinkStop(){ THINK.on=false; NAV.on=!!THINK.wasOn; $('thinkGo').textContent='🤔 THINK'; drawCortex(); }
 function thinkTick(now){ const m=THINK.m; THINK.acc+=Math.min(50,now-THINK.last); THINK.last=now; while(THINK.acc>=16.64){ THINK.acc-=16.64; navReal(m.frame(nes)); }
+  const stamp=m.cortex?.current||m.cortex?.history.at(-1)||m.her;
+  if(THINK.stamp!==stamp){ THINK.stamp=stamp;drawCortex(); }
   const L=m.log, cl=L.filter(e=>e.ext), cr=L.filter(e=>!e.ext), mean=a=>a.length?(a.reduce((s,e)=>s+e.hes,0)/a.length/60).toFixed(2):'–';
   const Mo=TRK.motion, mv=Mo&&Mo.frames>THINK.mv0.f?(Mo.moving-THINK.mv0.m)/(Mo.frames-THINK.mv0.f):0; const np=L.filter(e=>e.hes>2).length;
-  if(!m.her){ $('thinkS').textContent='she can\'t see herself yet: testing every button, opening doors · '+m.journal.length+' notes'; if(THINK.jn!==m.journal.length){ THINK.jn=m.journal.length; $('thinkJ').textContent=m.journal.slice(-8).reverse().map(t=>'JANE: '+t).join('\n'); } return; }
+  if(!m.her){ $('thinkS').textContent='she can\'t see herself yet: testing every button, opening doors · '+m.journal.length+' notes'; if(THINK.jn!==m.journal.at(-1)){ THINK.jn=m.journal.at(-1); $('thinkJ').textContent=m.journal.slice(-8).reverse().map(t=>'JANE: '+t).join('\n'); } return; }
   const gl=m.goal?'GOAL: the thing at tile '+m.goal.x+','+m.goal.y+' ('+m.goal.n+' of its kind on screen)'+(m.cur&&m.cur.d0!=null&&m.cur.goal?' · '+m.cur.d0+' tiles away':'')+' · ':(m.samples<20?'learning where her feet are… · ':'no goal: nothing new stands out, exploring · ');
   $('thinkS').textContent=gl+(m.her?'':'looking for herself… ')+'now: '+(m.phase==='act'?'MOVING (already planning the next step)':'PAUSED'+(m.pauseWhy?' ('+m.pauseWhy+')':''))+' · moving '+(100*mv).toFixed(0)+'% of the time · '+m.decisions+' decisions, '+np+' with a pause · '+m.hits+' as predicted · '+m.surprises+' surprises';
   gradDraw(m);
-  if(THINK.jn!==m.journal.length){ THINK.jn=m.journal.length; $('thinkJ').textContent=m.journal.slice(-8).reverse().map(t=>'JANE: '+t).join('\n'); } }
+  if(THINK.jn!==m.journal.at(-1)){ THINK.jn=m.journal.at(-1); $('thinkJ').textContent=m.journal.slice(-8).reverse().map(t=>'JANE: '+t).join('\n'); } }
 /* v3.13 the gradient of choice, live: one row per button, a bar from -.13 to +.13 (her lean), brightness = her certainty, chosen one boxed */
 function gradDraw(m){ const c=$('gradC'), g=c.getContext('2d'); g.fillStyle='#0b1220'; g.fillRect(0,0,520,126); const P=(m.plan&&m.plan.done&&m.plan.out)?m.plan:m.cur; if(!P||!P.out) return;
   const cx=344, u=12; g.strokeStyle='#334155'; g.beginPath(); g.moveTo(cx,6); g.lineTo(cx,106); g.stroke(); g.font='11px monospace'; g.fillStyle='#64748b'; g.fillText('−.13',cx-13*u-2,96+12); g.fillText('+.13',cx+13*u-22,96+12);

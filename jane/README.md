@@ -1042,3 +1042,22 @@ kind of these, so the REPORT now says **scenes**, split into those where she mov
 (title, menus, transitions). Internal code names (`room`, `ownRoom`) are unchanged.
 Correction to v3.17 above: its line "REPORT: room-sense mode" was claimed but the edit had silently not applied; it is in now ("scene sense").
 t_menu_page: its cursor check now needs y 100/124 too (it failed once when she stood at x 88 on the map: a test bug). 4/0; t_report_page 4/0.
+
+## v3.18.0 · Jane’s secondary cortex (2026-12-22)
+
+Open the [arcade](https://davidwise01.github.io/jane-emu/jane/#cortex), load your own cartridge and press **RUN**. Cortex II sits below the controls. It displays the first impulse from Mind, a second thought and the button Jane actually chose. The inner voice is a simulated account of those decisions, written from local observations and rules. There is no model service or additional emulator.
+
+- **Guide actions** is the default. After Jane finds her sprite, Cortex II can choose another move already imagined by Mind. It can also release the pad for one fresh look if the same move has failed repeatedly and there is no trusted alternative.
+- **Advise only** displays what Cortex II would do and leaves the original choice in control.
+- **Off** clears the secondary memory. A new THINK session, cartridge load, reset or restore also starts it fresh. Pausing with RUN keeps the session.
+- **Another way?** asks Jane to reconsider at her next movement choice. She can decline, for example when she is near the landmark she chose. Title and menu probes stay with the original Mind.
+
+### How it changes play
+
+The review happens just before committing a planned move. When Jane changes her mind, the actual pad, expected destination and the plan she builds while walking all use the revised move. Only a completed real step enters the 54-move history. A prediction that failed twice in the same place, a familiar route, a missed prediction or a repeated four-step run can change her next decision. Active landmark progress and scene crossings are protected. The secondary cortex can take one extra look before retrying. It does not generate buttons that the primary planner discarded.
+
+After reversing to try another route, Jane gives the detour eight moves to reach a location new to Mind. If it goes nowhere new, she stops making that kind of reversal in the same scene until she reaches a new location. The screen shows the result alongside the last change of mind. These are heuristics. Two positions can look alike, a new position need not be better, and roles or feelings cannot be inferred from a game state.
+
+### Run locally
+
+From the repository root, run `node jane/tests/t_second_cortex.js` with Node and Python 3. It makes a temporary test cartridge and plays it from boot in all three modes. It also exercises the recheck limit, goal protection and a request for another route. The build remains `cd jane/src && python3 build.py && cmp index.html ../index.html`.
