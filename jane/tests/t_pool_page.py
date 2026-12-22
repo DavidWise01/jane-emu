@@ -9,7 +9,7 @@ root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=root))
-threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://127.0.0.1:{srv.server_port}/index.html'
+threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://127.0.0.1:{srv.server_port}/index.html?explorer'
 res = []
 def chk(n, c): res.append(bool(c)); print(('  LIT  ' if c else '  DEAD ') + n)
 def visit(ctx, secs):

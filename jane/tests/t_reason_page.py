@@ -8,7 +8,7 @@ res=[]
 def chk(n,c): res.append(bool(c)); print(('  LIT  ' if c else '  DEAD ')+n)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1672,'height':945}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.goto('file://'+page_path); pg.set_input_files('.romin >> nth=0',rom); pg.wait_for_function('window.__jane.nes',timeout=20000)
+    pg.goto('file://'+page_path+'?explorer'); pg.set_input_files('.romin >> nth=0',rom); pg.wait_for_function('window.__jane.nes',timeout=20000)
     print('step0',flush=True); pg.click('#rsGo'); print('step1',flush=True); o0=pg.inner_text('#rsOut'); chk(f'known-bad: REASON before she has a map says so ("{o0[:40]}")','run her first' in o0)
     pg.click('#run'); pg.wait_for_function('__jane.NAV.on&&__jane.NAV.nav',timeout=10000)
     pg.wait_for_timeout(90000); inlvl=pg.evaluate('__jane.nes.ram[8]'); print('    after 90 s: in the level =',inlvl,'(truth, not used by her) · status:',pg.inner_text('#st2')[:80])

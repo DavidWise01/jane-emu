@@ -8,7 +8,7 @@ res=[]
 def chk(n,c): res.append(bool(c)); print(('  LIT  ' if c else '  DEAD ')+n)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1672,'height':945}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.goto('file://'+page_path); pg.set_input_files('.romin >> nth=0',rom); pg.wait_for_function('window.__jane.nes',timeout=20000)
+    pg.goto('file://'+page_path+'?explorer'); pg.set_input_files('.romin >> nth=0',rom); pg.wait_for_function('window.__jane.nes',timeout=20000)
     chk('known-bad: before RUN the grid is empty and no frames are claimed', pg.evaluate('__jane.TRK.t.seen')==0 and pg.evaluate('__jane.TRK.reach.probes')==0)
     pg.click('#run'); pg.wait_for_function('__jane.NAV.on&&__jane.NAV.nav',timeout=10000)
     pg.evaluate("window.__err=[]; setInterval(()=>{ const L=__jane.TRK.last, n=__jane.nes; if(L&&n.ram[0x10]===2) __err.push([L[0]-n.ram[2],L[1]-n.ram[3],n.ram[8],n.ram[7],__jane.TRK.motion?__jane.TRK.motion.still:-1,n.frames-(__jane.TRK.whoAt||0)]); },50)")

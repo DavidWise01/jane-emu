@@ -8,8 +8,9 @@ res=[]
 def chk(n,c): res.append(bool(c)); print(('  LIT  ' if c else '  DEAD ')+n)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1672,'height':945}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.goto('file://'+page_path); pg.set_input_files('.romin >> nth=0',rom); pg.wait_for_function('window.__jane.nes',timeout=20000)
-    pg.click('#thinkGo'); s0=pg.inner_text('#thinkS'); chk(f'known-bad: THINK before RUN refuses ("{s0[:50]}") and is not on', 'run her first' in s0 and not pg.evaluate('__jane.THINK.on'))
+    pg.goto('file://'+page_path+'?explorer')
+    pg.click('#thinkGo'); s0=pg.inner_text('#thinkS'); chk(f'known-bad: THINK before a game is loaded refuses ("{s0[:40]}") and is not on', 'load a game first' in s0 and not pg.evaluate('__jane.THINK.on'))
+    pg.set_input_files('.romin >> nth=0',rom); pg.wait_for_function('window.__jane.nes',timeout=20000)
     pg.click('#run'); pg.wait_for_function('__jane.NAV.on&&__jane.NAV.nav',timeout=10000)
     pg.wait_for_function('__jane.nes.ram[0x10]===2&&__jane.NAV.nav.vw.mine',timeout=120000); pg.wait_for_timeout(3000)
     pg.click('#thinkGo'); pg.evaluate("window.__cells=new Set(); setInterval(()=>__cells.add(__jane.nes.ram[0]+','+__jane.nes.ram[1]),100)")

@@ -28,4 +28,13 @@ console.log(`  reached the level: with goals ${G.level>=0?'at frame '+G.level:'n
 chk(`DECIDING beats WANDERING: with goals she reached the level ${G.level>=0?'at frame '+G.level:'never'}; novelty alone ${N.level>=0?'at frame '+N.level:'never'}`, G.level>=0&&(N.level<0||G.level<N.level));
 const K=run({goals:true,rare:0},3000); const said=K.M.journal.some(t=>t.startsWith('nothing I have not tried stands out'));
 chk(`known-bad: when nothing may count as rare she says "nothing ... stands out" (${said}) and set ${K.M.goalLog.length} goals`, said&&K.M.goalLog.length===0);
+// v3.15 FROM POWER-ON, ON HER OWN: no explorer, no help, no reward. Her own room sense, doors when she can't see herself.
+{ const n=new core.NES(rom); n.apu.synth=false; const sim=new core.NES(rom); sim.apu.synth=false; const ev=[]; const M=new Mind({sim,onEvent:(k,t)=>ev.push([k,t])});
+  let map=-1, self=-1, level=-1; for(let f=0;f<9000;f++){ n.pads[0]=M.frame(n); n.runFrame(); if(map<0&&n.ram[0x10]===2) map=f; if(self<0&&M.her) self=f; if(level<0&&n.ram[8]) level=f; }
+  ev.slice(0,8).forEach(([k,t])=>console.log('    ['+k+'] '+t)); console.log(`  power-on: map at ${map} · found herself at ${self} · level at ${level} · ${ev.length} archive events`);
+  chk(`from POWER-ON with no help she opened the doors to the map (frame ${map}), found herself (${self}), decided, and reached the level (${level})`, map>=0&&self>=0&&level>=0&&ev.some(e=>e[0]==='door')&&ev.some(e=>e[0]==='goal')); }
+{ const n=new core.NES(rom); n.apu.synth=false; const sim=new core.NES(rom); sim.apu.synth=false; const ev=[]; const M=new Mind({sim,onEvent:(k,t)=>ev.push([k,t])});
+  for(let f=0;f<3000;f++){ M.frame(n); n.pads[0]=0; n.runFrame(); }
+  const stuck=ev.filter(e=>e[0]==='stuck').length, door=ev.filter(e=>e[0]==='door').length;
+  chk(`known-bad: the real console ignores her (pads held at 0): she tried ${door} door(s), said "that door did not open" ${stuck} time(s), never reached the map (${n.ram[0x10]!==2}) or claimed herself (${!M.her})`, door>=1&&stuck===door-(M.bphase==='press'?1:0)&&n.ram[0x10]!==2&&!M.her); }
 console.log(`  ${res.filter(Boolean).length} LIT / ${res.length-res.filter(Boolean).length} DEAD`); process.exit(res.every(Boolean)?0:1);

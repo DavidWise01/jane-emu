@@ -13,7 +13,7 @@ def chk(n, c): res.append(bool(c)); print(('  LIT  ' if c else '  DEAD ') + n)
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1672, 'height': 945}); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('file://' + page_path); pg.set_input_files('.romin >> nth=0', rom)
+    pg.goto('file://' + page_path + '?explorer'); pg.set_input_files('.romin >> nth=0', rom)
     pg.wait_for_function('window.__jane.nes', timeout=20000); pg.click('#run')
     pg.wait_for_function('__jane.NAV.on&&__jane.NAV.nav', timeout=10000)
     try:

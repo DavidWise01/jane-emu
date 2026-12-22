@@ -962,3 +962,28 @@ The user: "lol, no jane should decide what to do. not push random buttons, how d
 1. Her goal announcements were checked in a journal that keeps only 200 lines, and the early ones had scrolled off. Fixed with a separate goal log.
 2. With novelty at full weight, a fresh sideways step beat a step toward her goal (125/234 progress). A decision now leads.
 3. "Arrived" was "within 1 tile", but the game draws her on the lower tile of a 2-tile corridor. Under the gate she stayed 2 away and paced left and right for 5000 frames. Now arrived = as close as she can get. (A body-size fix was tried first and changed nothing: her sprite is one 8×8 tile.)
+
+## v3.15: ▶ RUN is Jane thinking, from power-on (2026-12-22)
+The user sent Patricia's archive from his game: three lines ("opened a door: START changes 69% of the screen", "studied the cartridge: 0 numbers in 2.4 s", "studied the cartridge: 55 numbers in 6.2 s"). His comment: "jane doesnt do a lot and it wouldnt be fair to train her by watching me play, thats just dumb lol".
+
+**Why she did little.** RUN started the old explorer. Beside it ran the older driver, which "studies the cartridge" for numbers to chase: rewards. THINK (sees, decides, no reward) only ran if you pressed it. Even then it **did nothing until it knew which sprite was her**, so on a title screen or menu she stood still forever.
+
+**Not imitation.** She is not trained by watching anyone play. Everything below she works out alone.
+
+**Now**
+- **▶ RUN starts THINK** from power-on. `?explorer` in the address keeps the old explorer (the older page tests use it).
+- **Before she can see herself** (titles, menus, intros): she tests every button, START and SELECT included, 24 frames each, in the copy.
+  - If a button moves a sprite, that sprite is her.
+  - If none does but one changes ≥ 2% of the screen, it's a **door**, and she presses it.
+  - Afterwards she checks it opened. If not: "that door did not open".
+- **Her own room sense:** background bytes she has seen change by themselves are ignored. No explorer needed.
+- **A press at a goal** is judged over a fixed 90 frames (doors with long black screens).
+- **Archive:** door, self, goal, arrive, crossed-off events go into Patricia's archive.
+
+**Results.** `t_goal.js` 7/0 · `t_think_default.py` 5/0 · `t_mind_page.py` 10/0 · `t_track_page.py` 9/0.
+- **From power-on, no help:** "START changes 76% of the screen: it is a door, I press it". She found herself, decided on the panel, and was **in the level at frame 2720** (page: 2722). Archive on the page: 6 MIND events, door → self → goal → goal → arrive → crossed.
+- **Known-bad:** the real console ignores her (pads forced to 0). She tried 17 doors, said "that door did not open" 16 times (one press was still in progress), never reached the map, and never claimed herself.
+- **Known-bad:** before RUN, the archive holds 0 MIND events.
+- **AMBER:** `t_track_page`'s forced-SMB3 check swung 511/574 (89%, under its 90% line) on one run and passed on the next. The panel is unchanged this version; it varies run to run.
+
+**Caught on the way:** her arrival note said "nothing changed" as she walked into the level. She judged after ~28 frames, but this door's black screen lasts 48. Presses at goals now get 90 frames.
