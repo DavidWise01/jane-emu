@@ -769,3 +769,23 @@ From the user's own run: 10 rooms, 6 doors, and two things wrong with what she c
 - On the page, both ways into the map room were credited to presses.
 - Known-bads: marking every change "pressed" removes the "by itself" line. And the exact bug the page caught (only the latest press was checked, and she keeps pressing after the screen changes) is now a test.
 - AMBER: presses by the older reward driver (Jane/Toph/Patricia mode) don't reach the witness yet. Only the explorer, the reflex and your keys do.
+
+## v3.8: she recommends (2026-12-22)
+The user: "start making recomends". Read as: Jane recommends what to do next, from what she reasons on the sheet.
+
+`Reason13.recommend(start)` ranks five kinds of recommendation. Each one carries the addresses it rests on and is spoken in the ±13 code.
+- **ISLAND:** a room seen with no door in or out. Find a way in.
+- **FRONTIER:** the reachable room with the most presses never tried. Explore it.
+- **ONEWAY:** a door she pressed through that has no way back. Save a state before it.
+- **INTRO:** two or more doors the game ran by itself. Try START early to skip it.
+- **REFLEX:** the newest room reached by a pressed door. Train the reflex to it.
+
+The order is mine (AMBER), not measured. On the page, ▶ DO #1 trains the reflex when that's the top recommendation; for the other kinds she says plainly that the move is yours.
+
+**Results.** `t_reason.js` 15/0 · `t_reason_page.py` 11/0.
+- On the user's run (rebuilt from his pasted sentences): islands h, i, j first, then "the game ran 6 rooms by itself try start in a to skip it".
+- On a pressed a→b→c route: save before each door, with its address, then train the reflex to c.
+- Known-bad: a sheet open both ways with nothing untried must not invent islands, one-way doors or intros. It doesn't.
+- On the test cartridge her top recommendation was to explore room c, with 265 untried presses (node run).
+- On the page she gave no FRONTIER recommendation. Her imagining tries all 17 presses on every moment she remembers, so the page map has none untried. FRONTIER only speaks when exploring stopped early.
+- AMBER: on this cartridge the power-on→intro door is not by-itself in the node map reading (only the witness knows), so the node run also says "save before a to b".

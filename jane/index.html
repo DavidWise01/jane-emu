@@ -81,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.7.1</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.8</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -97,7 +97,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input id="n13in" placeholder="type words or numbers" style="flex:1;min-width:180px;font:13px 'Courier New',monospace;padding:4px"><button class="btn" id="n13go">⇄ convert</button></div>
      <div id="n13out" style="font:12px 'Courier New',monospace;margin-top:6px;word-break:break-all"></div><div id="n13jane" style="font:12px 'Courier New',monospace;margin-top:4px;color:#7a5"></div>
     <div style="margin-top:12px"><b>REASON13 · thinking on the tensor</b> <span class="note">v3.7 · rooms get letters a..z, every door she walked is a fact at (from,to) on the 26×26 sheet, answers come from multiplying the sheet by itself</span>
-     <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center"><button class="btn" id="rsGo">🧩 REASON</button><input id="rsAsk" placeholder="ask: two room letters, e.g. ac, or in code: 1 3" style="flex:1;min-width:160px;font:13px 'Courier New',monospace;padding:4px"><button class="btn" id="rsAskGo">? ask</button></div>
+     <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center"><button class="btn" id="rsGo">🧩 REASON</button><input id="rsAsk" placeholder="ask: two room letters, e.g. ac, or in code: 1 3" style="flex:1;min-width:160px;font:13px 'Courier New',monospace;padding:4px"><button class="btn" id="rsAskGo">? ask</button><button class="btn" id="rsDo" disabled>▶ DO #1</button></div>
      <div style="display:flex;gap:10px;margin-top:6px;align-items:flex-start"><canvas id="rsSheet" width="208" height="208" style="width:156px;height:156px;flex:0 0 156px;border:1px solid #33475e;border-radius:4px;background:#0b1220;image-rendering:pixelated"></canvas>
       <pre id="rsOut" style="flex:1;min-width:0;margin:0;font:12px 'Courier New',monospace;white-space:pre-wrap"></pre></div></div></div></div>
    <div id="trio" hidden><div style="display:flex;gap:10px;align-items:flex-start"><canvas id="eyeC" width="256" height="240" style="width:256px;height:240px;flex:0 0 256px;border:1px solid #33475e;border-radius:6px;image-rendering:pixelated"></canvas><div style="flex:1;min-width:0"><canvas id="trioC" width="1080" height="160"></canvas><div class="trioN" id="eyeN"></div><div id="rayT" style="font:11px ui-monospace,Menlo,monospace;color:#c9d6e3;margin-top:6px"></div><div id="memBox" style="margin-top:8px"><div style="font:bold 11px ui-monospace,Menlo,monospace;color:#ffd23c">▦ RUNNING MEMORY <span id="memBtn" style="cursor:pointer;color:#7fe0ad;margin-left:8px">[on]</span></div><canvas id="memC" width="256" height="152" style="width:100%;max-width:512px;image-rendering:pixelated;background:#05080d;border:1px solid #233"></canvas><div id="memN" style="font:10px ui-monospace,Menlo,monospace;color:#9fb3c8;min-height:2.6em"></div></div></div></div><div class="trioN">✦ three loops, one map · each runs a -6 · b -4 · c -2 · d 0 · repeat, two ticks apart · at d 0 each re-presses the claims of the one before it, and only what lands the same goes on the map · no reward: "where am I" is learned by pressing nothing vs pressing each button: on the SCREEN (👁, ranked colours) or in game MEMORY (🧠) · the tilt and glow are ornament, the numbers are the record</div></div>
@@ -1218,6 +1218,7 @@ class Reason13{
   // read her map: name rooms in order of birth, record every move whose result lies in another room
   fromMap(map){ const cells=[...map.values()].sort((a,b)=>(a.born||0)-(b.born||0)); let added=0;
     for(const c of cells) this.letter(Reason13.roomOf(c.sig));
+    this.untried=new Array(26).fill(0); this.nA=0; for(const c of cells){ const x=this.letter(Reason13.roomOf(c.sig)); if(x<0) continue; const A=c.nA||17; this.nA=A; this.untried[x]+=Math.max(0,A-c.out.size); }
     for(const c of cells){ const x=this.letter(Reason13.roomOf(c.sig)); for(const t of c.out.values()){ if(!map.has(t)) continue; if(this.fact(x,this.letter(Reason13.roomOf(t)))) added++; } }
     return added; }
   n(){ return this.name.size; }
@@ -1241,6 +1242,24 @@ class Reason13{
     const alone=[]; for(let y=0;y<n;y++){ let any=false; for(let x=0;x<n;x++) if(this.F[x][y]||this.F[y][x]) any=true; if(!any) alone.push(ABC[y]); }
     if(alone.length) lines.push('i saw '+alone.join(' ')+' but never a door in or out');
     return lines.map(t=>({text:t, code:N13.enc(t)})); }
+  // v3.8 RECOMMEND (the user: "start making recomends"): what to do next, ranked, each with the facts (addresses) it rests on.
+  // Kinds: ISLAND (seen, no door in or out: find one) · FRONTIER (reachable room with the most untried presses) · ONEWAY (a door with no way
+  // back: save before it) · INTRO (a chain the game ran by itself: try START early to skip it) · REFLEX (the newest reachable room: train the
+  // reflex to it). Silence is possible: a sheet with nothing open gets 'nothing to recommend'. Scores are my ordering (AMBER), not measured.
+  recommend(start,opt={}){ const n=this.n(), out=[]; if(start==null||start<0||!n) return [{kind:'NONE',text:'nothing to recommend yet',score:0,why:[]}].map(r=>({...r,code:N13.enc(r.text)}));
+    const reach=y=>this.reach(start,y);
+    for(let y=0;y<n;y++){ let any=false; for(let x=0;x<n;x++) if(this.F[x][y]||this.F[y][x]) any=true; if(!any&&y!==start) out.push({kind:'ISLAND',room:y,score:90,text:'find a door to '+ABC[y]+' i saw it but never walked in',why:[]}); }
+    if(this.untried){ let best=-1; for(let y=0;y<n;y++) if(reach(y)>=0&&this.untried[y]>0&&(best<0||this.untried[y]>this.untried[best])) best=y;
+      if(best>=0) out.push({kind:'FRONTIER',room:best,score:60+Math.min(30,this.untried[best]/10),text:'explore '+ABC[best]+' it has '+this.untried[best]+' presses i never tried',why:[]}); }
+    const self=new Set([...this.byItself].filter(d=>!this.byPress.has(d)));
+    for(const [x,y] of this.facts()){ if(self.has(x*26+y)) continue; if(reach(x)>=0&&this.reach(y,x)<0) out.push({kind:'ONEWAY',room:y,score:50,text:'save before '+ABC[x]+' to '+ABC[y]+' there is no way back',why:['('+(x+1)+','+(y+1)+')']}); }
+    const chain=[...self].map(d=>[(d/26)|0,d%26]); if(chain.length>=2){ const first=chain.map(c=>c[0]).sort((a,b)=>a-b)[0];
+      out.push({kind:'INTRO',room:first,score:40+chain.length,text:'the game ran '+chain.length+' rooms by itself try start in '+ABC[first]+' to skip it',why:chain.map(([x,y])=>'('+(x+1)+','+(y+1)+')')}); }
+    let newest=-1, nk=0; for(let y=0;y<n;y++){ if(y===start) continue; const k=reach(y); const pressedIn=this.facts().some(([a,b])=>b===y&&!self.has(a*26+b)); if(k>0&&pressedIn&&y>newest){ newest=y; nk=k; } }
+    if(newest>=0) out.push({kind:'REFLEX',room:newest,score:30,text:'train the reflex to '+ABC[newest]+' '+nk+' door'+(nk>1?'s':'')+' from '+ABC[start],why:[]});
+    out.sort((a,b)=>b.score-a.score);
+    if(!out.length) out.push({kind:'NONE',text:'nothing to recommend every room is open both ways',score:0,why:[]});
+    return out.map(r=>({...r,code:N13.enc(r.text)})); }
   // a question in the code or in letters: two rooms -> the answer
   ask(q){ let t=String(q).trim(); if(/^[-0-9 .]+$/.test(t)) t=N13.dec(t); const r=t.toLowerCase().replace(/[^a-z]/g,''); if(r.length<2) return null;
     const x=ABC.indexOf(r[0]), y=ABC.indexOf(r[1]); if(x>=this.n()||y>=this.n()) return {x,y,k:null,text:'i have not seen room '+(x>=this.n()?r[0]:r[1])+' yet'};
@@ -1557,10 +1576,13 @@ function rsDraw(R){ const c=$('rsSheet'), g=c.getContext('2d'); g.fillStyle='#0b
   for(const [i,j] of R.facts()){ g.fillStyle=T13.at(i,j)>=0?'#ffb070':'#8fb0ff'; g.fillRect(j*8,i*8,7,7); } }
 function rsRun(){ if(!NAV.nav||!NAV.nav.map.size){ $('rsOut').textContent='run her first: she reasons about the map she has drawn'; return null; }
   const R=new Reason13(); R.fromMap(NAV.nav.map); for(const [x,y,pr] of RS.wit) R.witness(x,y,pr); RS.r=R; const st=R.letter(Reason13.roomOf(NAV.nav.startKeyNow())); rsDraw(R);
-  const C=R.conclude(st); $('rsOut').textContent=[...R.name.entries()].map(([k,i])=>'abcdefghijklmnopqrstuvwxyz'[i]+' = '+k.slice(0,18)).join('\n')+(R.over?'\n(+'+R.over+' rooms past z: not on the sheet)':'')+
-    '\n\n'+C.map(c=>'JANE: '+c.text+'\n  ⇢ '+c.code).join('\n')+'\n\nseal vᵀFw = '+R.seal()+' ×10⁻⁴  (a checksum: two sheets can share it)';
-  $('n13jane').textContent='JANE ⇢ '+(C[1]||C[0]).code+'   ('+(C[1]||C[0]).text+')'; return R; }
+  const C=R.conclude(st); const K=R.recommend(st); RS.k=K; $('rsDo').disabled=!K.length||K[0].kind==='NONE';
+  $('rsOut').textContent=[...R.name.entries()].map(([k,i])=>'abcdefghijklmnopqrstuvwxyz'[i]+' = '+k.slice(0,18)).join('\n')+(R.over?'\n(+'+R.over+' rooms past z: not on the sheet)':'')+
+    '\n\n'+C.map(c=>'JANE: '+c.text+'\n  ⇢ '+c.code).join('\n')+'\n\nRECOMMEND (my order, AMBER)\n'+K.map((r,i)=>'#'+(i+1)+' '+r.kind+' · '+r.text+(r.why.length?'  ['+r.why.join(' ')+']':'')+'\n   ⇢ '+r.code).join('\n')+'\n\nseal vᵀFw = '+R.seal()+' ×10⁻⁴  (a checksum: two sheets can share it)';
+  const top=K[0]||C[1]||C[0]; $('n13jane').textContent='JANE ⇢ '+top.code+'   ('+top.text+')'; return R; }
 $('rsGo').onclick=rsRun;
+$('rsDo').onclick=()=>{ const r=RS.k&&RS.k[0]; if(!r) return; if(r.kind==='REFLEX'){ $('rfxTrain').click(); return; }
+  $('rsOut').textContent='#1 is '+r.kind+': '+r.text+'\nshe can act on REFLEX herself (it trains the reflex). For '+r.kind+' she is telling YOU: '+({ISLAND:'take the pad and look for a way into that room',FRONTIER:'let her keep exploring; her explorer already heads for untried presses',ONEWAY:'save a state before that door',INTRO:'press START early in that room'}[r.kind]||'')+'\n   ⇢ '+r.code; };
 $('rsAskGo').onclick=()=>{ const R=RS.r||rsRun(); if(!R) return; const a=R.ask($('rsAsk').value); $('rsOut').textContent=a?('Q '+$('rsAsk').value+'  → address '+(a.address||'')+'\nJANE: '+a.text+(a.code?'\n  ⇢ '+a.code:'')):'ask with two room letters'; };
 $('n13go').onclick=()=>{ const v=$('n13in').value.trim(); let out; if(/^[-0-9 .]+$/.test(v)&&/\d/.test(v)){ try{ out='letters: '+N13.dec(v); }catch(e){ out='not a ±13 sentence: '+e.message; } } else out='code: '+N13.enc(v)+'   · mirror: '+N13.dec(N13.mirror(N13.enc(v))); $('n13out').textContent=out; };
 function navTick(now){ const N=NAV.nav; ghostTick(); if(NAV.on&&performance.now()-POOL.last>30000) poolSave();

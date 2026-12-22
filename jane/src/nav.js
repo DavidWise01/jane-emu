@@ -571,6 +571,7 @@ class Reason13{
   // read her map: name rooms in order of birth, record every move whose result lies in another room
   fromMap(map){ const cells=[...map.values()].sort((a,b)=>(a.born||0)-(b.born||0)); let added=0;
     for(const c of cells) this.letter(Reason13.roomOf(c.sig));
+    this.untried=new Array(26).fill(0); this.nA=0; for(const c of cells){ const x=this.letter(Reason13.roomOf(c.sig)); if(x<0) continue; const A=c.nA||17; this.nA=A; this.untried[x]+=Math.max(0,A-c.out.size); }
     for(const c of cells){ const x=this.letter(Reason13.roomOf(c.sig)); for(const t of c.out.values()){ if(!map.has(t)) continue; if(this.fact(x,this.letter(Reason13.roomOf(t)))) added++; } }
     return added; }
   n(){ return this.name.size; }
@@ -594,6 +595,24 @@ class Reason13{
     const alone=[]; for(let y=0;y<n;y++){ let any=false; for(let x=0;x<n;x++) if(this.F[x][y]||this.F[y][x]) any=true; if(!any) alone.push(ABC[y]); }
     if(alone.length) lines.push('i saw '+alone.join(' ')+' but never a door in or out');
     return lines.map(t=>({text:t, code:N13.enc(t)})); }
+  // v3.8 RECOMMEND (the user: "start making recomends"): what to do next, ranked, each with the facts (addresses) it rests on.
+  // Kinds: ISLAND (seen, no door in or out: find one) · FRONTIER (reachable room with the most untried presses) · ONEWAY (a door with no way
+  // back: save before it) · INTRO (a chain the game ran by itself: try START early to skip it) · REFLEX (the newest reachable room: train the
+  // reflex to it). Silence is possible: a sheet with nothing open gets 'nothing to recommend'. Scores are my ordering (AMBER), not measured.
+  recommend(start,opt={}){ const n=this.n(), out=[]; if(start==null||start<0||!n) return [{kind:'NONE',text:'nothing to recommend yet',score:0,why:[]}].map(r=>({...r,code:N13.enc(r.text)}));
+    const reach=y=>this.reach(start,y);
+    for(let y=0;y<n;y++){ let any=false; for(let x=0;x<n;x++) if(this.F[x][y]||this.F[y][x]) any=true; if(!any&&y!==start) out.push({kind:'ISLAND',room:y,score:90,text:'find a door to '+ABC[y]+' i saw it but never walked in',why:[]}); }
+    if(this.untried){ let best=-1; for(let y=0;y<n;y++) if(reach(y)>=0&&this.untried[y]>0&&(best<0||this.untried[y]>this.untried[best])) best=y;
+      if(best>=0) out.push({kind:'FRONTIER',room:best,score:60+Math.min(30,this.untried[best]/10),text:'explore '+ABC[best]+' it has '+this.untried[best]+' presses i never tried',why:[]}); }
+    const self=new Set([...this.byItself].filter(d=>!this.byPress.has(d)));
+    for(const [x,y] of this.facts()){ if(self.has(x*26+y)) continue; if(reach(x)>=0&&this.reach(y,x)<0) out.push({kind:'ONEWAY',room:y,score:50,text:'save before '+ABC[x]+' to '+ABC[y]+' there is no way back',why:['('+(x+1)+','+(y+1)+')']}); }
+    const chain=[...self].map(d=>[(d/26)|0,d%26]); if(chain.length>=2){ const first=chain.map(c=>c[0]).sort((a,b)=>a-b)[0];
+      out.push({kind:'INTRO',room:first,score:40+chain.length,text:'the game ran '+chain.length+' rooms by itself try start in '+ABC[first]+' to skip it',why:chain.map(([x,y])=>'('+(x+1)+','+(y+1)+')')}); }
+    let newest=-1, nk=0; for(let y=0;y<n;y++){ if(y===start) continue; const k=reach(y); const pressedIn=this.facts().some(([a,b])=>b===y&&!self.has(a*26+b)); if(k>0&&pressedIn&&y>newest){ newest=y; nk=k; } }
+    if(newest>=0) out.push({kind:'REFLEX',room:newest,score:30,text:'train the reflex to '+ABC[newest]+' '+nk+' door'+(nk>1?'s':'')+' from '+ABC[start],why:[]});
+    out.sort((a,b)=>b.score-a.score);
+    if(!out.length) out.push({kind:'NONE',text:'nothing to recommend every room is open both ways',score:0,why:[]});
+    return out.map(r=>({...r,code:N13.enc(r.text)})); }
   // a question in the code or in letters: two rooms -> the answer
   ask(q){ let t=String(q).trim(); if(/^[-0-9 .]+$/.test(t)) t=N13.dec(t); const r=t.toLowerCase().replace(/[^a-z]/g,''); if(r.length<2) return null;
     const x=ABC.indexOf(r[0]), y=ABC.indexOf(r[1]); if(x>=this.n()||y>=this.n()) return {x,y,k:null,text:'i have not seen room '+(x>=this.n()?r[0]:r[1])+' yet'};

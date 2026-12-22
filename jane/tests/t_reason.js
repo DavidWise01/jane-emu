@@ -24,6 +24,17 @@ function bfs(F,n,x,y){ if(x===y) return 0; const d=new Array(n).fill(-1); d[x]=0
   { const seen=new Map(); let pair=null; const r2=rng(3); for(let t=0;t<20000&&!pair;t++){ const R=new Reason13(); for(let i=0;i<4;i++) R.letter('r'+i); const k=[]; for(let i=0;i<4;i++) for(let j=0;j<4;j++) if(i!==j&&r2()<.4){ R.fact(i,j); k.push(i+''+j); }
       const key=k.join(','), s=R.seal(); if(seen.has(s)&&seen.get(s)!==key) pair=[seen.get(s),key,s]; else seen.set(s,key); }
     console.log('  disclosed: two different 4-room sheets with the same seal '+(pair?`[${pair[0]}] and [${pair[1]}] both seal ${pair[2]}`:'not found')+' (the seal is a checksum, not a fingerprint)'); }
+  // v3.8 RECOMMEND
+  { const R=new Reason13(); 'abcdefghij'.split('').forEach(x=>R.letter(x)); [[0,1],[1,2],[2,3],[3,4],[4,5],[4,6]].forEach(([a,b])=>R.witness('abcdefghij'[a],'abcdefghij'[b],false));
+    const K=R.recommend(0); console.log('  the user\'s run (rebuilt):'); K.forEach(r=>console.log('    '+r.kind.padEnd(8)+r.text+'  '+r.why.join(' ')));
+    chk('on the user\'s run she recommends the 3 islands h i j first, then skipping the 6-room intro with START in a', K.slice(0,3).every(r=>r.kind==='ISLAND')&&K.slice(0,3).map(r=>r.room).join()==='7,8,9'&&K[3]&&K[3].kind==='INTRO'&&K[3].room===0);
+    const R2=new Reason13(); ['a','b','c'].forEach(x=>R2.letter(x)); R2.witness('a','b',true); R2.witness('b','c',true);
+    const K2=R2.recommend(0); console.log('  pressed doors a>b>c:'); K2.forEach(r=>console.log('    '+r.kind.padEnd(8)+r.text+'  '+r.why.join(' ')));
+    chk('a one-way pressed route gets SAVE-BEFORE for each door and REFLEX to the newest room c, citing addresses', K2.filter(r=>r.kind==='ONEWAY').length===2&&K2.some(r=>r.kind==='REFLEX'&&r.room===2)&&K2.find(r=>r.kind==='ONEWAY').why.length===1);
+    const R3=new Reason13(); ['a','b','c'].forEach(x=>R3.letter(x)); for(const [x,y] of [['a','b'],['b','a'],['b','c'],['c','b']]) R3.witness(x,y,true); R3.untried=new Array(26).fill(0);
+    const K3=R3.recommend(0); console.log('  known-bad (all open both ways, nothing untried): '+K3.map(r=>r.kind+' '+r.text).join(' | '));
+    chk('known-bad for silence: a sheet with nothing open must not invent islands, one-way doors or intros (only REFLEX/NONE may speak)', K3.every(r=>r.kind==='NONE'||r.kind==='REFLEX'));
+    chk('every recommendation round-trips through the ±13 code', [...K,...K2,...K3].every(r=>N13.dec(r.code)===r.text)); }
   // on the cartridge
   const ROM=path.join(os.tmpdir(),'jane_reason.nes'); cp.execFileSync('python3',[path.join(__dirname,'make_world.py'),ROM,'--alive','--intro','--walker']);
   const rom=fs.readFileSync(ROM), wasm=fs.readFileSync(path.join(__dirname,'../src/nes.wasm'));
@@ -50,4 +61,7 @@ function bfs(F,n,x,y){ if(x===y) return 0; const d=new Array(n).fill(-1); d[x]=0
     { const w=new Witness(3,30); w.step('A',0); w.press(100); for(let f=105;f<=150;f+=15) w.press(f); let r=null; for(let f=105;f<=150&&!r;f+=15) r=w.step('B',f);
       chk('known-bad for the bug the page caught: pressed at 100, room changes at 105, presses keep coming; the change must still be credited to a press', r&&r[2]===true); }
     const R4=new Reason13(); R4.letter('p'); R4.letter('q'); R4.letter('lonely'); R4.fact(0,1); chk('a room seen with no door in or out is named as such: '+R4.conclude(0).map(c=>c.text).pop(), R4.conclude(0).some(c=>c.text==='i saw c but never a door in or out')); }
+  { const R=new Reason13(); R.fromMap(nav.map); const st=R.letter(Reason13.roomOf(nav.startKeyNow())); const K=R.recommend(st);
+    console.log('  on the cartridge:'); K.forEach(r=>console.log('    '+r.kind.padEnd(8)+r.text));
+    chk('on the cartridge her top recommendation is to explore the room with the most untried presses: '+K[0].text, K[0].kind==='FRONTIER'&&R.untried[K[0].room]>0); }
   console.log(`  ${res.filter(Boolean).length} LIT / ${res.length-res.filter(Boolean).length} DEAD`); process.exit(res.every(Boolean)?0:1); })();
