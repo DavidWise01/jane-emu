@@ -1034,3 +1034,11 @@ bytes had worn to "noise". Read and fixed:
 
 Tests: t_menu 5/0 · t_menu_page 4/0 · t_scroll 4/0 · t_mind 10/0 · t_goal 7/0 (stuck-count check loosened, noted in the file) · t_reach 6/0 ·
 t_motion 6/0 · t_reason 15/0 · t_n13 5/0.
+
+## v3.17.1 (2026-12-22) — "they are not rooms, they are levels" (appended)
+
+The user's correction. Flag: what she counts is every screen she can tell apart: title, menus, the map, levels, transitions. A level is one
+kind of these, so the REPORT now says **scenes**, split into those where she moved herself (map or levels) and those where she could not
+(title, menus, transitions). Internal code names (`room`, `ownRoom`) are unchanged.
+Correction to v3.17 above: its line "REPORT: room-sense mode" was claimed but the edit had silently not applied; it is in now ("scene sense").
+t_menu_page: its cursor check now needs y 100/124 too (it failed once when she stood at x 88 on the map: a test bug). 4/0; t_report_page 4/0.
