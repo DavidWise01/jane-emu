@@ -81,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.8</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.9.1</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -96,6 +96,9 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
     <div style="margin-top:10px"><b>±13 CODE</b> <span class="note">a..m = +1..+13 · n..z = −13..−1 (the mirror: a↔z) · 0 = the gap · anything else = .HH.LL bytes · Jane speaks it below</span>
      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input id="n13in" placeholder="type words or numbers" style="flex:1;min-width:180px;font:13px 'Courier New',monospace;padding:4px"><button class="btn" id="n13go">⇄ convert</button></div>
      <div id="n13out" style="font:12px 'Courier New',monospace;margin-top:6px;word-break:break-all"></div><div id="n13jane" style="font:12px 'Courier New',monospace;margin-top:4px;color:#7a5"></div>
+    <div style="margin-top:12px"><b>TRACK · 1/3 px</b> <span class="note">v3.9.1 · the screen as a grid, every pixel split in three like a TV: <b style="color:#ff5a4a">R</b> she was here · <b style="color:#4ade80">G</b> she moved here with a button down · <b style="color:#60a5fa">B</b> she moved here with nothing pressed (the game carried her). White line = her last 4 seconds. The ring is her 1/3-px guess (DEAD on the test cartridge: sprites sit on whole pixels)</span>
+     <canvas id="trk" width="768" height="240" style="width:100%;max-width:768px;aspect-ratio:768/480;display:block;margin-top:6px;background:#000;border:1px solid #33475e;border-radius:4px;image-rendering:pixelated"></canvas>
+     <pre id="trkT" style="margin:4px 0 0;font:12px 'Courier New',monospace;white-space:pre-wrap"></pre></div>
     <div style="margin-top:12px"><b>REASON13 · thinking on the tensor</b> <span class="note">v3.7 · rooms get letters a..z, every door she walked is a fact at (from,to) on the 26×26 sheet, answers come from multiplying the sheet by itself</span>
      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center"><button class="btn" id="rsGo">🧩 REASON</button><input id="rsAsk" placeholder="ask: two room letters, e.g. ac, or in code: 1 3" style="flex:1;min-width:160px;font:13px 'Courier New',monospace;padding:4px"><button class="btn" id="rsAskGo">? ask</button><button class="btn" id="rsDo" disabled>▶ DO #1</button></div>
      <div style="display:flex;gap:10px;margin-top:6px;align-items:flex-start"><canvas id="rsSheet" width="208" height="208" style="width:156px;height:156px;flex:0 0 156px;border:1px solid #33475e;border-radius:4px;background:#0b1220;image-rendering:pixelated"></canvas>
@@ -420,7 +423,7 @@ const EYE_NAMES={view:'🧠 MEMORY',screen:'👁 SCREEN',track:'🔢 BYTES'}; $(
 $('eyeBtn').onclick=()=>{ NAV.eye={view:'screen',screen:'track',track:'view'}[NAV.eye]; $('eyeBtn').textContent=EYE_NAMES[NAV.eye]; if(NAV.on){ navStop(); NAV.off=false; navStart(); } };
 $('navBtn').onclick=()=>{ if(NAV.on) navStop(); else { NAV.off=false; navStart(); } };
 addEventListener('keydown',e=>{ if(e.code==='KeyN'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) NAV.on?navStop():navStart(); });
-function navReal(pad){ if(pad) RS.W.press(nes.frames); nes.pads[0]=pad; nes.runFrame(); realF.set(nes.frame); fpsN++; }
+function navReal(pad){ if(pad) RS.W.press(nes.frames); nes.pads[0]=pad; nes.runFrame(); if(nes.frames!==TRK.f){ TRK.f=nes.frames; trkTick(); } realF.set(nes.frame); fpsN++; }
 /* v3.6 REFLEX: train in slices of 8 ms per frame; play drives the REAL game one press at a time from the moment she was switched on */
 const RFX={mode:null,rb:null,st:null,steps:0,why:''};
 function rfxSpeak(t){ RFX.why=t; $('rfxSay').textContent=t; $('n13jane').textContent='JANE ⇢ '+N13.enc(t.toLowerCase().replace(/[^a-z ]/g,'').slice(0,40))+'   ('+t.toLowerCase().replace(/[^a-z ]/g,'').slice(0,40)+')'; }
@@ -438,6 +441,17 @@ $('rfxTrain').onclick=()=>{ if(!NAV.nav||!romBytes){ rfxSpeak('run her map first
 $('rfxPlay').onclick=()=>{ if(!RFX.rb) return; RFX.wasOn=NAV.on; NAV.on=false; nes.load(RFX.rb.start); RFX.steps=0; RFX.st=null; RFX.mode='play'; };
 /* v3.7 REASON13: Jane reads her own map into the 26×26 sheet and reasons on it */
 const RS={r:null,wit:[],W:new Witness(3,30)};
+/* v3.9.1 TRACK: her position every frame on the 256x240 grid, drawn as 768x240 R/G/B subpixel stripes */
+const TRK={t:new Track1px(),room:null,last:null,lastDraw:0,lastRoomAt:-1e9};
+function trkTick(){ const N=NAV.nav; if(!N||N.eye!=='view'||!N.vw.mine) return; if(nes.frames-TRK.lastRoomAt>=15||!TRK.room){ TRK.room=Reason13.roomOf(N.look(nes)); TRK.lastRoomAt=nes.frames; }
+  TRK.last=TRK.t.step(TRK.room,N.vw.self(memOf(nes)),nes.pads[0]); if(nes.frames-TRK.lastDraw>=6){ TRK.lastDraw=nes.frames; trkDraw(); } }
+function trkDraw(){ const c=$('trk'), g=c.getContext('2d'), T=TRK.t; if(!TRK.room) return; g.putImageData(new ImageData(T.stripes(TRK.room),768,240),0,0);
+  g.strokeStyle='rgba(255,255,255,.85)'; g.lineWidth=1; g.beginPath(); T.trail.forEach(([x,y],i)=>i?g.lineTo(x*3+1.5,y+.5):g.moveTo(x*3+1.5,y+.5)); g.stroke();
+  if(TRK.last){ g.strokeStyle='#fde047'; g.lineWidth=2; g.beginPath(); g.arc(TRK.last[2]*3+1.5,TRK.last[1]+.5,6,0,7); g.stroke(); }
+  const S=T.speeds(), nm={0:'none',128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B',4:'SELECT',8:'START'};
+  $('trkT').textContent='found herself '+T.seen+'/'+T.frames+' frames · this screen: R '+T.visited(TRK.room,'R')+' px · G '+T.visited(TRK.room,'G')+' · B '+T.visited(TRK.room,'B')+' of 61440 · '+T.rooms.size+' screen(s)\n'+
+    'measured speed per button (px/frame, from her own marks): '+S.map(s=>(nm[s.pad]||s.pad)+' '+s.dx.toFixed(2)+','+s.dy.toFixed(2)).join(' · ')+'\n'+
+    '1-px moves kept: '+T.moves.size+' (the full 256·240·256·240 table would be 3.8 billion cells; only moves that happened are stored)'; }
 /* v3.7.1: witness room changes on the REAL console, whoever is playing; 'pressed' = a button down in the last 20 frames or a key in the last 0.6 s */
 function rsWitness(){ if(!NAV.nav||NAV.nav.eye!=='view') return; if(performance.now()-keyTime<600) RS.W.press(nes.frames); const w=RS.W.step(Reason13.roomOf(NAV.nav.look(nes)),nes.frames); if(w){ RS.wit.push(w); if(RS.wit.length>4000) RS.wit.shift(); } }
 function rsDraw(R){ const c=$('rsSheet'), g=c.getContext('2d'); g.fillStyle='#0b1220'; g.fillRect(0,0,208,208); const n=R.n();
@@ -567,6 +581,7 @@ function drawTrio(){ const N=NAV.nav; if(!N||!N.agents) return; drawEye(); const
 let tick=0;
 function loop(now){ requestAnimationFrame(loop);
   if(nes&&running&&NAV.nav&&nes.frames-(RS.lastW||0)>=15){ RS.lastW=nes.frames; rsWitness(); }
+  if(nes&&running&&NAV.nav&&nes.frames!==TRK.f){ TRK.f=nes.frames; trkTick(); }
   if(nes&&running&&RFX.mode) rfxTick(now); else if(nes&&running&&NAV.on&&!(performance.now()-keyTime<3000)) navTick(now);
   else if(nes&&running){ const human=performance.now()-keyTime<3000; if(NAV.on&&human) NAV.dirty=true;
     if(mode==='wait'&&!human&&hasGoals()&&driver==='jane'){ // strongest: the game waits while Jane thinks
@@ -584,7 +599,7 @@ function loop(now){ requestAnimationFrame(loop);
     $('sync').textContent=!nes?'—':!running?'IDLE':NAV.on&&!(performance.now()-keyTime<3000)?(NAV.phase==='imagine'?'MAPS':'WALKS'):(performance.now()-keyTime<3000)?'YOU':mode==='wait'&&driver==='jane'?'WAITS':waiting?'THINKING':'LIVE'; drawCards();
     document.querySelectorAll('td.now').forEach(td=>td.textContent=nes?nes.ram[+td.dataset.b]:'-'); if($('v-agents').classList.contains('on')){ bars(); ramView(); } }
   if($('v-agents').classList.contains('on')) drawCubit(now); }
-window.__jane={RS,rsRun,RFX,NES,Robustify,romBytes:()=>romBytes,jit:on=>{ nes.jitCPU=nes.jitPPU=nes.jitSpin=!!on; }, NAV, POOL, MEMV, mem:()=>memOf(nes), RAYS, poolSave:()=>poolSave(), poolKey:e=>poolKey(e), poolDB:()=>poolDB(), navStart:()=>navStart(), navStop:()=>navStop(), get nes(){ return nes; }, get jane(){ return jane; }, realF, setDriver:w=>setDriver(w), ROTA, PAT, saveRoom:()=>saveRoom(), get romKey(){ return romKey; }, setMode:m=>{ mode=m; }, run:()=>{ running=true; }}; // for the browser test
+window.__jane={TRK,RS,rsRun,RFX,NES,Robustify,romBytes:()=>romBytes,jit:on=>{ nes.jitCPU=nes.jitPPU=nes.jitSpin=!!on; }, NAV, POOL, MEMV, mem:()=>memOf(nes), RAYS, poolSave:()=>poolSave(), poolKey:e=>poolKey(e), poolDB:()=>poolDB(), navStart:()=>navStart(), navStop:()=>navStop(), get nes(){ return nes; }, get jane(){ return jane; }, realF, setDriver:w=>setDriver(w), ROTA, PAT, saveRoom:()=>saveRoom(), get romKey(){ return romKey; }, setMode:m=>{ mode=m; }, run:()=>{ running=true; }}; // for the browser test
 renderGoals(); requestAnimationFrame(loop);
 
 // ---- avatars: original portraits. The rings and dots are the element's real electron shells (H 1 · O 2,6 · N 2,5); the spin is ornament, faster while that one drives ----

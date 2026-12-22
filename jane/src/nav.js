@@ -618,4 +618,25 @@ class Reason13{
     const x=ABC.indexOf(r[0]), y=ABC.indexOf(r[1]); if(x>=this.n()||y>=this.n()) return {x,y,k:null,text:'i have not seen room '+(x>=this.n()?r[0]:r[1])+' yet'};
     const k=this.reach(x,y); const text=k<0?r[0]+' never reaches '+r[1]:k===0?'same room':r[0]+' reaches '+r[1]+' in '+k+' door'+(k>1?'s':'');
     return {x,y,k,text,code:N13.enc(text),address:'('+(x+1)+','+(y+1)+')'}; } }
-if(typeof module!=='undefined') module.exports={Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+// ---- TRACK1PX (v3.9, the user: "how about a 1px x 240px x 1px x 240px or just the screen size grid where jane can track her movement").
+// Her position (the sprite her eye found to be HER) is marked every frame on a 256x240 grid, one cell per screen pixel, one grid per room.
+// The four-index version (from x,y -> to x,y at 1 px) is 256*240*256*240 = 3.8e9 cells: it is kept SPARSE, as a list of the moves that
+// actually happened. Measured per button: how many pixels a frame of holding it moves her (dx,dy).
+class Track1px{ constructor(){ this.rooms=new Map(); this.trail=[]; this.moves=new Map(); this.vel=new Map(); this.last=null; this.frames=0; this.seen=0; this.ab=null; }
+  // v3.9.1 the user: "how about 1/3 of a pixel lol. 1/3r 1/3b 1/3g". Each pixel holds THREE layers, drawn as R G B subpixel stripes (768x240):
+  //   R = she was here · G = she moved here with a button down · B = she moved here with NOTHING down (the game carried her).
+  // Her 1/3-px x is a GUESS from her motion (alpha-beta filter on whole-pixel marks): the NES draws sprites on whole pixels only.
+  grid(room){ let g=this.rooms.get(room); if(!g){ g={R:new Uint16Array(256*240),G:new Uint16Array(256*240),B:new Uint16Array(256*240)}; this.rooms.set(room,g); } return g; }
+  step(room,pos,pad){ this.frames++; if(!pos){ this.last=null; this.ab=null; return null; } const x=Math.max(0,Math.min(255,Math.round(pos.cx))), y=Math.max(0,Math.min(239,Math.round(pos.cy)));
+    this.seen++; const g=this.grid(room), i=y*256+x; if(g.R[i]<65535) g.R[i]++; this.trail.push([x,y]); if(this.trail.length>240) this.trail.shift();
+    const L=this.last; if(L&&L.room===room){ const dx=x-L.x, dy=y-L.y; if(dx||dy){ const k=L.x+','+L.y+'>'+x+','+y; this.moves.set(k,(this.moves.get(k)||0)+1); const C=L.pad?g.G:g.B; if(C[i]<65535) C[i]++; }
+      if(Math.abs(dx)<=16&&Math.abs(dy)<=16){ const v=this.vel.get(L.pad)||{n:0,dx:0,dy:0}; v.n++; v.dx+=dx; v.dy+=dy; this.vel.set(L.pad,v); } }
+    if(!this.ab||!L||L.room!==room||Math.abs(x-L.x)>16) this.ab={x,v:0}; else { const p=this.ab.x+this.ab.v, r=x-p; this.ab.x=p+.5*r; this.ab.v+=.1*r; }
+    this.last={room,x,y,pad}; return [x,y,Math.round(this.ab.x*3)/3]; }
+  visited(room,layer='R'){ const g=this.rooms.get(room); if(!g) return 0; const a=g[layer]; let n=0; for(let k=0;k<a.length;k++) if(a[k]) n++; return n; }
+  speeds(minN=20){ const out=[]; for(const [pad,v] of this.vel) if(v.n>=minN) out.push({pad,n:v.n,dx:v.dx/v.n,dy:v.dy/v.n}); return out.sort((a,b)=>a.pad-b.pad); }
+  // the 768x240 subpixel image of one room: stripe 3x+0 = R, 3x+1 = G, 3x+2 = B, each scaled by its own max (log)
+  stripes(room){ const g=this.rooms.get(room); const img=new Uint8ClampedArray(768*240*4); if(!g) return img; const mx={R:1,G:1,B:1}; for(const L of 'RGB') for(const v of g[L]) if(v>mx[L]) mx[L]=v;
+    for(let y=0;y<240;y++) for(let x=0;x<256;x++){ const k=y*256+x; ['R','G','B'].forEach((L,s)=>{ const o=(y*768+x*3+s)*4, v=g[L][k]?60+195*Math.log1p(g[L][k])/Math.log1p(mx[L]):0; img[o]=s===0?v:0; img[o+1]=s===1?v:0; img[o+2]=s===2?v:0; img[o+3]=255; }); }
+    return img; } }
+if(typeof module!=='undefined') module.exports={Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};

@@ -1,37 +1,43 @@
-// t_track (v2.3): explore and track with NO reward. The agent is told nothing about the game: no goal, no score, no addresses.
-// It finds the memory it controls by itself (press nothing vs press each button) and calls that "where am I".
-// Two mazes from make_maze.py: plain, and ANIMATED (the backdrop colour changes every frame, as a real game's map shimmers).
-//   TRACK   the tracking eye (memory it moves itself)
-//   PIXEL   the v2.2 eye (pixels)        known-bad on the animated maze: standing still looks like 16 places
-//   RANDOM  random buttons                baseline
-// Same total emulated frames for every agent, probes included. RAM $00/$01 are read by the TEST only, as ground truth.
-// usage: node t_track.js [seeds=2] [total=20000] [budget=800]
+// t_track (v3.9): TRACK1PX. Jane explores the world cartridge with the memory eye until she has found herself, then the real console is
+// played for 3000 frames with random held directions (a fixed seed), and every frame her position is marked on the 256x240 grid.
+// Truth (read only here, never by Jane): RAM $02,$03 = her sprite's x,y in pixels.
+//   1  where she marks herself matches the truth within 2 px on >= 95% of the frames she was found (after one constant offset:
+//      the grid marks her centre, the truth is her corner)
+//   2  she was found on >= 80% of the frames
+//   3  per-button speeds measured from her OWN marks: RIGHT moves her +x, LEFT -x, DOWN +y, UP -y
+// Known-bad: mark the WALKER (the other moving sprite) instead of her, same run: it must NOT match the truth.
 const fs=require('fs'), path=require('path'), cp=require('child_process'), os=require('os');
-const core=require('../src/core.js'), {makeWNES}=require('../src/wnes.js'), {Navigator,NAV_ACTIONS}=require('../src/nav.js');
-global.atob=global.atob||(s=>Buffer.from(s,'base64').toString('binary'));
-eval(fs.readFileSync(path.join(__dirname,'../src/wasm_adapter.js'),'utf8')+';global.WasmNES=WasmNES;');
-const ROMS={plain:path.join(os.tmpdir(),'jane_maze.nes'),animated:path.join(os.tmpdir(),'jane_maze_anim.nes')};
-cp.execFileSync('python3',[path.join(__dirname,'make_maze.py'),ROMS.plain]); cp.execFileSync('python3',[path.join(__dirname,'make_maze.py'),ROMS.animated,'--animate']);
-const wasm=fs.readFileSync(path.join(__dirname,'../src/nes.wasm'));
-const SEEDS=+(process.argv[2]||2), TOTAL=+(process.argv[3]||20000), BUDGET=+(process.argv[4]||800), R=8;
+const core=require('../src/core.js'), {makeWNES}=require('../src/wnes.js'), {Navigator,Track1px,Reason13,memOf,oamThings}=require('../src/nav.js');
+global.atob=global.atob||(s=>Buffer.from(s,'base64').toString('binary')); eval(fs.readFileSync(path.join(__dirname,'../src/wasm_adapter.js'),'utf8')+';global.WasmNES=WasmNES;');
 function rng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
-async function run(maze,kind,seed){ const rom=fs.readFileSync(ROMS[maze]), r=rng(seed), S={pos:new Set(),frames:0,landed:0,missed:0};
-  const real=new core.NES(rom); real.apu.synth=false; for(let i=0;i<10;i++) real.runFrame(); const mk=async()=>new WasmNES(await makeWNES(wasm,rom,core));
-  if(kind==='RANDOM'){ const n=await mk(); n.load(real.save()); let a=0; while(S.frames<TOTAL){ if(r()>.75) a=NAV_ACTIONS[Math.floor(r()*NAV_ACTIONS.length)]; n.pads[0]=a; for(let i=0;i<R;i++){ n.runFrame(); S.frames++; S.pos.add(n.ram[0]+','+n.ram[1]); } } return S; }
-  const nav=new Navigator(await mk(),{rng:r,repeat:R,eye:kind==='PIXEL'?'pixel':'track'}); nav.see(real.save(),real.frame,real.ram); S.frames+=nav.extra||0;
-  while(S.frames<TOTAL){ S.frames+=nav.imagine(Math.min(BUDGET,TOTAL-S.frames)); let walk=0;
-    while(walk<BUDGET&&S.frames<TOTAL){ const p=nav.route(); if(!p) break;
-      for(const st of p){ if(S.frames>=TOTAL) break; real.pads[0]=st.a; for(let i=0;i<R;i++){ real.runFrame(); S.frames++; S.pos.add(real.ram[0]+','+real.ram[1]); } real.pads[0]=0; for(let i=0;i<nav.S;i++){ real.runFrame(); S.frames++; } walk+=R+nav.S;
-        if(nav.see(real.save(),real.frame,real.ram)===st.to) S.landed++; else { S.missed++; break; } } } }
-  S.map=nav.map.size; S.tracked=nav.tr.T.slice(); S.dropped=nav.dropped||[]; S.surprises=nav.surprises||0; S.probes=nav.tr.probes; return S; }
-(async()=>{ const t0=Date.now(), out={}; const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
-  for(const maze of ['plain','animated']) for(const kind of ['TRACK','PIXEL','RANDOM']){ const rs=[]; for(let s=1;s<=SEEDS;s++) rs.push(await run(maze,kind,s)); out[maze+'/'+kind]=rs;
-    const P=rs.map(x=>x.pos.size); console.log(`${(maze+' '+kind).padEnd(16)} places ${mean(P).toFixed(1).padStart(5)} (min ${Math.min(...P)})  map ${kind==='RANDOM'?'-':mean(rs.map(x=>x.map)).toFixed(0)}  steps as predicted ${rs.reduce((x,y)=>x+y.landed,0)}/${rs.reduce((x,y)=>x+y.landed+y.missed,0)}`+(kind==='TRACK'?`  tracking ${rs[0].tracked.map(i=>'$'+i.toString(16).padStart(2,'0')).join(' ')}  surprises ${rs[0].surprises}  dropped as scratch ${rs[0].dropped.map(i=>'$'+i.toString(16).padStart(2,'0')).join(' ')}`:'')); }
-  const P=k=>out[k].map(x=>x.pos.size), res=[], chk=(n,c)=>{ res.push(!!c); console.log((c?'  LIT  ':'  DEAD ')+n); };
-  chk(`it found the position bytes on its own ($00 x and $01 y tracked; the frame counter $09 not)`, ['plain/TRACK','animated/TRACK'].every(k=>out[k].every(s=>s.tracked.includes(0)&&s.tracked.includes(1)&&!s.tracked.includes(9))));
-  chk(`animated maze: TRACK beats RANDOM in every seed (min ${Math.min(...P('animated/TRACK'))} vs max ${Math.max(...P('animated/RANDOM'))})`, Math.min(...P('animated/TRACK'))>Math.max(...P('animated/RANDOM')));
-  chk(`KNOWN-BAD animated maze: the pixel eye falls apart (${mean(P('animated/PIXEL')).toFixed(1)} places vs TRACK ${mean(P('animated/TRACK')).toFixed(1)})`, mean(P('animated/PIXEL'))<mean(P('animated/TRACK')));
-  chk(`plain maze: TRACK beats RANDOM in every seed (min ${Math.min(...P('plain/TRACK'))} vs max ${Math.max(...P('plain/RANDOM'))})`, Math.min(...P('plain/TRACK'))>Math.max(...P('plain/RANDOM')));
-  chk(`TRACK steps land as predicted on both mazes`, ['plain/TRACK','animated/TRACK'].every(k=>out[k].every(s=>s.missed===0&&s.landed>0)));
-  console.log(JSON.stringify({seeds:SEEDS,total:TOTAL,budget:BUDGET,sec:Math.round((Date.now()-t0)/1000)}));
-  console.log(`  ${res.filter(x=>x).length} LIT / ${res.filter(x=>!x).length} DEAD`); process.exit(res.every(x=>x)?0:1); })();
+const res=[], chk=(m,c)=>{ res.push(!!c); console.log((c?'  LIT  ':'  DEAD ')+m); };
+(async()=>{ const ROM=path.join(os.tmpdir(),'jane_track.nes'); cp.execFileSync('python3',[path.join(__dirname,'make_world.py'),ROM,'--alive','--intro','--walker']);
+  const rom=fs.readFileSync(ROM), wasm=fs.readFileSync(path.join(__dirname,'../src/nes.wasm'));
+  const real=new core.NES(rom); real.apu.synth=false; const sim=new WasmNES(await makeWNES(wasm,rom,core)); sim.load(real.save());
+  const nav=new Navigator(sim,{rng:rng(1),eye:'view'}); nav.see(real.save(),real.frame,real.ram); let frames=0;
+  while(frames<20000&&!(real.ram[0x10]===2&&nav.vw.mine)){ frames+=nav.imagine(800); let walk=0; while(walk<800){ const p=nav.route(); if(!p) break; for(const st of p){ const f=nav.act(real,st.a); walk+=f; frames+=f; const g=nav.see(real.save(),real.frame,real.ram); if(nav.landed(st,g)==='miss') break; } } }
+  console.log(`  explored ${frames} frames; on the map: ${real.ram[0x10]===2}; her tiles known: ${nav.vw.mine?[...nav.vw.mine].join(','):'no'}`);
+  const r=rng(9), T=new Track1px(), W=new Track1px(), err=[], werr=[]; let pad=0, found=0;
+  const DIRS=[0x80,0x40,0x20,0x10]; // RIGHT LEFT DOWN UP (bit order R L D U)
+  for(let f=0;f<3000;f++){ if(f%24===0) pad=r()<.2?0:DIRS[Math.floor(r()*4)]; real.pads[0]=pad; real.runFrame();
+    const M=memOf(real), room=Reason13.roomOf(nav.look(real)), me=nav.vw.self(M); const p=T.step(room,me,pad);
+    const others=oamThings(M.oam,M.tall).filter(t=>!me||Math.abs(t.cx-me.cx)+Math.abs(t.cy-me.cy)>12); const q=W.step(room,others[0]||null,pad);
+    const tx=real.ram[2], ty=real.ram[3]; if(p){ found++; err.push([p[0]-tx,p[1]-ty,p[2]-tx]); } if(q) werr.push([q[0]-tx,q[1]-ty]); }
+  const med=a=>{ const s=a.slice().sort((x,y)=>x-y); return s[s.length>>1]; }, ox=med(err.map(e=>e[0])), oy=med(err.map(e=>e[1]));
+  const within=err.filter(e=>Math.abs(e[0]-ox)<=2&&Math.abs(e[1]-oy)<=2).length;
+  chk(`her marks match the truth within 2 px on ${within}/${err.length} found frames (constant offset centre-to-corner: ${ox},${oy})`, err.length&&within>=.95*err.length);
+  chk(`she found herself on ${found}/3000 frames`, found>=2400);
+  const S=T.speeds(), sp=b=>S.find(s=>s.pad===b)||{dx:0,dy:0,n:0}; const R_=sp(0x80),L_=sp(0x40),D_=sp(0x20),U_=sp(0x10);
+  console.log('  speeds from her own marks (px/frame): '+[['RIGHT',R_],['LEFT',L_],['DOWN',D_],['UP',U_],['none',sp(0)]].map(([n,s])=>`${n} ${s.dx.toFixed(2)},${s.dy.toFixed(2)} (n=${s.n})`).join(' · '));
+  chk('RIGHT moves her +x, LEFT -x, DOWN +y, UP -y (measured from her marks, not told)', R_.dx>.2&&L_.dx<-.2&&D_.dy>.2&&U_.dy<-.2);
+  const room=[...T.rooms.keys()][0]; console.log(`  grid: ${T.rooms.size} room(s); visited ${T.visited(room)} of ${256*240} pixels in ${room}; ${T.moves.size} distinct 1-px moves kept sparse (of 256*240*256*240 = ${(256*240*256*240).toExponential(2)} cells)`);
+  const wox=med(werr.map(e=>e[0])), woy=med(werr.map(e=>e[1])), wwithin=werr.filter(e=>Math.abs(e[0]-wox)<=2&&Math.abs(e[1]-woy)<=2).length;
+  chk(`known-bad: marking the walker instead of her matches the truth on only ${wwithin}/${werr.length} frames (must be under half)`, werr.length>100&&wwithin<.5*werr.length);
+  // v3.9.1 the three layers and the 1/3 px
+  const G=T.visited(room,'G'), B=T.visited(room,'B'); console.log(`  layers: R ${T.visited(room,'R')} px been · G ${G} px moved-by-press · B ${B} px moved-with-nothing-down`);
+  chk(`B is real: this cartridge finishes a step by itself after you let go, and ${B} pixels were reached with nothing pressed`, B>0&&G>0);
+  { const T2=new Track1px(); const r2=rng(9); let pd=0; const rr=new core.NES(rom); rr.apu.synth=false; rr.load(real.save()); for(let f=0;f<600;f++){ if(f%24===0) pd=r2()<.2?0:DIRS[Math.floor(r2()*4)]; rr.pads[0]=pd; rr.runFrame(); T2.step('x',nav.vw.self(memOf(rr)),0); }
+    chk(`known-bad: the same kind of run with every frame labelled 'nothing pressed' puts nothing in G (${T2.visited('x','G')} px)`, T2.visited('x','G')===0&&T2.visited('x','B')>0); }
+  const e1=err.reduce((s,e)=>s+Math.abs(e[0]-ox),0)/err.length, e3=err.reduce((s,e)=>s+Math.abs(e[2]-ox),0)/err.length;
+  console.log('  (expected DEAD, kept visible: the NES draws sprites on whole pixels; a 1/3-px position can only be guessed from motion)'); chk(`the 1/3-px guess adds position information on this cartridge: whole-pixel marks miss the truth by ${e1.toFixed(3)} px, the 1/3-px guess by ${e3.toFixed(3)} px (must be smaller)`, e3<e1);
+  console.log(`  ${res.filter(Boolean).length} LIT / ${res.length-res.filter(Boolean).length} DEAD`); process.exit(res.every(Boolean)?0:1); })();

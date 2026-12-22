@@ -789,3 +789,32 @@ The order is mine (AMBER), not measured. On the page, ▶ DO #1 trains the refle
 - On the test cartridge her top recommendation was to explore room c, with 265 untried presses (node run).
 - On the page she gave no FRONTIER recommendation. Her imagining tries all 17 presses on every moment she remembers, so the page map has none untried. FRONTIER only speaks when exploring stopped early.
 - AMBER: on this cartridge the power-on→intro door is not by-itself in the node map reading (only the witness knows), so the node run also says "save before a to b".
+
+## v3.9 / v3.9.1: TRACK, her movement on the screen grid, at 1/3 px (2026-12-22)
+The user, on v3.8's REASON output: "this sounds like made up nonsense lol. how about a 1px x 240px x 1px x 240px or just the screen size grid where jane can track her movement", then "how about 1/3 of a pixel lol. 1/3r 1/3b 1/3g".
+
+He's right about v3.8. Its rooms are hash names of video memory, and most of its doors were the intro animating. Nothing there can be checked by looking at the game. TRACK can be checked: it marks where she found HERSELF on the screen, every real frame.
+
+**What it is** (`nav.js: Track1px`; the TRACK · 1/3 px panel, above REASON)
+- A 256×240 grid per screen, one cell per pixel.
+- Each pixel is drawn as three **subpixel** stripes, like an LCD, making a 768×240 image:
+  - **R** = she was here.
+  - **G** = she moved here with a button down.
+  - **B** = she moved here with nothing pressed (the game carried her).
+- The four-index table he named (from x,y → to x,y at 1 px) would be 256·240·256·240 = 3.8 billion cells. It's kept **sparse**: only the moves that happened are stored (about 1300 on a page run).
+- Per button, it measures how many pixels a frame of holding it moved her, from her own marks.
+
+**Results** (truth = the test cartridge's RAM $02,$03, read only by the tests)
+- LIT · `t_track.js` 6/1:
+  - Her marks match the truth within 2 px on 3000/3000 frames, after one constant offset of (8, 24): her centre against the game's stored corner.
+  - She found herself on 3000/3000 frames.
+  - RIGHT, LEFT, DOWN and UP move her the right way, measured and not told.
+  - B is real: this cartridge finishes a step by itself after you let go, and 29 px were reached with nothing pressed.
+  - Known-bads: marking the walker instead matched on only 80/3000 frames. Labelling every frame "nothing pressed" leaves G empty.
+- **DEAD, kept on purpose:** "the 1/3-px guess adds position information". The NES draws sprites on whole pixels. The guess (an alpha-beta filter on her motion) is off by 0.237 px against 0.171 px for plain whole-pixel marks. On this cartridge a third of a pixel is display, not measurement.
+- LIT · `t_track_page.py` 5/0:
+  - On the real page, 781/781 samples matched the truth within 2 px.
+  - All three layers fill, and the canvas really draws separate R, G and B stripes.
+  - Known-bad: before RUN, nothing is claimed.
+- Fixed by the page test: the tracker first stepped once per screen refresh, but the page runs several game frames per refresh, so it missed frames and lagged (620/928 matched). It now steps inside every real frame.
+- Limit: a screen with no sprite she knows as herself (title, intro) marks nothing. That's by design.
