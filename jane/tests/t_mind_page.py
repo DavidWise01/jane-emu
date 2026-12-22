@@ -31,6 +31,9 @@ with sync_playwright() as p:
         pg.wait_for_function("(()=>{ const m=__jane.THINK.m, P=m.cur; return P&&P.margin>=m.steep&&P.out&&P.out.length>=2; })()",timeout=20000); pg.wait_for_timeout(150)
     except Exception: print('    (no steep two-way moment in 20 s for the picture)')
     pg.locator('#gradC').screenshot(path='/tmp/grad.png')
+    gl=pg.evaluate("({log:__jane.THINK.m.goalLog, tried:[...__jane.THINK.m.tried], floor:[...__jane.THINK.m.floorIds], lvl:__jane.nes.ram[8]})"); print('    goals:',gl)
+    real=[g for g in gl['log'] if (g['x'],g['y']) in ((22,7),(20,17))]
+    chk(f"v3.14 she DECIDES on the page: {len(gl['log'])} goal(s), {len(real)} of them the real landmarks; floor learned {gl['floor']}; in the level now: {bool(gl['lvl'])}", len(gl['log'])>=1 and len(real)==len(gl['log']) and 0 in gl['floor'] and 1 not in gl['floor'])
     pg.locator('#trk').screenshot(path='/tmp/trk_mind.png')
     pg.click('#thinkGo'); chk('STOP THINKING hands the console back to the explorer', not pg.evaluate('__jane.THINK.on') and pg.evaluate('__jane.NAV.on'))
     chk('no page errors', not errs); [print('   ',e) for e in errs[:4]]

@@ -935,3 +935,30 @@ The user: "the {-+{.01-.13}} should be dynamic lol" … "its not a room value, i
 - Cost: on this start she no longer reached the level in 6000 frames (v3.12.1 did, at frame 834). Choosing by value × certainty took a different path.
 
 **Caught on the way:** with both values at the gap (0), v × w was 0 for both, and she kept choosing a button at certainty .01 over one at .13. Ties now go to the surer option.
+
+## v3.14: she decides what to do, from what she sees (2026-12-22)
+The user: "lol, no jane should decide what to do. not push random buttons, how does jane see the game, just rewards based".
+
+**How she sees the game (the answer to his question).** Not rewards. She never reads the score, coins or lives.
+- **Eyes:** the screen picture and the console's video memory: background tiles, sprites, colours.
+- **Hands:** what each button changes, tested in a copy of the game (REACH).
+- **Drive, until now:** only novelty, a kind of curiosity: places she hasn't stood. That's why she looked like she was pressing at random. She had no goals.
+
+**Now she decides** (`Mind`: goals on by default):
+- **Feet:** she learns where her feet are on the tile grid: the sprite-to-tile offset that puts her positions on the most consistent kind of tile. On the test cartridge: (0, −2), 99% consistent.
+- **Floor:** the kinds of tile she has stood on. Learned, not told: tile 0 is floor, tile 1 is not.
+- **Landmarks:** kinds of tile that are **rare** on screen (≤ 6). That's what a person notices: a door, a panel, a flag.
+- **Decide:** the nearest landmark she hasn't tried, reachable over floor she knows, becomes her **goal**: "I see something that stands out at tile 22,7 … I decide to go there: 22 tiles away." A magenta box on the grid marks it.
+- **Go:** while she has a goal, progress counts 0.4 per tile and novelty only a third.
+- **Arrive:** she's arrived when she's as close as she can get (within 3 tiles, and no imagined move gets closer). Then she tries only A and B. If neither changes anything, she crosses it off.
+
+**Results.** `t_goal.js` 5/0 · `t_mind.js` 10/0 · `t_mind_page.py` 10/0.
+- She decided on the **level panel** at frame 474, walked to it (19/22 goal moves made progress), pressed A, and was **in the level at frame 822**. Novelty alone **never** reached it in 6000 frames.
+- Then she went to the **gate**, got as close as she could, found that A and B change nothing there, and crossed it off.
+- On the live page: 3 goals, all real landmarks; floor learned as [0]; in the level.
+- Known-bad: with nothing allowed to count as rare, she says "nothing I have not tried stands out here; I explore" and sets 0 goals.
+
+**What the controls caught on the way (kept)**
+1. Her goal announcements were checked in a journal that keeps only 200 lines, and the early ones had scrolled off. Fixed with a separate goal log.
+2. With novelty at full weight, a fresh sideways step beat a step toward her goal (125/234 progress). A decision now leads.
+3. "Arrived" was "within 1 tile", but the game draws her on the lower tile of a 2-tile corridor. Under the gate she stayed 2 away and paced left and right for 5000 frames. Now arrived = as close as she can get. (A body-size fix was tried first and changed nothing: her sprite is one 8×8 tile.)

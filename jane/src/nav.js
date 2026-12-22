@@ -707,7 +707,24 @@ const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B'};
 class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(()=> 'screen'); this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
     this.flow=o.flow!==false; this.reach=new Reach(); this.her=null; this.phase='idle'; this.plan=null; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0;
     this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy='';
-    this.unit=o.unit||0.05; this.steep=o.steep??2; this.sure=new Map(); this.sure0=o.sure0||7; }
+    this.unit=o.unit||0.05; this.steep=o.steep??2; this.sure=new Map(); this.sure0=o.sure0||7;
+    this.goals=o.goals!==false; this.rare=o.rare??6; this.calib=new Map(); this.samples=0; this.off=[0,0]; this.floorIds=new Set(); this.tried=new Set(); this.goal=null; this.goalSaid=null; this.goalLog=[]; }
+  // ---- v3.14 GOALS (the user: "jane should decide what to do. not push random buttons, how does jane see the game, just rewards based").
+  // She has no reward. What she SEES is the background tiles. She learns:
+  //   FEET    where her feet are on the tile grid: the sprite-to-tile offset that puts her positions on the most consistent kind of tile
+  //   FLOOR   the kinds of tile she has stood on (learned, not told)
+  //   LANDMARKS kinds of tile that are RARE on the screen (<= 6): what stands out
+  // and DECIDES: the nearest landmark she has not tried, reachable over floor she knows, becomes her GOAL. Her moves are scored by progress
+  // towards it; at the goal she tries only the action buttons (A, B) that change something; if none does, she crosses it off.
+  footSample(cx,cy,vram){ this.samples++; for(let dy=-16;dy<=16;dy+=2) for(let dx=-16;dx<=16;dx+=2){ const tx=Math.floor((cx+dx)/8), ty=Math.floor((cy+dy)/8); if(tx<0||ty<0||tx>31||ty>29) continue;
+      const k=dx+','+dy; let m=this.calib.get(k); if(!m){ m=new Map(); this.calib.set(k,m); } const id=vram[ty*32+tx]; m.set(id,(m.get(id)||0)+1); }
+    if(this.samples%10===0){ let best=null, bp=-1; for(const [k,m] of this.calib){ let t=0, mx=0; for(const v of m.values()){ t+=v; if(v>mx) mx=v; } const [dx,dy]=k.split(',').map(Number); const p=mx/t-(Math.abs(dx)+Math.abs(dy))*1e-4; if(p>bp){ bp=p; best=k; } }
+      this.off=best.split(',').map(Number); this.purity=bp; const m=this.calib.get(best); let t=0; for(const v of m.values()) t+=v; this.floorIds=new Set([...m].filter(([id,v])=>v>=.1*t).map(([id])=>id)); } }
+  foot(cx,cy){ return [Math.max(0,Math.min(31,Math.floor((cx+this.off[0])/8))),Math.max(0,Math.min(29,Math.floor((cy+this.off[1])/8)))]; }
+  landmarks(vram){ const c=new Map(); for(let i=0;i<960;i++) c.set(vram[i],(c.get(vram[i])||0)+1); const L=[]; for(const [id,n] of c) if(n<=this.rare){ const cells=[]; for(let i=0;i<960;i++) if(vram[i]===id) cells.push(i); L.push({id,n,cells,x:cells[0]%32,y:(cells[0]/32)|0}); } return L; }
+  distTo(cells,vram){ const d=new Int16Array(960).fill(-1), q=[]; const goal=new Set(cells); for(const i of cells){ d[i]=0; q.push(i); }
+    for(let h=0;h<q.length;h++){ const i=q[h], x=i%32, y=(i/32)|0; for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){ if(nx<0||ny<0||nx>31||ny>29) continue; const j=ny*32+nx; if(d[j]>=0) continue; if(!this.floorIds.has(vram[j])&&!goal.has(j)) continue; d[j]=d[i]+1; q.push(j); } } return d; }
+  goalKey(room,L){ return room+'|'+L.id+'@'+L.x+','+L.y; }
   // v3.13 the user: "the {-+{.01-.13}} should be dynamic lol ... its not a room value, its the gradient of choice". REASON13 (v3.7) used the
   // tensor as fixed room addresses; that reading is superseded. Now, every decision:
   //   VALUE v(b)   in +-.01..+-.13: how much better (+) or worse (-) button b looks than the average option, one step per `unit` of score
@@ -725,7 +742,7 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(()=> 'screen')
   key(room,x,y){ return room+':'+(x>>3)+','+(y>>3); }
   find(n,ref){ const r=ref||this.her; if(!r) return null; const m=memOf(n); let best=null, bs=1e9; for(const T of oamThings(m.oam,m.tall)){ const d=Math.abs(T.cx-r.cx)+Math.abs(T.cy-r.cy);
       const sc=d-(r.slots&&T.slots.some(k=>r.slots.has(k))?40:0)-(T.pal===r.pal?10:0); if(sc<bs){ bs=sc; best=T; } } return best; }
-  asHer(T){ return T?{cx:T.cx,cy:T.cy,slots:new Set(T.slots),pal:T.pal}:null; }
+  asHer(T){ return T?{cx:T.cx,cy:T.cy,slots:new Set(T.slots),pal:T.pal,h:(T.y1!=null&&T.y0!=null)?T.y1-T.y0:8}:null; }
   setHer(T){ if(T) this.her=this.asHer(T); }
   score(o){ return 1/(1+(this.visits.get(o.key)||0)) + (o.door?0.5:0) + (o.moved>0?0.1:0); }
   pos(h){ h=h||this.her; return h?Math.round(h.cx)+','+Math.round(h.cy):'?'; }
@@ -742,14 +759,33 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(()=> 'screen')
       // every button dead? look LONGER before calling it an obstacle (tested: at one moment nothing moved her within 8 frames, but RIGHT
       // and DOWN did within 24: the game takes a beat before it listens; 6/160 'dropped' buttons were wrong)
       if(!P.cand.length&&P.F<72){ P.F*=3; P.longer=true; this.reach.start(this.sim,P.state,P.F); return; }
-      if(!P.cand.length||!P.her){ P.none=true; P.done=true; return; } P.q=P.cand.map(b=>({b,f:0,Hmax:this.Hmax,moved:false,still:0})); P.out=[]; P.ext=false; P.stage='think'; return; }
+      if(!P.cand.length||!P.her){ P.none=true; P.done=true; return; }
+      if(this.goals&&this.samples>=20&&P.mem0.vram){ const V=P.mem0.vram, ft=this.foot(P.her.cx,P.her.cy), fi=ft[1]*32+ft[0];
+        if(this.goal&&(this.goal.room!==P.room0||this.tried.has(this.goal.key))) this.goal=null;
+        if(!this.goal){ let best=null; for(const L of this.landmarks(V)){ const k=this.goalKey(P.room0,L); if(this.tried.has(k)) continue; const d=this.distTo(L.cells,V); if(d[fi]>=0&&(!best||d[fi]<best.d0)) best={...L,key:k,room:P.room0,d0:d[fi]}; }
+          this.goal=best; if(best&&this.goalSaid!==best.key){ this.goalSaid=best.key; this.goalLog.push({f:this.f,x:best.x,y:best.y,id:best.id,n:best.n,d0:best.d0}); this.say('I see something that stands out at tile '+best.x+','+best.y+' (a kind of tile there are only '+best.n+' of on screen). I decide to go there: '+best.d0+' tiles away.'); }
+          if(!best&&this.goalSaid!=='none:'+P.room0){ this.goalSaid='none:'+P.room0; this.say('nothing I have not tried stands out here; I explore'); } }
+        if(this.goal){ P.goal=this.goal; P.dist=this.distTo(this.goal.cells,V); P.d0=P.dist[fi];
+          if(P.d0>=0&&P.d0<=1){ const act=P.cand.filter(b=>b===0x01||b===0x02); P.atGoal=true;
+            if(act.length) P.cand=act; else { this.tried.add(this.goal.key); this.say('I am at the thing at tile '+this.goal.x+','+this.goal.y+'; neither A nor B changes anything here; I cross it off.'); this.goal=null; P.goal=null; P.dist=null; P.atGoal=false; } } } }
+      P.q=P.cand.map(b=>({b,f:0,Hmax:this.Hmax,moved:false,still:0})); P.out=[]; P.ext=false; P.stage='think'; return; }
     while(k-->0&&P.q.length){ const it=P.q[0]; if(it.f===0){ sim.load(P.state); it.ref={...P.her}; } sim.pads[0]=it.f<this.hold?it.b:0; sim.runFrame(); it.f++; P.sim++;
       let end=it.f>=it.Hmax; if(it.f>this.hold){ const T=this.find(sim,it.ref); if(T){ const mv=Math.abs(T.cx-it.ref.cx)+Math.abs(T.cy-it.ref.cy)>=1; it.ref={...it.ref,cx:T.cx,cy:T.cy}; if(mv){ it.moved=true; it.still=0; } else it.still++; } else it.still++;
         if(it.Hmax===this.Hmax&&it.moved&&it.still>=4) end=true; if(!it.moved&&it.still>=24&&it.Hmax===this.Hmax) end=true; }
       if(end){ const T=this.find(sim,it.ref), room=this.room(sim); const x=T?T.cx:P.her.cx, y=T?T.cy:P.her.cy; const m=memOf(sim);
-        const o={b:it.b,H:it.f,x,y,room,door:room!==P.room0,moved:Math.abs(x-P.her.cx)+Math.abs(y-P.her.cy),key:this.key(room,x,y),end:sim.save(),mem:{oam:Uint8Array.from(m.oam),tall:m.tall},T}; o.s=this.score(o);
+        const o={b:it.b,H:it.f,x,y,room,door:room!==P.room0,moved:Math.abs(x-P.her.cx)+Math.abs(y-P.her.cy),key:this.key(room,x,y),end:sim.save(),mem:{oam:Uint8Array.from(m.oam),tall:m.tall,vram:Uint8Array.from(m.vram)},T};
+        if(P.dist&&!o.door){ const ft=this.foot(x,y), d=P.dist[ft[1]*32+ft[0]]; o.prog=d<0?-2:P.d0-d; } // a DECISION leads: with a goal, progress counts 0.4 a tile and novelty only a third (fixed: with novelty at full weight a fresh sideways step
+        // beat a step towards the goal, and only 125/234 of her goal moves made progress)
+        o.s=(P.dist?0.3*this.score(o)+0.4*(o.prog||0):this.score(o))+(P.atGoal&&o.door?1:0);
         const prev=P.out.findIndex(p=>p.b===o.b); if(prev>=0) P.out[prev]={...o,H:P.out[prev].H,end:P.out[prev].end,mem:P.out[prev].mem,x:P.out[prev].x,y:P.out[prev].y,room:P.out[prev].room,T:P.out[prev].T,s:o.s}; else P.out.push(o); P.q.shift(); } }
-    if(P.q.length) return; const m=this.gradient(P.out);
+    if(P.q.length) return;
+    // ARRIVED = as close as she can get: within 3 tiles and no imagined move gets her closer (fixed: the game draws her on the lower tile of a
+    // 2-tile corridor, so under the gate she stayed 2 tiles away, never 'arrived', and paced left-right under it for 5000 frames)
+    if(P.goal&&!P.atGoal&&P.d0>=0&&P.d0<=3&&P.out.every(o=>!(o.prog>0))){ P.atGoal=true; const act=[...this.reach.byBtn].filter(([b,n])=>n>0&&(b===0x01||b===0x02)).map(([b])=>b);
+      if(act.length){ P.q=act.map(b=>({b,f:0,Hmax:this.Hmax,moved:false,still:0})); P.out=[]; return; }
+      this.tried.add(P.goal.key); this.say('I am as close as I can get to the thing at tile '+P.goal.x+','+P.goal.y+'; neither A nor B changes anything here; I cross it off.'); if(this.goal&&this.goal.key===P.goal.key) this.goal=null; P.goal=null; P.dist=null; P.atGoal=false;
+      for(const o of P.out){ o.prog=undefined; o.s=this.score(o); } }
+    const m=this.gradient(P.out);
     // also hesitate when she does not trust the prediction of the option she is about to take (certainty <= .04)
     P.unsure=P.out[0].w<=4; P.unsureW=P.out[0].w; P.unsureB=P.out[0].b; if((m<this.steep||P.unsure)&&!P.ext&&P.out.length>1){ P.ext=true; P.q=P.out.slice(0,2).map(o=>({b:o.b,f:0,Hmax:Math.min(240,o.H*2),moved:false,still:0})); return; }   // a close call: look twice as far
     P.choice=P.out[0]; P.margin=m; P.done=true; }
@@ -758,7 +794,7 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(()=> 'screen')
     // idle: between moves. Every frame spent here is a PAUSE (she stands still thinking)
     if(this.wait>0){ this.wait--; this.pauseF++; return 0; }
     if(!this.her){ return 0; }
-    if(!this.plan){ const m0=memOf(real); this.startPlan(real.save(),{...this.her},this.room(real),{oam:Uint8Array.from(m0.oam),tall:m0.tall}); this.pauseWhy=this.pauseWhy||'looking'; }
+    if(!this.plan){ const m0=memOf(real); this.startPlan(real.save(),{...this.her},this.room(real),{oam:Uint8Array.from(m0.oam),tall:m0.tall,vram:Uint8Array.from(m0.vram)}); this.pauseWhy=this.pauseWhy||'looking'; }
     const P=this.plan; if(!P.done){ this.pauseF++; if(P.ext) this.pauseWhy=P.unsure?'unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': certainty .'+String(P.unsureW).padStart(2,'0'):'shallow gradient'; else if(P.longer) this.pauseWhy='nothing answers yet: looking longer'; return 0; }
     if(P.none){ if(this.f-this.idleSaid>300){ this.say('at '+this.pos(P.her)+' my buttons change nothing here; I wait'); this.idleSaid=this.f; } this.plan=null; this.wait=30; this.pauseWhy='obstacle'; return 0; }
     // act now
@@ -766,10 +802,12 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(()=> 'screen')
     this.plan=null; if(this.flow){ this.startPlan(c.end,this.asHer(c.T)||{...P.her,cx:c.x,cy:c.y},c.room,c.mem); this.plan.forChoice=c; }   // think while walking
     const pad=this.af<this.hold?c.b:0; this.af++; return pad; }
   reflect(real){ const c=this.choice, P=this.cur, T=this.find(real,{...P.her,cx:c.x,cy:c.y}), room=this.room(real); const x=T?T.cx:-1, y=T?T.cy:-1; const key=this.key(room,x,y);
+    if(T){ const V=memOf(real).vram; this.footSample(x,y,V); }
+    if(P.atGoal&&P.goal){ this.tried.add(P.goal.key); this.say('at the thing at tile '+P.goal.x+','+P.goal.y+' I pressed '+(MIND_NAMES[c.b]||c.b)+': '+(room!==P.room0?'it took me somewhere new.':'nothing changed; I cross it off.')); if(this.goal&&this.goal.key===P.goal.key) this.goal=null; }
     const hit=!!T&&Math.abs(x-c.x)+Math.abs(y-c.y)<=4&&room===c.room; this.decisions++; if(hit) this.hits++; else this.surprises++; this.sure.set(c.b,hit?Math.min(13,this.sureOf(c.b)+1):Math.max(1,this.sureOf(c.b)-3)); this.visits.set(key,(this.visits.get(key)||0)+1); if(T) this.setHer(T);
     if(!hit&&this.plan&&this.plan.forChoice===c){ this.plan=null; this.pauseWhy='surprise'; }   // the next plan was made for a place she did not reach
     const weighed=P.out.map(o=>this.gtext(o)).join(' · ');
-    this.log.push({grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
+    this.log.push({foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
     this.say('at '+this.pos(P.her)+(this.pause>2?' I stopped '+(this.pause/60).toFixed(1)+' s ('+this.why+') and':'')+' weighed '+weighed+(P.ext?(P.unsure?' (unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': I looked twice as far)':' (shallow: I looked twice as far)'):' (steep)')+'; chose '+(MIND_NAMES[c.b]||c.b)+'; expected '+Math.round(c.x)+','+Math.round(c.y)+(c.door?' through a door':'')+'; got '+(T?Math.round(x)+','+Math.round(y):'lost sight of me')+(hit?' ✓':' ✗ surprise: I stop and look again'));
     this.phase='idle'; } }
 if(typeof module!=='undefined') module.exports={Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
