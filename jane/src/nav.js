@@ -639,4 +639,33 @@ class Track1px{ constructor(){ this.rooms=new Map(); this.trail=[]; this.moves=n
   stripes(room){ const g=this.rooms.get(room); const img=new Uint8ClampedArray(768*240*4); if(!g) return img; const mx={R:1,G:1,B:1}; for(const L of 'RGB') for(const v of g[L]) if(v>mx[L]) mx[L]=v;
     for(let y=0;y<240;y++) for(let x=0;x<256;x++){ const k=y*256+x; ['R','G','B'].forEach((L,s)=>{ const o=(y*768+x*3+s)*4, v=g[L][k]?60+195*Math.log1p(g[L][k])/Math.log1p(mx[L]):0; img[o]=s===0?v:0; img[o+1]=s===1?v:0; img[o+2]=s===2?v:0; img[o+3]=255; }); }
     return img; } }
-if(typeof module!=='undefined') module.exports={Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+// ---- REACH (v3.10, the user on the blank grid: "should match the area jane can manipulate"). From the real moment, a copy of the game is
+// run F frames with NO press (the baseline) and F frames holding each button. Every pixel that ends up different from the baseline is a
+// pixel her press changed: the area she can manipulate (R). Pixels that change between the 1st and last baseline frame changed BY
+// THEMSELVES (B). Her own sprite's positions stay G. (Fixed: v3.9.1 drew only her sprite, and on the user's game she had locked onto a
+// sprite that never moved, so the grid was one pixel on black.)
+const REACH_BTNS=[0x80,0x40,0x20,0x10,0x01,0x02];   // RIGHT LEFT DOWN UP A B (START/SELECT pause many games: the whole screen would change)
+// (v3.10: the 'ever' layers are kept PER SCREEN: on the page the title's whole-screen START change leaked onto the map's walls as dim red)
+class Reach{ use(room){ room=room||'screen'; let r=this.per.get(room); if(!r){ r={M:new Uint16Array(61440),I:new Uint16Array(61440),S:new Uint16Array(61440)}; this.per.set(room,r); } this.M=r.M; this.I=r.I; this.S=r.S; this.room=room; return r; }
+  constructor(){ this.per=new Map(); this.use('screen'); this.lastM=new Uint8Array(61440); this.lastI=new Uint8Array(61440); this.probes=0; this.byBtn=new Map(); this.ms=0; }
+  // incremental: start() then tick(k) runs k copy-frames per call, so the page never stalls (one probe = (1+buttons)*F frames)
+  start(sim,state,F=8,btns=REACH_BTNS,room){ if(room) this.use(room); this.job={room:this.room,sim,state,F,btns,run:-1,f:0,base:null,f0:null,t:0,acc:{M:new Uint8Array(61440)}}; sim.load(state); sim.pads[0]=0; }
+  tick(k=2){ const J=this.job; if(!J) return true; const t0=(typeof performance!=='undefined'?performance:Date).now(), sim=J.sim;
+    while(k-->0){ sim.runFrame(); J.f++;
+      if(J.run<0&&J.f===1) J.f0=Uint32Array.from(sim.frame);
+      if(J.f<J.F) continue;
+      if(J.run<0){ J.base=Uint32Array.from(sim.frame); }
+      else { const b=J.btns[J.run], fr=sim.frame, M=J.acc.M; let n=0; for(let i=0;i<61440;i++) if(fr[i]!==J.base[i]){ n++; M[i]=1; } this.byBtn.set(b,n); }
+      J.run++; J.f=0; if(J.run>=J.btns.length){ this.finish(); J.t+=(typeof performance!=='undefined'?performance:Date).now()-t0; this.ms=J.t; this.job=null; sim.pads[0]=0; return true; }
+      sim.load(J.state); sim.pads[0]=J.btns[J.run]; }
+    J.t+=(typeof performance!=='undefined'?performance:Date).now()-t0; return false; }
+  finish(){ const J=this.job, LM=this.lastM, LI=this.lastI; this.use(J.room); LM.set(J.acc.M); LI.fill(0); for(let i=0;i<61440;i++){ if(J.f0[i]!==J.base[i]){ LI[i]=1; if(this.I[i]<65535) this.I[i]++; } if(LM[i]&&this.M[i]<65535) this.M[i]++; } this.probes++; }
+  probe(sim,state,F=8,btns=REACH_BTNS){ this.start(sim,state,F,btns); while(!this.tick(64)); return this.count(this.lastM); }
+  self(x,y){ x=Math.round(x); y=Math.round(y); if(x>=0&&x<256&&y>=0&&y<240){ const i=y*256+x; if(this.S[i]<65535) this.S[i]++; } }
+  count(a){ let n=0; for(let i=0;i<a.length;i++) if(a[i]) n++; return n; }
+  // 768x240 R/G/B stripes: R = manipulable (this probe bright, earlier ones dim) · G = where she found herself · B = changed by itself (this probe)
+  stripes(){ const img=new Uint8ClampedArray(768*240*4); let mM=1,mS=1; for(let i=0;i<61440;i++){ if(this.M[i]>mM) mM=this.M[i]; if(this.S[i]>mS) mS=this.S[i]; }
+    for(let i=0;i<61440;i++){ const y=(i/256)|0, x=i%256, o=(y*768+x*3)*4;
+      const r=this.lastM[i]?255:this.M[i]?50+90*Math.log1p(this.M[i])/Math.log1p(mM):0, g=this.S[i]?90+165*Math.log1p(this.S[i])/Math.log1p(mS):0, b=this.lastI[i]?230:0;
+      img[o]=r; img[o+3]=r?255:0; img[o+5]=g; img[o+7]=g?255:0; img[o+10]=b; img[o+11]=b?255:0; } return img; } }
+if(typeof module!=='undefined') module.exports={REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};

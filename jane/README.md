@@ -818,3 +818,27 @@ He's right about v3.8. Its rooms are hash names of video memory, and most of its
   - Known-bad: before RUN, nothing is claimed.
 - Fixed by the page test: the tracker first stepped once per screen refresh, but the page runs several game frames per refresh, so it missed frames and lagged (620/928 matched). It now steps inside every real frame.
 - Limit: a screen with no sprite she knows as herself (title, intro) marks nothing. That's by design.
+
+## v3.10: REACH, the area she can manipulate (2026-12-22)
+The user, with a screenshot of his game: "the grid screen is blank lol. should match the area jane can manipulate". His screenshot shows one pixel on black, with every button speed at 0.00. On his game she had locked onto a sprite that never moved, and v3.9.1 drew only that sprite.
+
+**What it is** (`nav.js: Reach`; the panel, now called REACH)
+- From the real moment, a copy of the game runs 8 frames with **no press** (the baseline), then 8 frames holding each of RIGHT, LEFT, DOWN, UP, A and B.
+- **R:** every pixel that ends up different from the baseline is a pixel her press changed, the area she can manipulate.
+- **B:** pixels that change between the first and last baseline frame changed by themselves.
+- **G:** where she found her own sprite.
+- The real game is drawn dimmed underneath, so the grid is never blank.
+- START and SELECT are left out, because they pause many games and would light up the whole screen.
+- The probe runs **2 copy-frames per real frame** (≈28 frames per probe, a new one every 20 frames), so the page never stalls. One probe is about 200 ms of copy-game time, spread out.
+- The accumulated layers are kept **per screen**.
+
+**Results.** `t_reach.js` 6/0 · `t_track_page.py` 7/0. Truth is the test cartridge's RAM, read only by the tests.
+- Her presses changed 140 px, and **140/140 are within 24 px of where she really is**.
+- The walker changes by itself (48 px) and is not hers (0 px).
+- In the top-left corner (cell 1,1, walls left and above): RIGHT and DOWN change 88 px each, LEFT and UP change 0. The walls show up as zero.
+- On the intro, START changes 52 px (the intro text becomes the title text), so a door is manipulable too.
+- Known-bad: SELECT does nothing on this cartridge and manipulates 0 px.
+- The step-by-step probe gives exactly the same map as the one-shot probe.
+- On the page: 90 probes, and her own marks still match the truth within 2 px, 886/886.
+- Fixed by looking at the page: the accumulated red was first shared across screens, and the title's whole-screen START change leaked onto the map's walls. It's now kept per screen.
+- Limit: 8 frames is a short horizon. A press whose effect shows later (a jump's arc, a menu that fades in) is undercounted.
