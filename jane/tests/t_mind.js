@@ -30,7 +30,7 @@ for(const [nm,X] of [['thinking while walking',A],['stop at every step (v3.12)',
   console.log(`  ${nm}: moving ${(100*X.mov).toFixed(0)}% of frames · ${X.M.decisions} decisions · ${paused.length} with a pause · predictions ${X.M.hits}/${X.M.decisions} · ${X.cells.size} cells · level ${X.level>=0?'at frame '+X.level:'not reached'}`); }
 { const L=A.M.log, why={}; L.filter(e=>e.hes>2).forEach(e=>why[e.why]=(why[e.why]||0)+1); console.log('  why she paused (thinking while walking):',JSON.stringify(why)); A.M.journal.slice(-3).forEach(t=>console.log('    JANE: '+t)); }
 chk(`MOVING most of the time: ${(100*A.mov).toFixed(0)}% of frames moving when she thinks while walking, vs ${(100*B.mov).toFixed(0)}% when she stopped at every step`, A.mov>=.6&&A.mov>B.mov+.1);
-{ const L=A.M.log, P=L.filter(e=>e.hes>2), ok=P.filter(e=>['surprise','obstacle','close call','looking','nothing answers yet: looking longer'].includes(e.why)); const first=L.length?L[0]:null;
+{ const L=A.M.log, P=L.filter(e=>e.hes>2), ok=P.filter(e=>(['surprise','obstacle','shallow gradient','looking','nothing answers yet: looking longer'].includes(e.why)||e.why.startsWith('unsure'))); const first=L.length?L[0]:null;
   chk(`she pauses only with a reason: ${P.length} pauses in ${L.length} decisions, every one named (${ok.length}/${P.length}), vs ${B.M.log.filter(e=>e.hes>2).length}/${B.M.decisions} before`, P.length<=.35*L.length&&ok.length===P.length); }
 { const X=A; const c1=new core.NES(rom); c1.apu.synth=false; const run=(st,b)=>{ c1.load(st); c1.pads[0]=0; c1.runFrame(); for(let k=0;k<40;k++){ c1.pads[0]=k<4?b:0; c1.runFrame(); } return [c1.ram[0],c1.ram[1],c1.ram[2],c1.ram[3],c1.ram[8]].join(); };
   // truth for a drop = pressing it ends the same as pressing NOTHING (fixed: v3.12.1's first check called it wrong when the game moved her by
@@ -46,4 +46,20 @@ chk(`REFLECT: predictions came true on ${A.M.hits}/${A.M.decisions} while thinki
 { const n=toMap(), M=mind(n); const f0=M.find.bind(M); M.find=(x,ref)=>{ const T=f0(x,ref); return (T&&x===M.sim)?{...T,cx:T.cx+40}:T; };
   for(let f=0;f<2500;f++){ n.pads[0]=M.frame(n); n.runFrame(); }
   chk(`known-bad: predictions sabotaged by +40 px: she called ${M.surprises}/${M.decisions} of them surprises`, M.decisions>=10&&M.surprises>=.9*M.decisions); }
+// v3.13 THE GRADIENT OF CHOICE
+{ const L=A.M.log, all=L.flatMap(e=>e.grad), ints=all.every(([b,v,w])=>Number.isInteger(v)&&v>=-13&&v<=13&&Number.isInteger(w)&&w>=1&&w<=13);
+  const kinds=new Set(L.map(e=>e.grad.map(g=>g[1]+'x'+g[2]).join('|'))); const steps=new Set(all.map(g=>g[1]));
+  console.log('  values used: '+[...steps].sort((a,b)=>a-b).map(v=>(v<0?'−':'+')+'.'+String(Math.abs(v)).padStart(2,'0')).join(' ')+' · certainty now: '+[...A.M.sure].map(([b,w])=>MIND_NAMES[b]+' .'+String(w).padStart(2,'0')).join(' '));
+  chk(`the gradient lives on the ±.01..±.13 scale (every value a whole step, certainty .01-.13) and is DYNAMIC: ${kinds.size} different gradients over ${L.length} decisions, ${steps.size} different values`, ints&&kinds.size>=10&&steps.size>=5);
+  const sh=L.filter(e=>e.margin<A.M.steep), st=L.filter(e=>e.margin>=A.M.steep), mp=a=>a.reduce((t,e)=>t+e.hes,0)/Math.max(1,a.length);
+  chk(`steepness decides hesitation: after a shallow gradient she paused ${(mp(sh)/60).toFixed(2)} s on average (${sh.length}), after a steep one ${(mp(st)/60).toFixed(2)} s (${st.length})`, sh.length>=2&&st.length>=2&&mp(sh)>mp(st)); }
+{ const share=(M)=>{ const L=M.log; return L.filter(e=>e.b===0x80).length/Math.max(1,L.length); };
+  const n=toMap(), M=mind(n); const f0=M.find.bind(M); M.find=(x,ref)=>{ const T=f0(x,ref); return (T&&x!==M.sim&&M.choice&&M.choice.b===0x80)?{...T,cx:T.cx+40}:T; };
+  for(let f=0;f<FR;f++){ n.pads[0]=M.frame(n); n.runFrame(); }
+  const late=M.log.slice(Math.floor(M.log.length/2)); const lateShare=late.filter(e=>e.b===0x80).length/Math.max(1,late.length);
+  const R0=A.M.log.filter(e=>e.b===0x80), Rs=late.filter(e=>e.b===0x80), mh=a=>a.reduce((t,e)=>t+e.hes,0)/Math.max(1,a.length);
+  // ties in value: did the surer option win?
+  const ties=M.log.filter(e=>e.grad.length>1&&e.grad[0][1]===e.grad[1][1]); const sureWon=ties.filter(e=>{ const ch=e.grad.find(g=>g[0]===e.b); return ch&&ch[2]===Math.max(...e.grad.filter(g=>g[1]===ch[1]).map(g=>g[2])); }).length;
+  console.log(`  (DEAD, kept: "low certainty makes her avoid RIGHT" — she still chose RIGHT on ${(100*lateShare).toFixed(0)}% of later decisions vs ${(100*share(A.M)).toFixed(0)}% normally: v x w pulls a doubtful option to 0, and in a corridor the only other way is back, below 0)`);
+  chk(`known-bad for certainty: every RIGHT prediction made to miss -> certainty in RIGHT fell to .${String(M.sureOf(0x80)).padStart(2,'0')}; RIGHT decisions now pause ${(mh(Rs)/60).toFixed(2)} s vs ${(mh(R0)/60).toFixed(2)} s normally; where values tied, the surer option won ${sureWon}/${ties.length}`, M.sureOf(0x80)<=3&&mh(Rs)>mh(R0)+3&&ties.length>=3&&sureWon===ties.length); }
 console.log(`  ${res.filter(Boolean).length} LIT / ${res.length-res.filter(Boolean).length} DEAD`); process.exit(res.every(Boolean)?0:1);

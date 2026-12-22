@@ -914,3 +914,24 @@ The user, on v3.12: "kind of but no, a lot of pausing and stuff lol". She stoppe
 **Caught on the way**
 1. At one moment nothing moved her within 8 frames, but RIGHT and DOWN did within 24. The game takes a beat before it listens. Fixed: she looks longer before giving up.
 2. My test's truth for "this button does nothing" was "her position doesn't change". At a doorway the game carries her into the level by itself, whatever she presses. The right truth is REACH's own: "ends the same as pressing nothing". That was the test's fault, not hers.
+
+## v3.13: the gradient of choice (2026-12-22)
+The user: "the {-+{.01-.13}} should be dynamic lol" … "its not a room value, its the gradient of choice".
+
+**Superseded:** v3.7 REASON13 used the ±13 tensor as fixed room addresses. That reading is retired; REASON13 stays in the code, labelled superseded. The tensor now lives inside MIND, recomputed every decision:
+- **Value v(b) ∈ ±.01…±.13:** how much better (+) or worse (−) button b looks than the average option, one step per 0.05 of score; 0 = the gap.
+- **Certainty w(b) ∈ .01….13:** how often her predictions for b came true. +1 step for a hit, −3 for a surprise.
+- **Choice e = v × w / .13**, the outer product read along her options. Ties go to the surer option, then to the score.
+- **Steepness = e₁ − e₂.** Below 2 steps (shallow) she hesitates and looks twice as far. She also hesitates when she's **unsure** of her favourite (certainty ≤ .04). Steep: she goes.
+- The page draws it live: one bar per button from −.13 to +.13, brightness = certainty, the chosen one boxed, steepness underneath.
+
+**Results.** `t_mind.js` 10/0 · `t_mind_page.py` 9/0.
+- It's dynamic: 86 different gradients over 251 decisions, 15 different values from −.08 to +.08 (node); 34–66 different gradients in a minute on the page. Every value is a whole step on the scale.
+- Steepness decides hesitation: after a shallow gradient she paused 0.10 s on average, after a steep one 0.00 s.
+- Certainty learns from real surprises: unsabotaged, her RIGHT predictions inside the level missed and her certainty in RIGHT fell to .01 by itself, then recovered.
+- **Known-bad (RIGHT sabotaged so every RIGHT prediction misses):** certainty in RIGHT fell to .01. RIGHT decisions then paused 0.20 s against 0.08 s normally. Where values tied, the surer option won 64/64.
+- **DEAD, kept:** "low certainty makes her avoid RIGHT". She still chose RIGHT on 50% of later decisions (31% normally). v × w pulls a doubtful option toward 0, but in a corridor the only other way is back, which is below 0. Doubt slows her down; it doesn't turn her around.
+- Still holding from v3.12.1: moving 80–82% of frames, 4 pauses in 154 decisions on the page, predictions 238/251 (node) and 153/154 (page).
+- Cost: on this start she no longer reached the level in 6000 frames (v3.12.1 did, at frame 834). Choosing by value × certainty took a different path.
+
+**Caught on the way:** with both values at the gap (0), v × w was 0 for both, and she kept choosing a button at certainty .01 over one at .13. Ties now go to the surer option.

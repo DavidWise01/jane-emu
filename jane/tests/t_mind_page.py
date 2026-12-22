@@ -25,6 +25,12 @@ with sync_playwright() as p:
     else: chk(f"HESITATE on the page: close calls {len(cl)} averaged {sum(cl)/len(cl)/60:.2f} s, clear {len(cr)} averaged {sum(cr)/max(1,len(cr))/60:.2f} s", len(cr)>=1 and sum(cl)/len(cl)>sum(cr)/len(cr))
     sur=pg.evaluate("__jane.THINK.m.journal.filter(t=>t.includes('surprise'))"); print('    her surprises:',sur[:3])
     chk('she never pressed a button she had just seen change nothing', all(e['b'] not in e['drop'] for e in L))
+    gr=pg.evaluate("(()=>{ const m=__jane.THINK.m; const L=m.log; return {n:new Set(L.map(e=>e.grad.map(g=>g[1]+'x'+g[2]).join('|'))).size, ok:L.every(e=>e.grad.every(([b,v,w])=>Number.isInteger(v)&&v>=-13&&v<=13&&w>=1&&w<=13)), px:(()=>{ const d=document.getElementById('gradC').getContext('2d').getImageData(0,0,520,126).data; let k=0; for(let i=0;i<d.length;i+=4) if(d[i]>150||d[i+2]>150) k++; return k; })() }; })()")
+    chk(f"v3.13 the gradient of choice on the page: {gr['n']} different gradients, every value on the ±.01-.13 scale, drawn ({gr['px']} lit px)", gr['n']>=5 and gr['ok'] and gr['px']>200)
+    try:
+        pg.wait_for_function("(()=>{ const m=__jane.THINK.m, P=m.cur; return P&&P.margin>=m.steep&&P.out&&P.out.length>=2; })()",timeout=20000); pg.wait_for_timeout(150)
+    except Exception: print('    (no steep two-way moment in 20 s for the picture)')
+    pg.locator('#gradC').screenshot(path='/tmp/grad.png')
     pg.locator('#trk').screenshot(path='/tmp/trk_mind.png')
     pg.click('#thinkGo'); chk('STOP THINKING hands the console back to the explorer', not pg.evaluate('__jane.THINK.on') and pg.evaluate('__jane.NAV.on'))
     chk('no page errors', not errs); [print('   ',e) for e in errs[:4]]

@@ -706,7 +706,22 @@ class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; t
 const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B'};
 class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(()=> 'screen'); this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
     this.flow=o.flow!==false; this.reach=new Reach(); this.her=null; this.phase='idle'; this.plan=null; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0;
-    this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy=''; }
+    this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy='';
+    this.unit=o.unit||0.05; this.steep=o.steep??2; this.sure=new Map(); this.sure0=o.sure0||7; }
+  // v3.13 the user: "the {-+{.01-.13}} should be dynamic lol ... its not a room value, its the gradient of choice". REASON13 (v3.7) used the
+  // tensor as fixed room addresses; that reading is superseded. Now, every decision:
+  //   VALUE v(b)   in +-.01..+-.13: how much better (+) or worse (-) button b looks than the average option, one step per `unit` of score
+  //                (0 = the gap: no lean). Recomputed every decision from what she sees and imagines.
+  //   CERTAINTY w(b) in .01..13: how often her predictions for b came true (+1 step a hit, -3 a surprise). Learned, so it moves too.
+  //   CHOICE       e(b) = v(b) x w(b) / .13, the outer product read along the options; she takes the largest.
+  //   STEEPNESS    e1 - e2. Shallow (< `steep` steps): she hesitates and looks twice as far. Steep: she goes at once.
+  sureOf(b){ return this.sure.get(b)??this.sure0; }
+  gradient(out){ const n=out.length, mean=out.reduce((t,o)=>t+o.s,0)/Math.max(1,n);
+    for(const o of out){ o.v=Math.max(-13,Math.min(13,Math.round((o.s-mean)/this.unit))); o.w=this.sureOf(o.b); o.e=o.v*o.w/13; }
+    // equal e: the SURER option wins, then the score (fixed: with both values at the gap, v x w was 0 for both and she kept choosing a
+    // button at certainty .01 over one at .13)
+    out.sort((a,b)=>b.e-a.e||b.w-a.w||b.s-a.s); return out.length>1?out[0].e-out[1].e+(out[0].e===out[1].e?(out[0].w-out[1].w)/13:0):13; }
+  gtext(o){ const f=x=>(x<0?'−':'+')+'.'+String(Math.abs(x)).padStart(2,'0'); return (MIND_NAMES[o.b]||o.b)+' '+(o.v===0?' 0  ':f(o.v))+'×.'+String(o.w).padStart(2,'0'); }
   key(room,x,y){ return room+':'+(x>>3)+','+(y>>3); }
   find(n,ref){ const r=ref||this.her; if(!r) return null; const m=memOf(n); let best=null, bs=1e9; for(const T of oamThings(m.oam,m.tall)){ const d=Math.abs(T.cx-r.cx)+Math.abs(T.cy-r.cy);
       const sc=d-(r.slots&&T.slots.some(k=>r.slots.has(k))?40:0)-(T.pal===r.pal?10:0); if(sc<bs){ bs=sc; best=T; } } return best; }
@@ -734,8 +749,9 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(()=> 'screen')
       if(end){ const T=this.find(sim,it.ref), room=this.room(sim); const x=T?T.cx:P.her.cx, y=T?T.cy:P.her.cy; const m=memOf(sim);
         const o={b:it.b,H:it.f,x,y,room,door:room!==P.room0,moved:Math.abs(x-P.her.cx)+Math.abs(y-P.her.cy),key:this.key(room,x,y),end:sim.save(),mem:{oam:Uint8Array.from(m.oam),tall:m.tall},T}; o.s=this.score(o);
         const prev=P.out.findIndex(p=>p.b===o.b); if(prev>=0) P.out[prev]={...o,H:P.out[prev].H,end:P.out[prev].end,mem:P.out[prev].mem,x:P.out[prev].x,y:P.out[prev].y,room:P.out[prev].room,T:P.out[prev].T,s:o.s}; else P.out.push(o); P.q.shift(); } }
-    if(P.q.length) return; P.out.sort((a,b)=>b.s-a.s); const m=P.out.length>1?P.out[0].s-P.out[1].s:1;
-    if(m<this.tie&&!P.ext&&P.out.length>1){ P.ext=true; P.q=P.out.slice(0,2).map(o=>({b:o.b,f:0,Hmax:Math.min(240,o.H*2),moved:false,still:0})); return; }   // a close call: look twice as far
+    if(P.q.length) return; const m=this.gradient(P.out);
+    // also hesitate when she does not trust the prediction of the option she is about to take (certainty <= .04)
+    P.unsure=P.out[0].w<=4; P.unsureW=P.out[0].w; P.unsureB=P.out[0].b; if((m<this.steep||P.unsure)&&!P.ext&&P.out.length>1){ P.ext=true; P.q=P.out.slice(0,2).map(o=>({b:o.b,f:0,Hmax:Math.min(240,o.H*2),moved:false,still:0})); return; }   // a close call: look twice as far
     P.choice=P.out[0]; P.margin=m; P.done=true; }
   frame(real){ this.f++; if(this.plan&&!this.plan.done) this.advance(this.per);
     if(this.phase==='act'){ const c=this.choice; if(this.af<c.H){ const pad=this.af<this.hold?c.b:0; this.af++; return pad; } this.reflect(real); }
@@ -743,17 +759,17 @@ class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(()=> 'screen')
     if(this.wait>0){ this.wait--; this.pauseF++; return 0; }
     if(!this.her){ return 0; }
     if(!this.plan){ const m0=memOf(real); this.startPlan(real.save(),{...this.her},this.room(real),{oam:Uint8Array.from(m0.oam),tall:m0.tall}); this.pauseWhy=this.pauseWhy||'looking'; }
-    const P=this.plan; if(!P.done){ this.pauseF++; if(P.ext) this.pauseWhy='close call'; else if(P.longer) this.pauseWhy='nothing answers yet: looking longer'; return 0; }
+    const P=this.plan; if(!P.done){ this.pauseF++; if(P.ext) this.pauseWhy=P.unsure?'unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': certainty .'+String(P.unsureW).padStart(2,'0'):'shallow gradient'; else if(P.longer) this.pauseWhy='nothing answers yet: looking longer'; return 0; }
     if(P.none){ if(this.f-this.idleSaid>300){ this.say('at '+this.pos(P.her)+' my buttons change nothing here; I wait'); this.idleSaid=this.f; } this.plan=null; this.wait=30; this.pauseWhy='obstacle'; return 0; }
     // act now
     const c=P.choice; this.choice=c; this.cur=P; this.her=P.her; this.af=0; this.phase='act'; this.pause=this.pauseF; this.why=this.pauseF>2?(this.pauseWhy||'looking'):''; this.pauseF=0; this.pauseWhy='';
     this.plan=null; if(this.flow){ this.startPlan(c.end,this.asHer(c.T)||{...P.her,cx:c.x,cy:c.y},c.room,c.mem); this.plan.forChoice=c; }   // think while walking
     const pad=this.af<this.hold?c.b:0; this.af++; return pad; }
   reflect(real){ const c=this.choice, P=this.cur, T=this.find(real,{...P.her,cx:c.x,cy:c.y}), room=this.room(real); const x=T?T.cx:-1, y=T?T.cy:-1; const key=this.key(room,x,y);
-    const hit=!!T&&Math.abs(x-c.x)+Math.abs(y-c.y)<=4&&room===c.room; this.decisions++; if(hit) this.hits++; else this.surprises++; this.visits.set(key,(this.visits.get(key)||0)+1); if(T) this.setHer(T);
+    const hit=!!T&&Math.abs(x-c.x)+Math.abs(y-c.y)<=4&&room===c.room; this.decisions++; if(hit) this.hits++; else this.surprises++; this.sure.set(c.b,hit?Math.min(13,this.sureOf(c.b)+1):Math.max(1,this.sureOf(c.b)-3)); this.visits.set(key,(this.visits.get(key)||0)+1); if(T) this.setHer(T);
     if(!hit&&this.plan&&this.plan.forChoice===c){ this.plan=null; this.pauseWhy='surprise'; }   // the next plan was made for a place she did not reach
-    const weighed=P.out.map(o=>(MIND_NAMES[o.b]||o.b)+' '+o.s.toFixed(2)).join(' · ');
-    this.log.push({hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
-    this.say('at '+this.pos(P.her)+(this.pause>2?' I stopped '+(this.pause/60).toFixed(1)+' s ('+this.why+') and':'')+' weighed '+weighed+(P.ext?' (close: I looked twice as far)':'')+'; chose '+(MIND_NAMES[c.b]||c.b)+'; expected '+Math.round(c.x)+','+Math.round(c.y)+(c.door?' through a door':'')+'; got '+(T?Math.round(x)+','+Math.round(y):'lost sight of me')+(hit?' ✓':' ✗ surprise: I stop and look again'));
+    const weighed=P.out.map(o=>this.gtext(o)).join(' · ');
+    this.log.push({grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
+    this.say('at '+this.pos(P.her)+(this.pause>2?' I stopped '+(this.pause/60).toFixed(1)+' s ('+this.why+') and':'')+' weighed '+weighed+(P.ext?(P.unsure?' (unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': I looked twice as far)':' (shallow: I looked twice as far)'):' (steep)')+'; chose '+(MIND_NAMES[c.b]||c.b)+'; expected '+Math.round(c.x)+','+Math.round(c.y)+(c.door?' through a door':'')+'; got '+(T?Math.round(x)+','+Math.round(y):'lost sight of me')+(hit?' ✓':' ✗ surprise: I stop and look again'));
     this.phase='idle'; } }
 if(typeof module!=='undefined') module.exports={Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
