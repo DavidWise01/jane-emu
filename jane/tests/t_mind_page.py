@@ -14,9 +14,11 @@ with sync_playwright() as p:
     pg.wait_for_function('__jane.nes.ram[0x10]===2&&__jane.NAV.nav.vw.mine',timeout=120000); pg.wait_for_timeout(3000)
     pg.click('#thinkGo'); pg.evaluate("window.__cells=new Set(); setInterval(()=>__cells.add(__jane.nes.ram[0]+','+__jane.nes.ram[1]),100)")
     pg.wait_for_timeout(60000)
-    st=pg.evaluate("({d:__jane.THINK.m.decisions,h:__jane.THINK.m.hits,s:__jane.THINK.m.surprises,cells:__cells.size,log:__jane.THINK.m.log.map(e=>({hes:e.hes,ext:e.ext,b:e.b,drop:e.dropped})),nav:__jane.NAV.on,j:document.getElementById('thinkJ').textContent,s0:document.getElementById('thinkS').textContent})")
+    st=pg.evaluate("({d:__jane.THINK.m.decisions,h:__jane.THINK.m.hits,s:__jane.THINK.m.surprises,cells:__cells.size,log:__jane.THINK.m.log.map(e=>({hes:e.hes,ext:e.ext,b:e.b,drop:e.dropped,why:e.why})),nav:__jane.NAV.on,j:document.getElementById('thinkJ').textContent,s0:document.getElementById('thinkS').textContent})")
     print('   ',st['s0']); print('    '+st['j'].replace('\n','\n    ')[:900])
     chk(f"THINK drives the real console: {st['d']} decisions in 60 s, {st['cells']} maze cells visited, the explorer is off ({not st['nav']})", st['d']>=20 and st['cells']>=8 and not st['nav'])
+    mv=pg.evaluate("(()=>{ const M=__jane.TRK.motion, z=__jane.THINK.mv0; return (M.moving-z.m)/Math.max(1,M.frames-z.f); })()"); L0=st['log']; npz=sum(1 for e in L0 if e['hes']>2)
+    chk(f"v3.12.1 MOVING most of the time on the page: {100*mv:.0f}% of frames while thinking, {npz} pauses in {len(L0)} decisions", mv>=.6 and npz<=.35*max(1,len(L0)))
     chk(f"REFLECT on the page: {st['h']}/{st['d']} predictions came true", st['d']>0 and st['h']>=.9*st['d'])
     L=st['log']; cl=[e['hes'] for e in L if e['ext']]; cr=[e['hes'] for e in L if not e['ext']]
     if not cl: print('    (no close call this run: HESITATE cannot be compared on the page; t_mind.js checks it on a fixed seed)')

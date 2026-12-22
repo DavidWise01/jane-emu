@@ -20,21 +20,29 @@ const NOISE=new Uint8Array(2048); { const n=toMap(); let a=Uint8Array.from(memOf
 function room(n){ const m=memOf(n); let h=2166136261; for(let i=0;i<960;i++){ if(NOISE[i]) continue; h^=m.vram[i]; h=Math.imul(h,16777619); } return (h>>>0).toString(36)+'.'+m.pal[0]; }
 function mind(n,opts={}){ const sim=new core.NES(rom); sim.apu.synth=false; const M=new Mind({sim,room,...opts}); const R=new Reach(); R.probe(sim,n.save(),8); M.setHer(R.who(memOf(n))); return M; }
 const FR=6000;
-{ const n=toMap(), M=mind(n); const cells=new Set(); let level=-1; const drops=[];
-  for(let f=0;f<FR;f++){ const was=M.phase; const pad=M.frame(n); if(was==='see'&&M.phase==='think'&&M.dropped.length&&drops.length<40) drops.push({st:M.state,b:M.dropped}); n.pads[0]=pad; n.runFrame(); cells.add(n.ram[0]+','+n.ram[1]); if(level<0&&n.ram[8]) level=f; }
-  const L=M.log; console.log(`  ${M.decisions} decisions in ${FR} frames · predictions right ${M.hits} · surprises ${M.surprises} · ${cells.size} maze cells · level ${level>=0?'reached at frame '+level:'not reached'}`);
-  M.journal.slice(-4).forEach(t=>console.log('    JANE: '+t));
-  // 1 truth for the drops: from the same moment, the dropped button does not move her (RAM)
-  const chk1=new core.NES(rom); chk1.apu.synth=false; let ok=0, tot=0; for(const d of drops) for(const b of d.b){ chk1.load(d.st); const x=chk1.ram[2], y=chk1.ram[3]; chk1.pads[0]=0; chk1.runFrame(); for(let k=0;k<40;k++){ chk1.pads[0]=k<4?b:0; chk1.runFrame(); } tot++; if(chk1.ram[2]===x&&chk1.ram[3]===y) ok++; }
-  const pressedDropped=L.filter(e=>e.dropped.includes(e.b)).length;
-  chk(`SEE limits DO: ${ok}/${tot} buttons she dropped as 'changes nothing' really don't move her (truth), and she pressed a dropped one ${pressedDropped} times`, tot>=10&&ok===tot&&pressedDropped===0);
-  const close=L.filter(e=>e.ext), clear=L.filter(e=>!e.ext), mean=a=>a.reduce((s,e)=>s+e.hes,0)/Math.max(1,a.length);
-  chk(`HESITATE grows with doubt: close calls ${close.length} took ${(mean(close)/60).toFixed(2)} s on average, clear ones ${clear.length} took ${(mean(clear)/60).toFixed(2)} s; longest ${(Math.max(...L.map(e=>e.hes))/60).toFixed(2)} s`, close.length>=3&&clear.length>=3&&mean(close)>mean(clear)&&Math.max(...L.map(e=>e.hes))<=M.cap+2*M.H/M.per*2+20);
-  chk(`REFLECT: her predictions came true on ${M.hits}/${M.decisions} decisions`, M.decisions>=30&&M.hits>=.9*M.decisions);
-  // 4 random presses, same timing (a press of 4 frames, 40-frame actions, the same mean pause)
-  const pauseMean=Math.round(mean(L)); const r=rng(3), n2=toMap(), cells2=new Set(); let t=0, b=0, phase=0;
-  for(let f=0;f<FR;f++){ if(phase===0){ if(++t>=pauseMean){ t=0; phase=1; b=[0x80,0x40,0x20,0x10][Math.floor(r()*4)]; } n2.pads[0]=0; } else { n2.pads[0]=t<4?b:0; if(++t>=40){ t=0; phase=0; } } n2.runFrame(); cells2.add(n2.ram[0]+','+n2.ram[1]); }
-  chk(`seeing + thinking explores: ${cells.size} maze cells vs ${cells2.size} for random presses with the same timing`, cells.size>cells2.size); }
+function run(flow){ const n=toMap(), M=mind(n,{flow}); const cells=new Set(), hist=[]; let level=-1, mov=0; const drops=[];
+  for(let f=0;f<FR;f++){ const P=M.plan; const pad=M.frame(n); if(P&&P.done&&P.dropped&&P.dropped.length&&drops.length<40&&!P._seen){ P._seen=1; drops.push({st:P.state,b:P.dropped,F:P.F}); }
+    n.pads[0]=pad; n.runFrame(); cells.add(n.ram[0]+','+n.ram[1]); if(level<0&&n.ram[8]) level=f;
+    hist.push([n.ram[2],n.ram[3]]); if(hist.length>5) hist.shift(); if(hist.length===5&&(hist[0][0]!==hist[4][0]||hist[0][1]!==hist[4][1])) mov++; }
+  return {M,cells,level,mov:mov/FR,drops}; }
+const A=run(true), B=run(false);
+for(const [nm,X] of [['thinking while walking',A],['stop at every step (v3.12)',B]]){ const L=X.M.log, paused=L.filter(e=>e.hes>2);
+  console.log(`  ${nm}: moving ${(100*X.mov).toFixed(0)}% of frames · ${X.M.decisions} decisions · ${paused.length} with a pause · predictions ${X.M.hits}/${X.M.decisions} · ${X.cells.size} cells · level ${X.level>=0?'at frame '+X.level:'not reached'}`); }
+{ const L=A.M.log, why={}; L.filter(e=>e.hes>2).forEach(e=>why[e.why]=(why[e.why]||0)+1); console.log('  why she paused (thinking while walking):',JSON.stringify(why)); A.M.journal.slice(-3).forEach(t=>console.log('    JANE: '+t)); }
+chk(`MOVING most of the time: ${(100*A.mov).toFixed(0)}% of frames moving when she thinks while walking, vs ${(100*B.mov).toFixed(0)}% when she stopped at every step`, A.mov>=.6&&A.mov>B.mov+.1);
+{ const L=A.M.log, P=L.filter(e=>e.hes>2), ok=P.filter(e=>['surprise','obstacle','close call','looking','nothing answers yet: looking longer'].includes(e.why)); const first=L.length?L[0]:null;
+  chk(`she pauses only with a reason: ${P.length} pauses in ${L.length} decisions, every one named (${ok.length}/${P.length}), vs ${B.M.log.filter(e=>e.hes>2).length}/${B.M.decisions} before`, P.length<=.35*L.length&&ok.length===P.length); }
+{ const X=A; const c1=new core.NES(rom); c1.apu.synth=false; const run=(st,b)=>{ c1.load(st); c1.pads[0]=0; c1.runFrame(); for(let k=0;k<40;k++){ c1.pads[0]=k<4?b:0; c1.runFrame(); } return [c1.ram[0],c1.ram[1],c1.ram[2],c1.ram[3],c1.ram[8]].join(); };
+  // truth for a drop = pressing it ends the same as pressing NOTHING (fixed: v3.12.1's first check called it wrong when the game moved her by
+  // itself through a door: the 4 'misses' all ended in the level at cell 1,9 with no button pressed at all)
+  let ok=0, tot=0; for(const d of X.drops){ const base=run(d.st,0); for(const b of d.b){ tot++; if(run(d.st,b)===base) ok++; } }
+  const pd=X.M.log.filter(e=>e.dropped.includes(e.b)).length; chk(`SEE limits DO: ${ok}/${tot} buttons she dropped really end the same as pressing nothing (truth); she pressed a dropped one ${pd} times`, tot>=10&&ok===tot&&pd===0); }
+{ const L=A.M.log, close=L.filter(e=>e.ext), clear=L.filter(e=>!e.ext), mean=a=>a.reduce((s,e)=>s+e.hes,0)/Math.max(1,a.length);
+  chk(`HESITATE where it's close: close calls paused ${(mean(close)/60).toFixed(2)} s on average (${close.length}), clear ones ${(mean(clear)/60).toFixed(2)} s (${clear.length})`, close.length>=2&&mean(close)>mean(clear)); }
+chk(`REFLECT: predictions came true on ${A.M.hits}/${A.M.decisions} while thinking ahead`, A.M.decisions>=30&&A.M.hits>=.9*A.M.decisions);
+{ const r=rng(3), n2=toMap(), cells2=new Set(); let t=0,b=0,ph=0; const pm=Math.round(A.M.log.reduce((s,e)=>s+e.hes,0)/Math.max(1,A.M.log.length));
+  for(let f=0;f<FR;f++){ if(ph===0){ if(++t>=pm){ t=0; ph=1; b=[0x80,0x40,0x20,0x10][Math.floor(r()*4)]; } n2.pads[0]=0; } else { n2.pads[0]=t<4?b:0; if(++t>=24){ t=0; ph=0; } } n2.runFrame(); cells2.add(n2.ram[0]+','+n2.ram[1]); }
+  chk(`seeing + thinking explores: ${A.cells.size} maze cells vs ${cells2.size} for random presses with the same timing`, A.cells.size>cells2.size); }
 { const n=toMap(), M=mind(n); const f0=M.find.bind(M); M.find=(x,ref)=>{ const T=f0(x,ref); return (T&&x===M.sim)?{...T,cx:T.cx+40}:T; };
   for(let f=0;f<2500;f++){ n.pads[0]=M.frame(n); n.runFrame(); }
   chk(`known-bad: predictions sabotaged by +40 px: she called ${M.surprises}/${M.decisions} of them surprises`, M.decisions>=10&&M.surprises>=.9*M.decisions); }

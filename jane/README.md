@@ -890,3 +890,27 @@ He's right. REACH, MOTION and TRACK saw, but her hands were driven by a separate
 1. The test's room fingerprint read an animated HUD row as a new room every look: 60/77 exact predictions were called "surprises through a door". Fixed by ignoring bytes that change by themselves, the same as her eye's noise mask.
 2. Her journal printed where she ended up as where she started.
 3. After the door into the level, following by nearness picked the wrong sprite: a run of surprises 20–40 px off. Fixed by re-identifying her from every SEE probe.
+
+### v3.12.1: she thinks while she walks (2026-12-22)
+The user, on v3.12: "kind of but no, a lot of pausing and stuff lol". She stopped at every step: 159/159 decisions had a pause, and she was moving 50% of the time.
+
+**Now** the next decision is planned in the copy of the game from where she **expects to land**, while the current move plays out on the real console.
+- When a move ends as predicted, she goes straight on.
+- She stops only for a reason, and names it in her journal:
+  - a **surprise**: the plan was for a place she didn't reach;
+  - **nothing answers yet**: every button looked dead within 8 frames, so she looks 24, then 72 frames;
+  - an **obstacle**: still nothing;
+  - a **close call**: the extra look outlasts the move.
+- Each move is imagined until she settles, not a fixed 40 frames.
+
+**Results.** `t_mind.js` 7/0 · `t_mind_page.py` 8/0.
+- **Moving 80% of frames** (node) and **81%** (page), against 51% for the stop-at-every-step version on the same start.
+- **5 pauses in 252 decisions** (node) and 4 in 149 (page), every one named. Before: 161/161.
+- Predictions came true 251/252 (node) and 148/149 (page).
+- She explored **71 maze cells** in 6000 frames (84 on the page in a minute) and **reached the level at frame 834**. The stop-at-every-step version never reached it.
+- SEE limits DO: 158/158 dropped buttons end the same as pressing nothing.
+- Known-bad: sabotaged predictions were called surprises 54/54.
+
+**Caught on the way**
+1. At one moment nothing moved her within 8 frames, but RIGHT and DOWN did within 24. The game takes a beat before it listens. Fixed: she looks longer before giving up.
+2. My test's truth for "this button does nothing" was "her position doesn't change". At a doorway the game carries her into the level by itself, whatever she presses. The right truth is REACH's own: "ends the same as pressing nothing". That was the test's fault, not hers.
