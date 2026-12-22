@@ -694,4 +694,44 @@ class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; t
     else { this.still++; if(this.still===this.settle) this.decide=true; }
     this.timeline.push(mv?1:0); if(this.timeline.length>600) this.timeline.shift(); return mv; }
   stats(){ const P=this.ponders, n=P.length, mean=n?P.reduce((s,x)=>s+x,0)/n:0; return {moving:this.frames?this.moving/this.frames:0, ponders:n, meanPonder:mean/60, longest:n?Math.max(...P)/60:0, over:this.over, now:this.still}; } }
-if(typeof module!=='undefined') module.exports={Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+// ---- MIND (v3.12, the user: "theres a disconnect between what jane can see and what she does lol, a carbon can hesitate and reflect on
+// their decision"). Her panels SAW (REACH, MOTION, TRACK) but her hands were driven by a separate explorer that never read them. MIND joins
+// them into one loop, run on the real console, one decision at a time:
+//   SEE      at a pause, a REACH probe: buttons that change nothing here are dropped (what she sees limits what she does)
+//   HESITATE each remaining button is imagined in a copy of the game; she predicts where she ends up and scores it (new places score
+//            higher). If the best two are close she looks again, twice as far ahead: hesitation grows with doubt. The real game keeps
+//            running while she thinks (pad released), so a long think can make her prediction stale: that is the price of hesitating.
+//   ACT      the chosen button, pressed on the real console exactly as imagined
+//   REFLECT  where she really ended up vs where she predicted; a miss is a SURPRISE, written in her journal, and she looks again at once
+const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B'};
+class Mind{ constructor(o={}){ this.sim=o.sim; this.room=o.room||(()=> 'screen'); this.H=o.H||40; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
+    this.reach=new Reach(); this.her=null; this.phase='idle'; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0; this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; }
+  key(room,x,y){ return room+':'+(x>>3)+','+(y>>3); }
+  find(n,ref){ const r=ref||this.her; if(!r) return null; const m=memOf(n); let best=null, bs=1e9; for(const T of oamThings(m.oam,m.tall)){ const d=Math.abs(T.cx-r.cx)+Math.abs(T.cy-r.cy);
+      const sc=d-(r.slots&&T.slots.some(k=>r.slots.has(k))?40:0)-(T.pal===r.pal?10:0); if(sc<bs){ bs=sc; best=T; } } return best; }
+  setHer(T){ if(T) this.her={cx:T.cx,cy:T.cy,slots:new Set(T.slots),pal:T.pal}; }
+  score(o){ return 1/(1+(this.visits.get(o.key)||0)) + (o.door?0.5:0) + (o.moved>0?0.1:0); }
+  // one call per REAL frame, before that frame runs: returns the pad to hold for it
+  frame(real){ this.f++;
+    if(this.phase==='idle'){ if(this.wait>0){ this.wait--; return 0; } if(!this.her) return 0; this.state=real.save(); this.room0=this.room(real); this.t0=this.f; const m0=memOf(real); this.mem0={oam:Uint8Array.from(m0.oam),tall:m0.tall}; this.reach.start(this.sim,this.state,8); this.phase='see'; return 0; }
+    // v3.12 identity from SEEING: each probe re-finds her as the sprite her presses move (fixed: after a door her sprite jumps, and following
+    // by nearness picked the wrong one; on the page that gave a run of surprises 20-40 px off inside the level)
+    if(this.phase==='see'){ if(!this.reach.tick(this.per)) return 0; { const w=this.reach.who(this.mem0); if(w) this.setHer(w); } this.from=this.pos(); const c=[...this.reach.byBtn].filter(([b,n])=>n>0).map(([b])=>b);
+      if(!c.length){ if(this.f-this.idleSaid>300){ this.say('at '+this.pos()+' my buttons change nothing here; I wait'); this.idleSaid=this.f; } this.phase='idle'; this.wait=30; return 0; }
+      this.dropped=[...this.reach.byBtn].filter(([b,n])=>n===0).map(([b])=>b); this.q=c.map(b=>({b,H:this.H,f:0})); this.out=[]; this.ext=false; this.phase='think'; return 0; }
+    if(this.phase==='think'){ let k=this.per; while(k-->0&&this.q.length){ const it=this.q[0], sim=this.sim; if(it.f===0) sim.load(this.state); sim.pads[0]=it.f<this.hold?it.b:0; sim.runFrame(); it.f++;
+        if(it.f>=it.H){ const T=this.find(sim), x=T?T.cx:this.her.cx, y=T?T.cy:this.her.cy, room=this.room(sim); const o={b:it.b,H:it.H,x,y,room,door:room!==this.room0,moved:Math.abs(x-this.her.cx)+Math.abs(y-this.her.cy),key:this.key(room,x,y)}; o.s=this.score(o);
+          const prev=this.out.findIndex(p=>p.b===o.b); if(prev>=0) this.out[prev]=o; else this.out.push(o); this.q.shift(); } }
+      if(this.q.length) return 0; this.out.sort((a,b)=>b.s-a.s); const m=this.out.length>1?this.out[0].s-this.out[1].s:1;
+      if(m<this.tie&&!this.ext&&this.out.length>1&&this.f-this.t0<this.cap){ this.ext=true; this.q=this.out.slice(0,2).map(o=>({b:o.b,H:this.H*2,f:0})); return 0; }
+      const c=this.out[0]; this.choice=c; this.margin=m; this.hes=this.f-this.t0; this.weighed=this.out.map(o=>(MIND_NAMES[o.b]||o.b)+' '+o.s.toFixed(2)).join(' · '); this.phase='act'; this.af=0; return 0; }
+    if(this.phase==='act'){ const c=this.choice; if(this.af<c.H){ const pad=this.af<this.hold?c.b:0; this.af++; return pad; } this.phase='reflect'; }
+    if(this.phase==='reflect'){ const c=this.choice, T=this.find(real), room=this.room(real); const x=T?T.cx:-1, y=T?T.cy:-1; const key=this.key(room,x,y);
+      const hit=!!T&&Math.abs(x-c.x)+Math.abs(y-c.y)<=4&&room===c.room; this.decisions++; if(hit) this.hits++; else this.surprises++; this.visits.set(key,(this.visits.get(key)||0)+1); if(T) this.setHer(T);
+      this.log.push({hes:this.hes,margin:this.margin,hit,b:c.b,ext:this.ext,dropped:this.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room]}); if(this.log.length>2000) this.log.shift();
+      this.say('at '+this.from+' I weighed '+this.weighed+' for '+(this.hes/60).toFixed(1)+' s'+(this.ext?' (close: I looked twice as far)':'')+'; chose '+(MIND_NAMES[c.b]||c.b)+'; expected '+Math.round(c.x)+','+Math.round(c.y)+(c.door?' through a door':'')+'; got '+(T?Math.round(x)+','+Math.round(y):'lost sight of me')+(hit?' ✓':' ✗ surprise: I look again'));
+      this.phase='idle'; this.wait=hit?0:0; return 0; }
+    return 0; }
+  pos(){ return this.her?Math.round(this.her.cx)+','+Math.round(this.her.cy):'?'; }
+  say(t){ this.journal.push(t); if(this.journal.length>200) this.journal.shift(); } }
+if(typeof module!=='undefined') module.exports={Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};

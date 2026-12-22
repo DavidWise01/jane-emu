@@ -868,3 +868,25 @@ The user, with REACH on SMB3's world map (every direction 0, B 5539): "the chara
 3. Who-from-the-intro picked the intro's sprite, which never paused, so no probe corrected it (72/1052). Fixed by no-identity-from-scene-changes plus a probe every 2 s.
 4. Every remaining miss was inside the level after the black screen: a stale "her". Fixed with the 10-frame lost rule.
 5. Follow alone still swung 777–923 of ~960 between runs. Fixed with the referee: 769/769, 880/880, 879/879.
+
+## v3.12: MIND, see → hesitate → act → reflect (2026-12-22)
+The user: "theres a disconnect between what jane can see and what she does lol, a carbon can hesitate and reflect on their decision".
+
+He's right. REACH, MOTION and TRACK saw, but her hands were driven by a separate explorer that never read them. **THINK** (`nav.js: Mind`; the MIND block on the page) makes one loop on the real console:
+1. **SEE.** At a pause, a REACH probe. Buttons that change nothing here are dropped. The same probe re-identifies her as the sprite her presses move.
+2. **HESITATE.** Each remaining button is imagined in a copy of the game. She predicts where she'll end up and scores it: a new place = higher, a door = bonus, moving beats standing. If the best two are within 0.15, she looks again twice as far ahead, so hesitation grows with doubt. The real game keeps running while she thinks (pad released), so a long think can make a prediction stale.
+3. **ACT.** The chosen button, pressed exactly as imagined.
+4. **REFLECT.** Where she really ended up vs her prediction. A miss is a surprise, written in her journal ("at x,y I weighed … for 0.6 s; chose …; expected …; got … ✗ surprise: I look again"). A cyan cross on the grid marks her predicted spot.
+
+**Results.** `t_mind.js` 5/0 · `t_mind_page.py` 7/0 (twice). Truth is the cartridge's RAM, read only by tests.
+- SEE limits DO: 158/158 buttons she dropped really don't move her. She pressed a dropped button 0 times.
+- HESITATE: close calls took 0.64 s, clear ones 0.28 s. The longest was 0.70 s.
+- REFLECT: predictions came true on 84/84 in node and 54/54 and 42/44 on the page. Both page surprises came after a close call (0.6 s of thinking while the game ran on).
+- She explored 47 maze cells vs 8 for random presses with the same timing.
+- Known-bad: predictions sabotaged by +40 px, and she called 21/21 of them surprises.
+- Not reached: the level, in 6000 frames. Her scores reward new places, not finishing.
+
+**What the controls caught on the way (kept)**
+1. The test's room fingerprint read an animated HUD row as a new room every look: 60/77 exact predictions were called "surprises through a door". Fixed by ignoring bytes that change by themselves, the same as her eye's noise mask.
+2. Her journal printed where she ended up as where she started.
+3. After the door into the level, following by nearness picked the wrong sprite: a run of surprises 20–40 px off. Fixed by re-identifying her from every SEE probe.
