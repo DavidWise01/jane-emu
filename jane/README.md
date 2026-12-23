@@ -1071,3 +1071,21 @@ When Jane actually takes an exploratory detour, she follows up to eight complete
 Jane keeps the latest result for up to 32 distinct combinations of scene, starting tile, button and predicted landing tile. A later result replaces an older one. On a return to a familiar fork she can choose a previously useful turn if the first choice already leads to a visited tile, the alternative is outside her recent path, and the planner still rates it close enough and at least as reliable. The earlier circuit cooldown now applies to speculative reversals on repeated laps. It leaves other local choices available.
 
 Exploration measures new tiles seen by Mind. A similar-looking scene can be mistaken for the same location. A new tile alone cannot establish a better game score. The test in `jane/tests/t_second_cortex.js` combines a generated cartridge replay with a controlled fork where a previously successful detour stops helping.
+
+## v3.20.0 · Competing intentions (2026-12-22)
+
+[Try the fork](https://davidwise01.github.io/jane-emu/jane/#intentions) without loading a cartridge. The three examples use the same options and the same decision function as live play. Only the recent experience changes. The examples leave Jane’s active game, controller and memories alone.
+
+| Example | Leading intention | Choice | Reason |
+| --- | --- | --- | --- |
+| Steady | Familiarity | RIGHT | This turn previously led to a new tile in two moves. |
+| Stuck | Curiosity | UP | After eight moves on familiar ground, an unseen tile is available. |
+| Surprised | Caution | DOWN | After a missed prediction, this button has the highest prediction confidence. |
+
+**RUN** starts the live view. The panel keeps the last close call visible with the three preferences, first impulse, recommendation and actual button. A dash means that intention had no preference. You can explore an example during play and press **Live** to return.
+
+During ordinary exploration Jane compares moves Mind has already simulated. An alternative must stay in the scene, lead away from the recent path, have no current failure or negative route lesson, be within the planner’s close-call margin and meet the existing confidence threshold. Landmarks, doorways, recovery, an active detour and direct requests keep their own handling.
+
+After immediate recovery, a miss within the last four moves in this scene can give the most predictable action priority. An uncertain first choice can do the same. Eight accurately tracked moves in one scene without a new tile favor novelty. Otherwise a previously productive turn can lead when the original destination is familiar. An unseen first choice generally stands. A reliability advantage of at least three points can decide the remaining close calls. Planner order resolves equal preferences.
+
+These are deterministic heuristics. Caution estimates whether a landing will match a prediction. It cannot detect every hazard. The test in `jane/tests/t_second_cortex.js` includes a controlled three-way fork and replays the generated cartridge’s opening fork with different prior experience to check actual button and landing in both modes.

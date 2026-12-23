@@ -98,6 +98,20 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 .cxRoutes b{color:#86f0c5;letter-spacing:.06em}
 #cxRoute{flex:1 1 180px;overflow-wrap:anywhere}
 #cxRecall{color:#8fe8ff;font-size:12px}
+#intentions{margin:14px 0;border-block:1px solid #395257;padding:12px 0;font-size:12px}
+#intentions .innerHead{justify-content:space-between}
+#intentions .innerHead b{font-size:12px;letter-spacing:.07em}
+.cxTabs{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.cxTabs button{padding:7px 10px;border:1px solid #547074;background:transparent;border-radius:7px;color:#d3e6e4;cursor:pointer;font:600 12px var(--mono)}
+.cxTabs button[aria-pressed=true]{background:#d3faeb;color:#113e36;border-color:#d3faeb}
+.cxTabs button:focus-visible{outline:2px solid #ffa67e;outline-offset:2px}
+#cxVotes{margin:9px 0;gap:6px}
+#cxVotes div{background:#142f33;border:1px solid #355057;overflow-wrap:anywhere}
+#cxVotes .lead{background:#19433f;border:1px solid #86f0c5;color:#9bf7cf}
+#cxVotes b{font-size:14px}
+#cxScenario{color:#bed6d4;margin-top:9px;overflow-wrap:anywhere}
+#cxVerdict{font:500 14px/1.45 system-ui,sans-serif;color:#f8f5ec}
+@media(max-width:500px){#cxVotes{grid-template-columns:1fr}#cxVotes div{display:flex;align-items:center;justify-content:space-between}}
 .inner details{font-size:12px;margin-top:10px;color:#c3d6d6}
 .inner summary{cursor:pointer;color:#b8ddd9}
 .inner ol{margin:8px 0;padding-left:22px}.inner li{margin:5px 0}
@@ -112,7 +126,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.19.0</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.20.0</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -133,10 +147,29 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
     <p id="cxVoice">Load a cartridge and press RUN. I’ll look for what I can move.</p>
     <div id="cxResult"></div><div id="cxTurn" hidden></div>
     <div class="cxAskRow"><button id="cxAsk" type="button" disabled>Another way?</button><span id="cxReply" role="status"></span></div>
+    <section id="intentions" aria-label="Competing intentions">
+     <div class="innerHead"><b>COMPETING INTENTIONS</b>
+      <div class="cxTabs" role="group" aria-label="Live decision or example">
+       <button type="button" id="cxLive">Live</button>
+       <span>Example</span>
+       <button type="button" id="cxSteady">Steady</button>
+       <button type="button" id="cxStuck">Stuck</button>
+       <button type="button" id="cxSurprised">Surprised</button>
+      </div>
+     </div>
+     <div id="cxScenario"></div>
+     <div class="innerFlow" id="cxVotes">
+      <div id="cxCuriosity"><small>Curiosity</small><b id="cxCuriosityMove">—</b></div>
+      <div id="cxFamiliarity"><small>Familiarity</small><b id="cxFamiliarityMove">—</b></div>
+      <div id="cxCaution"><small>Caution</small><b id="cxCautionMove">—</b></div>
+     </div>
+     <div id="cxVerdict"></div>
+    </section>
     <div class="cxAskRow cxRoutes"><b>ROUTE MEMORY</b><span id="cxRoute">No detours yet</span><button type="button" id="cxForget" disabled>Forget routes</button></div>
     <div id="cxRecall"></div>
     <div class="innerBottom"><span id="cxStats">Waiting for THINK</span><span id="cxTrace" aria-hidden="true"></span></div>
     <details id="cxDetails"><summary>Recent choices and how this works</summary>
+     <p>Live shows the last close choice I weighed while exploring. Curiosity looks for a new tile, familiarity recalls a helpful turn, and caution favors the most predictable move. A dash means no preference. The examples use one fixed fork and never change my game or memory.</p>
      <p>Green means the move landed as expected. Orange marks a surprise. Blue marks a changed choice. The newest move is on the right.</p>
      <p>I watch up to eight moves after a detour. If I reach a new tile, I may try that turn again on a close call. If I find nothing new, I skip that detour. I remember up to 32 turns this session. Forget routes clears those lessons and any unfinished trial. I keep my map and recent choices.</p>
      <ol id="cxRoutes"></ol>
@@ -1423,7 +1456,7 @@ class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; t
 //   ACT      the chosen button, pressed on the real console exactly as imagined
 //   REFLECT  where she really ended up vs where she predicted; a miss is a SURPRISE, written in her journal, and she looks again at once
 const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B',8:'START',4:'SELECT'};
-// Cortex II, v3.19. This is a small model of Jane's own decisions. It never
+// Cortex II, v3.20. This is a small model of Jane's own decisions. It never
 // presses a button itself, reads the cartridge, or runs another simulation.
 class SecondCortex {
   constructor(mode='guide') {
@@ -1441,6 +1474,7 @@ class SecondCortex {
     this.routes=new Map(); // last 32 distinct evaluated turns, within this THINK session
     this.recall='';
     this.routeEpoch=0;
+    this.lastFork=null;
     this.asked=false;this.reply='';
   }
   routeKey(from,button,to){return JSON.stringify([from,button,to]);}
@@ -1449,6 +1483,38 @@ class SecondCortex {
     this.routes.clear();
     this.trial=null;this.avoidReversing=null;
     this.lesson='';this.recall='';
+    this.lastFork=null;
+  }
+  // Pure decision shared with the cartridge-free example. The first entry
+  // is Mind's preference. Planner order breaks ties within each intention.
+  static weigh(options,{stalled,shaken}){
+    if(options.length<2)return null;
+    const first=options[0];
+    const curiosity=options.find(o=>o.fresh);
+    const familiarity=options.find(o=>o.steps);
+    const sure=options.reduce((a,b)=>b.w>a.w?b:a);
+    const caution=options.some(o=>o.w<sure.w)?sure:null;
+    const name=o=>o?(MIND_NAMES[o.b]||String(o.b)):'—';
+    const votes={Curiosity:name(curiosity),Familiarity:name(familiarity),Caution:name(caution)};
+    function decide(lead,pick,reason){
+      return {lead,button:pick.b,votes,reason,impulse:name(first),advice:name(pick)};
+    }
+    if(caution&&(shaken||first.w<=4)){
+      return decide('Caution',caution,(shaken?'A recent move surprised me. ':'My first move looks uncertain. ')+
+        'I trust my prediction for '+name(caution)+' most.');
+    }
+    if(stalled&&curiosity){
+      return decide('Curiosity',curiosity,'Eight moves without a new tile. '+name(curiosity)+' takes me somewhere I haven’t seen.');
+    }
+    if(!first.fresh&&familiarity){
+      return decide('Familiarity',familiarity,name(familiarity)+' led somewhere new in '+
+        familiarity.steps+(familiarity.steps===1?' move':' moves')+' last time I tried it here.');
+    }
+    if(curiosity===first)return decide('Curiosity',first,'My first choice already points to a new tile.');
+    if(caution&&sure.w-first.w>=3){
+      return decide('Caution',caution,'I’ve been more reliable at predicting '+name(caution)+'.');
+    }
+    return null;
   }
   study(review,to,hit,newPlace){
     if(review.epoch!==this.routeEpoch)return;
@@ -1566,15 +1632,32 @@ class SecondCortex {
         reason='I recognize this path. I see no better way out yet.';
       }
     }
-    // Beyond the short history, revisit a useful branch on a close call.
-    // Keep a fresh first choice ahead of this automatic recall.
-    if(explore&&!alternative&&this.routes.size&&this.sinceTurn>=8&&m.visits.has(target(first))){
-      const known=p.out.find(o=>o!==first&&o.T&&o.room===p.room0&&!repeats(o)&&
-        target(o)!==target(first)&&o.w>=Math.max(5,first.w)&&first.e-o.e<=m.steep&&
-        !failures(o)&&route(o)?.helped);
-      if(known){alternative=known;remembered=route(known);aim='Revisit a route';}
+    // Only arbitrate close exploration choices. Recovery, explicit requests,
+    // active detours and protected goals keep their own decision paths.
+    let fork=null;
+    if(explore&&!alternative&&!this.asked&&!this.trial&&this.sinceTurn>=8&&first.T&&!loop){
+      const choices=[first,...p.out.filter(o=>o!==first&&o.T&&o.room===p.room0&&
+        target(o)!==target(first)&&!repeats(o)&&o.w>=Math.max(5,first.w)&&
+        first.e-o.e<=m.steep&&!failures(o)&&route(o)?.helped!==false)];
+      if(choices.length>1){
+        const options=choices.map(o=>{
+          const r=route(o);
+          return {b:o.b,w:o.w,fresh:!m.visits.has(target(o)),steps:r?.helped?r.steps:0};
+        });
+        fork=SecondCortex.weigh(options,{
+          stalled:recent.length===8&&recent.every(h=>h.scene===p.room0&&h.hit&&!h.discovered),
+          shaken:recent.slice(-4).some(h=>h.scene===p.room0&&!h.hit)
+        });
+        if(fork){
+          aim=fork.lead;reason=fork.reason;
+          if(fork.button!==first.b){
+            alternative=choices.find(o=>o.b===fork.button);
+            if(aim==='Familiarity')remembered=route(alternative);
+          }
+        }
+      }
     }
-    if(!alternative&&explore&&lap>=0&&this.sinceTurn>=8&&this.avoidReversing!==p.room0){
+    if(!fork&&!alternative&&explore&&lap>=0&&this.sinceTurn>=8&&this.avoidReversing!==p.room0){
       const other=select(o=>o!==first&&o.T&&o.room===p.room0&&o.w>=5&&
         target(o)!==from&&target(o)!==target(first)&&!failures(o)&&
         !this.history.some(h=>h.from===from&&h.action===o.b));
@@ -1583,7 +1666,7 @@ class SecondCortex {
         reason='I remember these four steps. I want to try '+MIND_NAMES[other.b]+' from here before I repeat the circuit.';
       }
     }
-    if(explore&&!alternative&&this.avoidReversing===p.room0&&lap>=0){
+    if(!fork&&explore&&!alternative&&this.avoidReversing===p.room0&&lap>=0){
       aim='Stay the course';
       reason='Turning back brought me nowhere new. I’ll skip another reversal on this circuit.';
     }
@@ -1618,7 +1701,8 @@ class SecondCortex {
     const chosen=this.mode==='guide'?proposed:first;
     const name=o=>o?(MIND_NAMES[o.b]||String(o.b)):'WAIT';
     this.intention=aim;
-    this.current={from,scene:p.room0,aim,reason,recall,epoch:this.routeEpoch,exploring:explore,
+    if(fork)this.lastFork={...fork,from,hand:name(chosen),mode:this.mode};
+    this.current={from,scene:p.room0,aim,reason,recall,fork,epoch:this.routeEpoch,exploring:explore,
       impulse:name(first),advice:name(proposed),hand:name(chosen),
       action:chosen?.b??null,predicted:chosen?target(chosen):null,mode:this.mode,
       expected:chosen?[Math.round(chosen.x),Math.round(chosen.y)]:null};
@@ -1635,7 +1719,7 @@ class SecondCortex {
     const place=to?[Math.round(x),Math.round(y)]:null;
     const outcome=!place?'I lost sight of myself.':
       (hit?'I landed where I expected':'I expected '+review.expected.join(', '))+'. I reached '+place.join(', ')+'.';
-    const memory={...review,to,hit,outcome,place};
+    const memory={...review,to,hit,outcome,place,discovered:!!newPlace&&to!==review.from};
     this.history.push(memory);
     if(this.history.length>54)this.history.shift();
     this.sinceTurn++;
@@ -1873,7 +1957,7 @@ $('discover').onclick=discover; $('discover2').onclick=discover;
 document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button[data-v]').forEach(x=>x.classList.toggle('on',x===b)); document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v)); });
 document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{ if(c.dataset.who==='patricia'){ discover(); return; } if(c.dataset.who==='jane'){ setDriver('jane'); } });   /* Toph advises, Patricia archives; only Jane plays */
 const KEY={ArrowUp:16,ArrowDown:32,ArrowLeft:64,ArrowRight:128,KeyX:1,KeyZ:2,Enter:8,ShiftLeft:4,ShiftRight:4};
-addEventListener('keydown',e=>{ if(e.target===$('cxMode')||(e.target===$('cxAsk')&&e.code==='Enter'))return; if(KEY[e.code]){ keys|=KEY[e.code]; keyTime=performance.now(); e.preventDefault(); } }); addEventListener('keyup',e=>{ if(KEY[e.code]) keys&=~KEY[e.code]; });
+addEventListener('keydown',e=>{ if(e.target===$('cxMode')||(e.code==='Enter'&&e.target?.closest?.('#cortex button, #cortex summary')))return; if(KEY[e.code]){ keys|=KEY[e.code]; keyTime=performance.now(); e.preventDefault(); } }); addEventListener('keyup',e=>{ if(KEY[e.code]) keys&=~KEY[e.code]; });
 function renderGoals(){ const T=$('goals'); if(!jane||!jane.goals){ T.innerHTML='<tr><td class="note">press discover once the game is in play</td></tr>'; return; } const col={gain:'#128a52',theirs:'#ff5aa8',mine:'#2a9ec0'}; let h='<tr><th>byte</th><th>meaning</th><th>now</th><th>evidence</th></tr>';
   for(const k of ['gain','theirs','mine']) for(const b of jane.goals[k]){ const e=(jane.evidence||{})[b]||{}, pk=jane.pokes&&jane.pokes[b]!=null?' · poke '+jane.pokes[b].toFixed(2):''; h+=`<tr data-b="${b}" data-k="${k}" style="cursor:pointer"><td>$${b.toString(16).padStart(3,'0')}</td><td style="color:${col[k]}">${k==='gain'?'raise':k==='theirs'?'lower (theirs)':'protect (mine)'}</td><td class="now" data-b="${b}">-</td><td class="note">up ${e.up||0} · down ${e.dn||0} · idle ${e.idleMoved||0}${pk}</td></tr>`; }
   T.innerHTML=h; T.querySelectorAll('tr[data-b]').forEach(r=>r.onclick=()=>{ const b=+r.dataset.b, k=r.dataset.k, nx={gain:'theirs',theirs:'mine',mine:'gain'}[k]; jane.goals[k]=jane.goals[k].filter(x=>x!==b); jane.goals[nx].push(b); renderGoals(); }); }
@@ -2110,10 +2194,33 @@ $('rfxPlay').onclick=()=>{ if(!RFX.rb) return; RFX.wasOn=NAV.on; NAV.on=false; n
 const RS={r:null,wit:[],W:new Witness(3,30)};
 /* v3.12 MIND driver: one decision loop on the real console (THINK) */
 const THINK={on:false,m:null,acc:0,last:0};
+let forkView='Steady';
+const forkViews=['Live','Steady','Stuck','Surprised'];
+function drawFork(real){
+  const live=forkView==='Live';
+  for(const view of forkViews)$('cx'+view).setAttribute('aria-pressed',String(view===forkView));
+  const f=live?real:SecondCortex.weigh([
+    {b:128,w:8,steps:2},{b:16,w:8,fresh:true},{b:32,w:11}
+  ],{stalled:forkView==='Stuck',shaken:forkView==='Surprised'});
+  $('cxScenario').textContent=!live?'Example only · First impulse RIGHT · Same fork, different recent experience':
+    f?'Last close call · Tile '+f.from.split(':').pop()+' · First impulse '+f.impulse+' · Advice '+f.advice+' · Hand '+f.hand:
+    'Live · Waiting for a close choice during exploration';
+  for(const voice of ['Curiosity','Familiarity','Caution']){
+    $('cx'+voice).className=f?.lead===voice?'lead':'';
+    $('cx'+voice+'Move').textContent=f?.votes[voice]||'—';
+  }
+  $('cxVerdict').textContent=f?f.lead+' → '+f.advice+' · '+f.reason:
+    'Try an example above to compare three choices at the same fork.';
+}
+for(const view of forkViews)$('cx'+view).onclick=()=>{
+  forkView=view;drawFork(THINK.on?THINK.m?.cortex?.lastFork:null);
+};
+drawFork(null);
 // The voice is derived from the exact choice and landing, with no background player.
 function drawCortex(){
   const mind=THINK.m, c=mind?.cortex, mode=$('cxMode').value;
   const live=THINK.on&&c&&mode!=='off';
+  if(forkView==='Live')drawFork(live?c.lastFork:null);
   const last=live?c.history.at(-1):null, now=live?(c.current||last):null;
   const set=(id,v)=>{const el=$(id);if(el.textContent!==v)el.textContent=v;};
   set('cxFirst',now?.impulse||'—');set('cxAdvice',now?.advice||'—');set('cxHand',now?.hand||'—');
@@ -2196,7 +2303,7 @@ function repText(){ const m=THINK.m, F=Math.max(1,REP.f), pct=x=>(100*x).toFixed
   const vr=REP.R.n?REP.R.d/REP.R.n:0, vn=REP.N.n?REP.N.d/REP.N.n:0, moved=REP.cams.size>2&&Math.abs(vr-vn)>0.2;
   const noise=m?m.noise.reduce((s,x)=>s+x,0):0, rate=REP.rooms.size*1000/F, ev=m?m.journal.slice(-6):[];
   const L=[];
-  L.push('JANE REPORT v3.19.0 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
+  L.push('JANE REPORT v3.20.0 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
   L.push('SELF    '+(m&&m.her?'found herself (sprite at '+Math.round(m.her.cx)+','+Math.round(m.her.cy)+', '+(m.her.slots?m.her.slots.size:0)+' slots)':'NOT found herself')+(m?' · feet offset '+m.off+' · floor kinds '+JSON.stringify([...m.floorIds])+' · purity '+(m.purity?pct(m.purity):'–'):''));
   L.push('SEEING  scenes she told apart: '+REP.rooms.size+' ('+REP.play.size+' where she moved herself: map or levels · '+(REP.rooms.size-REP.play.size)+' where she could not: title, menus, transitions) · '+rate.toFixed(1)+' new per 1000 frames · background bytes she learned to ignore: '+noise+'/960 ('+pct(noise/960)+') · scene sense: '+(m?m.roomMode||'mask':'–')+(m&&m.roomMode==='made-of'?' (over half the screen animates, so a scene = which tiles it is made of)':''));
   L.push('SCROLL  scroll writes per frame: '+wpf+' · split screen (2+ pairs a frame): '+pct(split)+' · camera values seen: '+REP.cams.size+' · camera px/frame with RIGHT held '+vr.toFixed(2)+', without '+vn.toFixed(2)+' · big backward jumps: '+REP.back+' · nametable flips: '+REP.ntFlip);
@@ -2211,6 +2318,7 @@ function repText(){ const m=THINK.m, F=Math.max(1,REP.f), pct=x=>(100*x).toFixed
 $('repGo').onclick=()=>{ const t=repText(); $('repOut').style.display='block'; $('repOut').textContent=t; if(typeof archive==='function') archive('report taken: '+REP.f+' frames','report'); };
 $('repCopy').onclick=()=>{ const t=$('repOut').textContent||repText(); try{ navigator.clipboard.writeText(t); $('repCopy').textContent='copied'; }catch(e){ $('repCopy').textContent='select the text'; } };
 function thinkStart(){ if(!nes||!romBytes){ $('thinkS').textContent='load a game first'; return; }
+  forkView='Live';
   /* v3.15: no explorer needed. Her own room sense; before she has found herself she tests every button and opens doors (menus, titles) */
   const sim=new NES(romBytes.slice()); if(sim.apu) sim.apu.synth=false;
   const mode2=$('cxMode').value;

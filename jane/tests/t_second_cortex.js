@@ -12,6 +12,7 @@ try{
   rom=fs.readFileSync(file);
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
 
+let opening;
 function play(mode){
   const real=new NES(rom),sim=new NES(rom);
   real.apu.synth=sim.apu.synth=false;
@@ -24,6 +25,9 @@ function play(mode){
     const pad=mind.frame(real);
     if(mind.phase==='act'&&mind.af===1){
       const p=mind.cur;
+      if(!opening&&p.review?.fork){
+        opening={state:real.save(),plan:p,noise:mind.noise.slice(),prevV:mind.prevV.slice()};
+      }
       assert(p.out.includes(mind.choice));
       assert(!p.dropped.includes(pad));
       if(p.review&&p.review.impulse!==p.review.advice&&!revision){
@@ -179,3 +183,75 @@ function junction(){
   assert.equal([...brain.routes.values()].at(-1).scene,'s32');
 }
 console.log('Route memory passed.');
+
+// Identical three-way fork, different recent experience. None of the
+// options carry simulator objects into the decision record.
+function forkChoice(state,mode='guide'){
+  const {mind,brain,point,fork,right,down,choose}=junction();
+  brain.mode=mode;
+  const up=point(1,0,16);
+  const safe={...down,w:11};
+  const key=brain.routeKey('s:1,1',right.b,'s:2,1');
+  brain.routes.set(key,{helped:true,steps:2,hand:'RIGHT'});
+  brain.history=prior('s',state);
+  const decision=choose({...fork,out:[right,up,safe]});
+  assert.deepEqual(brain.lastFork.votes,{Curiosity:'UP',Familiarity:'RIGHT',Caution:'DOWN'});
+  assert.equal(brain.lastFork.hand,MIND_NAMES[decision.b]);
+  assert.equal(mind.visits.size,2);
+  assert.equal(brain.routes.size,1);
+  return brain.lastFork;
+}
+function prior(scene,state){
+  return Array.from({length:8},(_,i)=>({
+    from:scene+':'+(11+i)+',9',to:scene+':'+(12+i)+',9',action:128,
+    scene,hit:!(state==='surprised'&&i===6),discovered:i===5&&state!=='stuck'
+  }));
+}
+for(const [state,lead,button] of [['steady','Familiarity','RIGHT'],['stuck','Curiosity','UP'],['surprised','Caution','DOWN']]){
+  const f=forkChoice(state);
+  assert.equal(f.lead,lead);assert.equal(f.hand,button);
+  const listen=forkChoice(state,'listen');
+  assert.equal(listen.advice,button);assert.equal(listen.hand,'RIGHT');
+  console.log('Three-way fork',state,lead,f.hand);
+}
+
+// Reuse the actual first fork, frames and predicted landings from the
+// generated cartridge. Only prior experience and button certainty are
+// controlled here. Check the real hand and landing for each deciding voice.
+assert(opening);
+function replayFork(lead,mode){
+  const real=new NES(rom),sim=new NES(rom);
+  real.load(opening.state);real.apu.synth=sim.apu.synth=false;
+  const brain=new SecondCortex(mode),m=new Mind({sim,cortex:brain});
+  const p=opening.plan,scene=p.room0;
+  const out=p.out.map(o=>({...o}));
+  const [right,down]=out;
+  assert.deepEqual(out.map(o=>o.b),[128,32]);
+  const from=m.key(scene,p.her.cx,p.her.cy);
+  const dest=o=>m.key(scene,o.x,o.y);
+  m.visits.set(dest(right),1);
+  if(lead!=='Curiosity')m.visits.set(dest(down),1);
+  if(lead==='Familiarity'){
+    brain.routes.set(brain.routeKey(from,32,dest(down)),{helped:true,hand:'DOWN',steps:2});
+  }
+  if(lead==='Caution')down.w=right.w+1;
+  brain.history=prior(scene,{Curiosity:'stuck',Familiarity:'steady',Caution:'surprised'}[lead]);
+  m.her={...p.her};m.prevV=opening.prevV.slice();m.noise=opening.noise.slice();
+  m.plan={...p,review:null,out,choice:right};
+  const pad=m.frame(real),choice=mode==='guide'?down:right;
+  assert.equal(brain.lastFork.lead,lead);
+  assert.equal(brain.lastFork.advice,'DOWN');
+  assert.equal(pad,choice.b);
+  assert.equal(m.plan.forChoice,choice);
+  assert.equal(m.plan.state,choice.end);
+  real.pads[0]=pad;real.runFrame();
+  for(let i=0;i<choice.H;i++){real.pads[0]=m.frame(real);real.runFrame();}
+  const step=brain.history.at(-1);
+  assert.equal(step.to,dest(choice));assert(step.hit);
+  assert.equal(step.hand,MIND_NAMES[pad]);
+  console.log('Cartridge fork',lead,mode,step.hand,step.place);
+}
+for(const lead of ['Curiosity','Familiarity','Caution']){
+  replayFork(lead,'guide');replayFork(lead,'listen');
+}
+console.log('Competing intentions passed.');

@@ -715,7 +715,7 @@ class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; t
 //   ACT      the chosen button, pressed on the real console exactly as imagined
 //   REFLECT  where she really ended up vs where she predicted; a miss is a SURPRISE, written in her journal, and she looks again at once
 const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B',8:'START',4:'SELECT'};
-// Cortex II, v3.19. This is a small model of Jane's own decisions. It never
+// Cortex II, v3.20. This is a small model of Jane's own decisions. It never
 // presses a button itself, reads the cartridge, or runs another simulation.
 class SecondCortex {
   constructor(mode='guide') {
@@ -733,6 +733,7 @@ class SecondCortex {
     this.routes=new Map(); // last 32 distinct evaluated turns, within this THINK session
     this.recall='';
     this.routeEpoch=0;
+    this.lastFork=null;
     this.asked=false;this.reply='';
   }
   routeKey(from,button,to){return JSON.stringify([from,button,to]);}
@@ -741,6 +742,38 @@ class SecondCortex {
     this.routes.clear();
     this.trial=null;this.avoidReversing=null;
     this.lesson='';this.recall='';
+    this.lastFork=null;
+  }
+  // Pure decision shared with the cartridge-free example. The first entry
+  // is Mind's preference. Planner order breaks ties within each intention.
+  static weigh(options,{stalled,shaken}){
+    if(options.length<2)return null;
+    const first=options[0];
+    const curiosity=options.find(o=>o.fresh);
+    const familiarity=options.find(o=>o.steps);
+    const sure=options.reduce((a,b)=>b.w>a.w?b:a);
+    const caution=options.some(o=>o.w<sure.w)?sure:null;
+    const name=o=>o?(MIND_NAMES[o.b]||String(o.b)):'—';
+    const votes={Curiosity:name(curiosity),Familiarity:name(familiarity),Caution:name(caution)};
+    function decide(lead,pick,reason){
+      return {lead,button:pick.b,votes,reason,impulse:name(first),advice:name(pick)};
+    }
+    if(caution&&(shaken||first.w<=4)){
+      return decide('Caution',caution,(shaken?'A recent move surprised me. ':'My first move looks uncertain. ')+
+        'I trust my prediction for '+name(caution)+' most.');
+    }
+    if(stalled&&curiosity){
+      return decide('Curiosity',curiosity,'Eight moves without a new tile. '+name(curiosity)+' takes me somewhere I haven’t seen.');
+    }
+    if(!first.fresh&&familiarity){
+      return decide('Familiarity',familiarity,name(familiarity)+' led somewhere new in '+
+        familiarity.steps+(familiarity.steps===1?' move':' moves')+' last time I tried it here.');
+    }
+    if(curiosity===first)return decide('Curiosity',first,'My first choice already points to a new tile.');
+    if(caution&&sure.w-first.w>=3){
+      return decide('Caution',caution,'I’ve been more reliable at predicting '+name(caution)+'.');
+    }
+    return null;
   }
   study(review,to,hit,newPlace){
     if(review.epoch!==this.routeEpoch)return;
@@ -858,15 +891,32 @@ class SecondCortex {
         reason='I recognize this path. I see no better way out yet.';
       }
     }
-    // Beyond the short history, revisit a useful branch on a close call.
-    // Keep a fresh first choice ahead of this automatic recall.
-    if(explore&&!alternative&&this.routes.size&&this.sinceTurn>=8&&m.visits.has(target(first))){
-      const known=p.out.find(o=>o!==first&&o.T&&o.room===p.room0&&!repeats(o)&&
-        target(o)!==target(first)&&o.w>=Math.max(5,first.w)&&first.e-o.e<=m.steep&&
-        !failures(o)&&route(o)?.helped);
-      if(known){alternative=known;remembered=route(known);aim='Revisit a route';}
+    // Only arbitrate close exploration choices. Recovery, explicit requests,
+    // active detours and protected goals keep their own decision paths.
+    let fork=null;
+    if(explore&&!alternative&&!this.asked&&!this.trial&&this.sinceTurn>=8&&first.T&&!loop){
+      const choices=[first,...p.out.filter(o=>o!==first&&o.T&&o.room===p.room0&&
+        target(o)!==target(first)&&!repeats(o)&&o.w>=Math.max(5,first.w)&&
+        first.e-o.e<=m.steep&&!failures(o)&&route(o)?.helped!==false)];
+      if(choices.length>1){
+        const options=choices.map(o=>{
+          const r=route(o);
+          return {b:o.b,w:o.w,fresh:!m.visits.has(target(o)),steps:r?.helped?r.steps:0};
+        });
+        fork=SecondCortex.weigh(options,{
+          stalled:recent.length===8&&recent.every(h=>h.scene===p.room0&&h.hit&&!h.discovered),
+          shaken:recent.slice(-4).some(h=>h.scene===p.room0&&!h.hit)
+        });
+        if(fork){
+          aim=fork.lead;reason=fork.reason;
+          if(fork.button!==first.b){
+            alternative=choices.find(o=>o.b===fork.button);
+            if(aim==='Familiarity')remembered=route(alternative);
+          }
+        }
+      }
     }
-    if(!alternative&&explore&&lap>=0&&this.sinceTurn>=8&&this.avoidReversing!==p.room0){
+    if(!fork&&!alternative&&explore&&lap>=0&&this.sinceTurn>=8&&this.avoidReversing!==p.room0){
       const other=select(o=>o!==first&&o.T&&o.room===p.room0&&o.w>=5&&
         target(o)!==from&&target(o)!==target(first)&&!failures(o)&&
         !this.history.some(h=>h.from===from&&h.action===o.b));
@@ -875,7 +925,7 @@ class SecondCortex {
         reason='I remember these four steps. I want to try '+MIND_NAMES[other.b]+' from here before I repeat the circuit.';
       }
     }
-    if(explore&&!alternative&&this.avoidReversing===p.room0&&lap>=0){
+    if(!fork&&explore&&!alternative&&this.avoidReversing===p.room0&&lap>=0){
       aim='Stay the course';
       reason='Turning back brought me nowhere new. I’ll skip another reversal on this circuit.';
     }
@@ -910,7 +960,8 @@ class SecondCortex {
     const chosen=this.mode==='guide'?proposed:first;
     const name=o=>o?(MIND_NAMES[o.b]||String(o.b)):'WAIT';
     this.intention=aim;
-    this.current={from,scene:p.room0,aim,reason,recall,epoch:this.routeEpoch,exploring:explore,
+    if(fork)this.lastFork={...fork,from,hand:name(chosen),mode:this.mode};
+    this.current={from,scene:p.room0,aim,reason,recall,fork,epoch:this.routeEpoch,exploring:explore,
       impulse:name(first),advice:name(proposed),hand:name(chosen),
       action:chosen?.b??null,predicted:chosen?target(chosen):null,mode:this.mode,
       expected:chosen?[Math.round(chosen.x),Math.round(chosen.y)]:null};
@@ -927,7 +978,7 @@ class SecondCortex {
     const place=to?[Math.round(x),Math.round(y)]:null;
     const outcome=!place?'I lost sight of myself.':
       (hit?'I landed where I expected':'I expected '+review.expected.join(', '))+'. I reached '+place.join(', ')+'.';
-    const memory={...review,to,hit,outcome,place};
+    const memory={...review,to,hit,outcome,place,discovered:!!newPlace&&to!==review.from};
     this.history.push(memory);
     if(this.history.length>54)this.history.shift();
     this.sinceTurn++;
