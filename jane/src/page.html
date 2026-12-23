@@ -81,7 +81,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.17.1</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.18</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -462,12 +462,12 @@ function repText(){ const m=THINK.m, F=Math.max(1,REP.f), pct=x=>(100*x).toFixed
   const vr=REP.R.n?REP.R.d/REP.R.n:0, vn=REP.N.n?REP.N.d/REP.N.n:0, moved=REP.cams.size>2&&Math.abs(vr-vn)>0.2;
   const noise=m?m.noise.reduce((s,x)=>s+x,0):0, rate=REP.rooms.size*1000/F, ev=m?m.journal.slice(-6):[];
   const L=[];
-  L.push('JANE REPORT v3.17.1 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
+  L.push('JANE REPORT v3.18 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
   L.push('SELF    '+(m&&m.her?'found herself (sprite at '+Math.round(m.her.cx)+','+Math.round(m.her.cy)+', '+(m.her.slots?m.her.slots.size:0)+' slots)':'NOT found herself')+(m?' · feet offset '+m.off+' · floor kinds '+JSON.stringify([...m.floorIds])+' · purity '+(m.purity?pct(m.purity):'–'):''));
   L.push('SEEING  scenes she told apart: '+REP.rooms.size+' ('+REP.play.size+' where she moved herself: map or levels · '+(REP.rooms.size-REP.play.size)+' where she could not: title, menus, transitions) · '+rate.toFixed(1)+' new per 1000 frames · background bytes she learned to ignore: '+noise+'/960 ('+pct(noise/960)+') · scene sense: '+(m?m.roomMode||'mask':'–')+(m&&m.roomMode==='made-of'?' (over half the screen animates, so a scene = which tiles it is made of)':''));
   L.push('SCROLL  scroll writes per frame: '+wpf+' · split screen (2+ pairs a frame): '+pct(split)+' · camera values seen: '+REP.cams.size+' · camera px/frame with RIGHT held '+vr.toFixed(2)+', without '+vn.toFixed(2)+' · big backward jumps: '+REP.back+' · nametable flips: '+REP.ntFlip);
   L.push('PAIRS   x value of each scroll write pair, how many different values seen: '+REP.pairs.map((S,i)=>'pair '+(i+1)+': '+S.size+(S.size<=4?' ['+[...S].join(',')+']':'')).join(' · ')+' (a split screen: one pair is the status bar, another the playfield; the one with many values is the camera)');
-  L.push('HANDS   '+(m?m.decisions+' decisions · '+m.hits+' as predicted · '+m.surprises+' surprises · goals '+m.goalLog.length+' · tried '+m.tried.size+' · moving '+(TRK.motion?pct(TRK.motion.stats().moving):'–'):'THINK never ran'));
+  L.push('HANDS   '+(m?m.decisions+' decisions · '+m.hits+' as predicted · '+m.surprises+' surprises · goals '+m.goalLog.length+' · tried '+m.tried.size+' · second thoughts: agree '+m.verdicts.agree+' / disagree '+m.verdicts.disagree+' / uncertain '+m.verdicts.uncertain+' · memory '+m.xmem.size+' places×buttons · moving '+(TRK.motion?pct(TRK.motion.stats().moving):'–'):'THINK never ran'));
   L.push('VERDICT '+(moved?'the camera MOVES with her: a scrolling game → her "scenes" should become one world (camera + sprite); this is where v3.15 breaks':REP.cams.size<=2?'the camera never moved: a one-screen game here (or the scroll is set elsewhere)':'the camera moves, but not with RIGHT: scrolling by itself or a split screen; needs a closer look'));
   L.push('VERDICT '+(rate>20?'scenes multiply fast ('+rate.toFixed(0)+'/1000 frames): her scene sense is breaking on this game':'scene count is calm ('+rate.toFixed(1)+'/1000 frames)')+(noise/960>0.5?' · she ignores over half the background: on this game "a scene" means little more than the palette':''));
   L.push('VERDICT '+(m&&m.her?'she found herself':'she never found herself: everything after "self" in her mind is idle on this game'));

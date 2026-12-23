@@ -1042,3 +1042,22 @@ kind of these, so the REPORT now says **scenes**, split into those where she mov
 (title, menus, transitions). Internal code names (`room`, `ownRoom`) are unchanged.
 Correction to v3.17 above: its line "REPORT: room-sense mode" was claimed but the edit had silently not applied; it is in now ("scene sense").
 t_menu_page: its cursor check now needs y 100/124 too (it failed once when she stood at x 88 on the map: a test bug). 4/0; t_report_page 4/0.
+
+## v3.18 (2026-12-23) — the user's flowchart: a second cortex and experiential memory (appended)
+
+```
+Perception -> Primary Cortex -> Imagined Actions -> Secondary Cortex <- Experiential Memory
+Secondary -> Reconsider: Agree -> original action · Disagree -> alternative action · Uncertain -> pause and observe -> Perception
+actions -> Experience -> Experiential Memory
+```
+In Jane: Perception = `watch` + the REACH look · Primary Cortex = the v3.13 gradient over imagined moves · Secondary Cortex = `reconsider()` ·
+Experiential Memory = `xmem`, one record per (scene, her 16-px square, button): tries and surprises · Experience = `remember()` in `reflect()`.
+- DISAGREE: >= 2 tries there and half or more were surprises: the best option memory does not object to.
+- UNCERTAIN: memory mixed (a quarter to a half surprises), or it objects to every option: release the pad 20 frames, then perceive again.
+  After 2 pauses at one spot she tries her first thought, because watching adds no experience. After 4 vetoes at one spot it counts as
+  mixed again, because a veto freezes memory (tested: 1 miss in 2 vetoed a 40% trap for good).
+- AMBER, my addition (not in the flowchart): a veto lowers the novelty of the place the rejected move promised.
+t_cortex: a trap only the real console has (RIGHT swallowed in some cells). Trap surprises 4.1% of decisions vs 95.1% with the second cortex
+off (known-bad). A 40%-trap fires UNCERTAIN (3) and she still covers 71 cells. Honest: where the trap is a real wall she paces (214 vetoes in
+14 reachable cells): the second cortex stops the surprises, not the dead end.
+t_mind's certainty known-bad now runs the primary alone (the second cortex vetoed RIGHT and hid what it measures). All other tests unchanged.

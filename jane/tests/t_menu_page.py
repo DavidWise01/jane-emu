@@ -14,6 +14,6 @@ with sync_playwright() as p:
 print('    '+t.replace('\n','\n    ')[:1800])
 chk(f'she got past the title on the page (game stage {stage}, 2 = map)', stage==2)
 chk('her report says she found herself, and not at the cursor (x 80..88)', 'found herself (sprite at' in t and not any(f'sprite at {x},{y}' in t for x in range(76,93) for y in (100,124)))
-chk('the REPORT carries the PAIRS line and the scene sense', 'PAIRS' in t and 'scene sense: ' in t and 'scenes she told apart' in t)
+chk('the REPORT carries the PAIRS line, the scene sense and second thoughts', 'second thoughts: agree' in t and 'PAIRS' in t and 'scene sense: ' in t and 'scenes she told apart' in t)
 chk('no page errors', not errs); [print('   ',e) for e in errs[:4]]
 print(f'  {sum(res)} LIT / {len(res)-sum(res)} DEAD'); sys.exit(0 if all(res) else 1)
