@@ -1111,3 +1111,24 @@ Jane uses the existing planner simulation to check the landing and the next few 
 The opening run from power-on cleared 1-1 and 1-2 with four lives remaining. Later courses are untested. These are hand-chosen movement rules with live feedback. They do not train a model or retain a route across reloads.
 
 Run `node jane/tests/t_run_rhythm.js` for the cartridge gate and button checks. Supply a local cartridge path as the first argument to also replay 4,500 frames from power-on, check both cards and test the backward jump. No game files or save states are included in this change.
+
+## v3.23.0 · Persistent motor memory (2026-12-23)
+
+[Open Jane](https://davidwise01.github.io/jane-emu/jane/) with the same US PRG 0 file and choose **Guide actions** and **RUN**. Once Jane has played, reset or reload the page and load the same file again. **Motor memory** shows how many jumps she knows and how many she reused in the current run.
+
+The **A → A → A → A → B → A → C** rhythm stays in place. When a different timing, a brake or a backward jump works in the live game, Jane keeps that adjustment. The next time she encounters the same background layout, takeoff position and rhythm phase, she simulates that adjustment first. It must reproduce the expected position, duration and course completion status and pass the normal hazard check. A mismatch sends her back to the regular search. A live miss removes the lesson.
+
+The browser keeps up to 128 adjustments for this cartridge in local storage. The records contain a numeric layout fingerprint, coordinates, phase, movement and outcome. They contain no ROM, image, save state or input recording. If storage is unavailable, lessons last only in the current tab. **Forget jumps** clears this memory separately from map routes. A jump in progress can finish, but the cleared action cannot immediately teach itself back to Jane. New successful adjustments can still be learned.
+
+### Replay from power-on
+
+Two 4,500-frame runs cleared 1-1 and 1-2 with four lives left and identical controller inputs. These measurements count work inside the course planner. They do not measure wall-clock speed or progress on later levels.
+
+| Measure | Empty memory | Reloaded memory |
+| --- | ---: | ---: |
+| Adjustments reused | 0 | 10 |
+| Candidate movements tested | 74 | 42 |
+| Frames simulated for planning | 6,161 | 4,316 |
+| Confirmed landings | 40 | 40 |
+
+Run `node jane/tests/t_run_rhythm.js` for storage, rejection, clearing, timing and capacity tests. Add a local cartridge path to run both passes with a fresh controller each time and compare every button input.
