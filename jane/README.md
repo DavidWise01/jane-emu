@@ -1132,3 +1132,27 @@ Two 4,500-frame runs cleared 1-1 and 1-2 with four lives left and identical cont
 | Confirmed landings | 40 | 40 |
 
 Run `node jane/tests/t_run_rhythm.js` for storage, rejection, clearing, timing and capacity tests. Add a local cartridge path to run both passes with a fresh controller each time and compare every button input.
+
+## v3.24.0 · Failure memory (2026-12-23)
+
+[Open Jane](https://davidwise01.github.io/jane-emu/jane/), load your US PRG 0 image and press **RUN** with **Guide actions** selected. The motor memory panel shows how many moves preceded a lost life and how often Jane tried a different move on a return visit. **Forget jumps** clears both successful adjustments and loss warnings, including any loss still awaiting confirmation.
+
+Jane keeps the **A → A → A → A → B → A → C** rhythm. If a jump is followed by a fall, she checks the live life counter through the transition to the map. She records the last movement only when the game deducts a life. In the opening of 1-4 the deduction came 210 frames after the death signal. Waiting on a ledge can still be part of the preceding jump, so a neutral pause of up to 72 frames after the predicted landing stays eligible. Confirmation expires after 360 frames or on a new course. The association is a reason to try another move, not proof that the jump caused the loss.
+
+A warning matches the playfield, position within four pixels on each axis and the same beat of the rhythm. The playfield fingerprint skips the status display so the new life count can differ. Jane tests other timings first and checks for a way off the next platform. She can still reconsider a previously unsuccessful move if other options fail. The store holds up to 64 distinct warnings alongside 128 successful adjustments. Browser storage is local, with in-tab memory when storage is unavailable.
+
+The bonus house and picture matching room use the course flag too. Jane can walk to a box and press B, or tap A to stop the rows. This lets her return to the map without running into a wall.
+
+### Controlled retry in 1-4
+
+The cartridge test cleared the first three courses and reached the bonus house. It recorded a life loss in 1-4, then started two controllers at the same saved takeoff with the same successful adjustments. Only the warning differed. The table covers the next 360 game frames.
+
+| Result | Without warning | With warning |
+| --- | ---: | ---: |
+| Running frames before takeoff | 1 | 20 |
+| Confirmed landings | 1 | 5 |
+| Lives remaining from five | 4 | 5 |
+
+The longer retry passed the first gap and eventually lost another life later in 1-4. A full 1-4 clear remains unverified.
+
+Run `node jane/tests/t_run_rhythm.js` for the checks that need no game. Run `node jane/tests/t_run_rhythm.js "/path/to/your.nes" --loss` for the opening replays and controlled retry. The test creates its own checkpoint in memory from power-on. No game file or saved checkpoint is included.

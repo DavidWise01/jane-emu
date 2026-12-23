@@ -83,6 +83,59 @@ const store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>d
   memory.clear();
   console.log('Motor memory persistence, rejection, capacity and erasure passed.');
 }
+// A death signal, a simulated fall and a counter change in isolation
+// must not create a loss record. Test the intervening map transition.
+{
+  const memory=new MotorMemory(store),ram=new Uint8Array(2048);
+  ram[0x728]=3;ram[0x729]=16;ram[0x87]=1;ram[0x736]=5;
+  const start={ram,vram:new Uint8Array(2048)},game={ram,frames:90,save:()=>start};
+  const place=MotorMemory.approach(start,0);
+  const step={key:MotorMemory.key(start,0),place,delay:1,lag:20,left:false,brake:false,
+    frames:70,finish:false,x:110,y:0};
+  const suspect=(run,until=100)=>{
+    run.active=true;run.lastMove={step,lives:5,until};
+    ram[0xf1]=2;
+    assert.equal(run.frame(game,{},0),0);
+    run.active=false;
+    ram[0xf1]=0;ram[0x729]=2;
+  };
+  const run=new R(null,memory);
+  memory.confirm(step,true);
+  suspect(run);
+  assert(run.pending);
+  assert.equal(memory.losses.length,0);
+  game.frames+=210;ram[0x736]=4;
+  run.observe(game,true);
+  assert(!run.pending);
+  assert(!memory.entries.has(step.key));
+  run.observe(game,true);
+  const restored=new MotorMemory(store);
+  assert.equal(restored.losses.length,1);
+  start.vram[1862]++; // life display
+  assert.equal(restored.warnings(MotorMemory.approach(start,0)).length,1);
+  assert.equal(restored.warnings({...place,x:place.x+4}).length,1);
+  assert.equal(restored.warnings({...place,x:place.x+5}).length,0);
+  assert.equal(restored.warnings({...place,phase:1}).length,0);
+  start.vram[0]++;
+  assert.equal(restored.warnings(MotorMemory.approach(start,0)).length,0);
+  memory.clear();
+  for(const reason of ['expired','disabled','forgotten','old move','new course']){
+    const trial=new R(null,memory);
+    ram[0x736]=5;ram[0x729]=16;game.frames=90;
+    suspect(trial,reason==='old move'?80:100);
+    if(reason==='forgotten')trial.forget(game);
+    if(reason==='new course')ram[0x729]=16;
+    game.frames+=reason==='expired'?361:210;ram[0x736]=4;
+    trial.observe(game,reason!=='disabled');
+    assert.equal(memory.losses.length,0,reason);
+    assert(!trial.pending,reason);
+  }
+  for(let scene=0;scene<=MotorMemory.lossLimit;scene++)memory.lose({...step,place:{...place,scene}});
+  assert.equal(new MotorMemory(store).losses.length,MotorMemory.lossLimit);
+  memory.clear();
+  assert.equal(new MotorMemory(store).losses.length,0);
+  console.log('Life confirmation, context matching, expiry and clearing passed.');
+}
 if(process.argv[2]){
   const bytes=require('node:fs').readFileSync(process.argv[2]);
   assert(R.matches(bytes),'Requires the supported US PRG 0 cartridge');
@@ -129,7 +182,7 @@ if(process.argv[2]){
     assert(run.active&&run.checked>0);
     const {recalls,trials,simFrames}=run;
     console.log({learned:motorMemory.entries.size,recalls,trials,simFrames});
-    return {pads,recalls,trials,simFrames,learned:motorMemory.entries.size};
+    return {real,mind,pads,recalls,trials,simFrames,learned:motorMemory.entries.size};
   }
   const cold=play(),warm=play();
   assert.equal(cold.recalls,0);
@@ -139,4 +192,52 @@ if(process.argv[2]){
   assert.deepEqual(warm.pads,cold.pads);
   assert(warm.trials<cold.trials&&warm.simFrames<cold.simFrames);
   console.log('Repeated both clears on identical inputs with fewer forecasts.');
+  // Optional extended test. The checkpoint lives only in this test process.
+  // The controller never writes to or rewinds its live console.
+  if(process.argv.includes('--loss')){
+    const {real,mind}=cold,run=mind.rhythm;
+    const advance=(game,controller)=>{
+      for(let i=0;i<6000;i++){
+        const pad=controller.frame(game,4);
+        if(pad===null)continue;
+        game.pads[0]=pad;game.runFrame();return;
+      }
+      assert.fail('forecast exhausted the per-move test budget');
+    };
+    let checkpoint,box=false,observed=false;
+    while(real.frames<8300&&!run.memory.losses.length){
+      if(real.frames===7866)checkpoint=real.save();
+      advance(real,mind);
+      if(run.box)box=true;
+      if(run.pending){
+        observed=true;
+        assert.equal(run.memory.losses.length,0);
+      }
+    }
+    assert(box&&checkpoint&&observed);
+    assert.equal(run.clears,3);
+    assert.equal(checkpoint.ram[0x736],5);
+    assert.equal(real.ram[0x736],4);
+    const saved=new MotorMemory(store);
+    assert.equal(saved.losses.length,1);
+    assert.equal(saved.losses[0].timing,1);
+    assert.equal(saved.warnings(MotorMemory.approach(checkpoint,0)).length,1);
+    console.log('Third clear, bonus room and one confirmed loss passed.');
+    // Repeat the very same approach. The only difference between the
+    // two planners is the single warning, with all other lessons retained.
+    for(const warn of [false,true]){
+      const motorMemory=new MotorMemory(store);
+      motorMemory.storage=null;
+      if(!warn)motorMemory.losses=[];
+      const trial=new Mind({sim:mind.sim,motorMemory,cortex:new SecondCortex(),rhythm:true});
+      const game=new NES(bytes);game.apu.synth=false;game.load(checkpoint);
+      advance(game,trial);
+      assert.equal(trial.rhythm.current.lag,warn?20:1);
+      assert.equal(trial.rhythm.avoided,warn?1:0);
+      for(let i=1;i<360;i++)advance(game,trial);
+      assert.equal(game.ram[0x736],warn?5:4);
+      if(warn)assert(trial.rhythm.checked>=5&&R.x(game.ram)>440);
+      console.log('Warning',warn,'lives',game.ram[0x736],'landings',trial.rhythm.checked);
+    }
+  }
 }
