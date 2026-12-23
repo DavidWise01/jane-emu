@@ -54,7 +54,7 @@ chk(`REFLECT: predictions came true on ${A.M.hits}/${A.M.decisions} while thinki
   const sh=L.filter(e=>e.margin<A.M.steep), st=L.filter(e=>e.margin>=A.M.steep), mp=a=>a.reduce((t,e)=>t+e.hes,0)/Math.max(1,a.length);
   chk(`steepness decides hesitation: after a shallow gradient she paused ${(mp(sh)/60).toFixed(2)} s on average (${sh.length}), after a steep one ${(mp(st)/60).toFixed(2)} s (${st.length})`, sh.length>=2&&st.length>=2&&mp(sh)>mp(st)); }
 { const share=(M)=>{ const L=M.log; return L.filter(e=>e.b===0x80).length/Math.max(1,L.length); };
-  const n=toMap(), M=mind(n); const f0=M.find.bind(M); M.find=(x,ref)=>{ const T=f0(x,ref); return (T&&x!==M.sim&&M.choice&&M.choice.b===0x80)?{...T,cx:T.cx+40}:T; };
+  const n=toMap(), M=mind(n,{cortex2:false});   /* v3.25: the PRIMARY alone (experiential memory would veto RIGHT and hide the certainty effect this measures) */ const f0=M.find.bind(M); M.find=(x,ref)=>{ const T=f0(x,ref); return (T&&x!==M.sim&&M.choice&&M.choice.b===0x80)?{...T,cx:T.cx+40}:T; };
   for(let f=0;f<FR;f++){ n.pads[0]=M.frame(n); n.runFrame(); }
   const late=M.log.slice(Math.floor(M.log.length/2)); const lateShare=late.filter(e=>e.b===0x80).length/Math.max(1,late.length);
   const R0=A.M.log.filter(e=>e.b===0x80), Rs=late.filter(e=>e.b===0x80), mh=a=>a.reduce((t,e)=>t+e.hes,0)/Math.max(1,a.length);

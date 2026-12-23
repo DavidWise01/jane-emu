@@ -1156,3 +1156,22 @@ The cartridge test cleared the first three courses and reached the bonus house. 
 The longer retry passed the first gap and eventually lost another life later in 1-4. A full 1-4 clear remains unverified.
 
 Run `node jane/tests/t_run_rhythm.js` for the checks that need no game. Run `node jane/tests/t_run_rhythm.js "/path/to/your.nes" --loss` for the opening replays and controlled retry. The test creates its own checkpoint in memory from power-on. No game file or saved checkpoint is included.
+
+## v3.25 (2026-12-23) — audit of v3.18–v3.24: keep the good, flay the bad (appended)
+
+Audit (another assistant's seven commits): nothing broke, every older test passed, the page matched its source. Kept: the second cortex
+v3.18–v3.21 (route review, "Another way?", detour trials, route memory). **Removed: v3.22–v3.24** (RunRhythm, MotorMemory): gated to one
+cartridge hash and read that game's RAM for position, course, finish and lives. Tombstone: `graveyard/run-rhythm-v3.22-v3.24.md`.
+Also found: the second cortex alone showed no measured effect (off / listen / guide all reached the level at frame 994 in 93 decisions).
+
+**Added: experiential memory under the second cortex** (the user's flowchart; Claude's branch `claude-v3.18-experiential-memory`, merged).
+Before the second cortex reviews a plan, memory of what really happened at this spot reconsiders it: AGREE, DISAGREE (take another
+option) or UNCERTAIN (pause 20 frames and look again). Rules as in the branch: a disagreement needs >= 2 tries with half or more
+surprises; after 2 pauses at one spot she tries her first thought; after 4 vetoes at one spot it is tested again.
+t_cortex (6/0), a trap only the real console has (RIGHT swallowed in some cells):
+- memory alone: trap surprises 4.1% of decisions vs 95.1% with it off (known-bad)
+- memory + second cortex (guide): 3.0% vs 92.6% with the second cortex alone (known-bad: its route review does not look at surprises)
+- a trap that springs 40% of the time: she pauses to watch (3) and still covers 71 cells
+- honest: at a real wall she paces (the surprises stop, the dead end stays)
+All other tests pass: t_second_cortex, t_mind 10/0 (its certainty known-bad runs without memory), t_goal 7/0, t_scroll 4/0, t_menu 5/0,
+t_reach 6/0, t_motion 6/0, pages: t_menu_page 4/0, t_report_page 4/0, t_think_default 5/0, t_mind_page 10/0.

@@ -1,4 +1,4 @@
-// NAV · hand Jane any game and she finds her way around it. The general planner sees pixels and presses buttons. RunRhythm is a separate cartridge-specific option.
+// NAV · hand Jane any game and she finds her way around it. Nothing in here knows the game: it sees pixels and presses buttons.
 // The loop, in the user's notation:  {{ quad a · sector 1 · SEE  [[ quad b · sector 2 · ACT  (( quad c · sector 3 · REPEAT | quad d · sector 1 · REMEMBER / SEE | )) ]] }}
 //   a·1 SEE      the screen becomes a cell: 16×15 blocks, 16 samples each, summed colour index in 127 levels (8 until v2.2: too coarse, see README). SEE also says where on the map the real console is.
 //   b·2 ACT      in imagination: go back to a remembered cell with buttons never tried there and try one; when all are tried, keep the last button 3 times in 4. On the real console: the next step of the shortest known path.
@@ -1043,327 +1043,7 @@ class SecondCortex {
     this.current=null;
   }
 }
-// A lesson is an alternative takeoff and its confirmed outcome. Store
-// neither the game snapshot nor a recording. The store is optional in Node.
-class MotorMemory {
-  static slot='jane-motor-v1-1471821291';
-  static limit=128;
-  static lossLimit=64;
-  // The life counter and clock change between attempts. Only compare the
-  // upper 24 tile rows of each background table, excluding the HUD.
-  static approach(state,phase){
-    let id=2166136261;
-    for(let i=0;i<state.vram.length;i++){
-      if((i&1023)<768)id=Math.imul(id^state.vram[i],16777619);
-    }
-    return {scene:id>>>0,x:RunRhythm.x(state.ram),y:RunRhythm.y(state.ram),phase};
-  }
-  static nearby(a,b){
-    return a.scene===b.scene&&a.phase===b.phase&&Math.abs(a.x-b.x)<=4&&Math.abs(a.y-b.y)<=4;
-  }
-  static sameMove(a,b){return a.timing===b.timing&&a.left===b.left;}
-  warnings(place){return this.losses.filter(row=>MotorMemory.nearby(row,place));}
-  lose(step){
-    if(!step?.key||!step.place||step.retry)return;
-    const row={...step.place,timing:step.brake?-step.lag:step.lag,left:step.left};
-    this.losses=this.losses.filter(v=>!MotorMemory.nearby(v,row)||!MotorMemory.sameMove(v,row));
-    this.losses.push(row);
-    if(this.losses.length>MotorMemory.lossLimit)this.losses.shift();
-    const lesson=this.entries.get(step.key);
-    if(lesson&&MotorMemory.sameMove(lesson,row))this.entries.delete(step.key);
-    this.save();
-  }
-  static forward=[20,1,6,16,10,24,32,-28,-45,-64,-85,-100,-124,-144];
-  static reverse=[24,32,16,40];
-  static key(state,phase){
-    // Match background layout, takeoff position and rhythm phase. Enemies
-    // and momentum can differ, so even a match must pass the simulation.
-    let id=2166136261;
-    for(const tile of state.vram)id=Math.imul(id^tile,16777619);
-    return [id>>>0,RunRhythm.x(state.ram),RunRhythm.y(state.ram),phase].join('/');
-  }
-  constructor(storage){
-    this.backend=this.storage=storage;this.entries=new Map();this.losses=[];this.deleteFailed=false;
-    if(!storage)return;
-    let raw;
-    try{raw=storage.getItem(MotorMemory.slot);}catch{this.storage=null;return;}
-    if(!raw||raw.length>32768)return;
-    try{
-      const rows=JSON.parse(raw);
-      if(!Array.isArray(rows))return;
-      for(const row of rows.slice(-MotorMemory.limit-MotorMemory.lossLimit)){
-        // Loss rows share one local write with the original success rows.
-        if(Array.isArray(row)&&row.length===6){
-          const [scene,x,y,phase,timing,left]=row;
-          if(![scene,x,y,phase].every(Number.isInteger)||scene<0||scene>4294967295||
-             x<0||x>65535||y< -256||y>65279||phase<0||phase>6||typeof left!=='boolean'||
-             !(left?MotorMemory.reverse:MotorMemory.forward).includes(timing))continue;
-          this.losses.push({scene,x,y,phase,timing,left});
-          if(this.losses.length>MotorMemory.lossLimit)this.losses.shift();
-          continue;
-        }
-        if(!Array.isArray(row)||row.length!==7)continue;
-        const [key,timing,left,x,y,frames,finish]=row;
-        if(typeof key!=='string'||!/^\d{1,10}\/\d{1,5}\/-?\d{1,5}\/[0-6]$/.test(key)||
-          typeof left!=='boolean'||typeof finish!=='boolean'||(left&&!finish)||
-          !(left?MotorMemory.reverse:MotorMemory.forward).includes(timing)||
-          ![x,y,frames].every(Number.isSafeInteger)||x<0||x>65535||y< -256||y>65279||frames<1||frames>220)continue;
-        this.entries.set(key,{timing,left,x,y,frames,finish});
-        if(this.entries.size>MotorMemory.limit)this.entries.delete(this.entries.keys().next().value);
-      }
-    }catch{} // A malformed local record starts empty.
-  }
-  save(){
-    if(!this.storage)return;
-    try{
-      const rows=Array.from(this.entries,([key,s])=>[key,s.timing,s.left,s.x,s.y,s.frames,s.finish]);
-      for(const s of this.losses)rows.push([s.scene,s.x,s.y,s.phase,s.timing,s.left]);
-      this.storage.setItem(MotorMemory.slot,JSON.stringify(rows));
-      this.deleteFailed=false;
-    }catch{this.storage=null;}
-  }
-  confirm(step,hit){
-    if(!step?.key||step.retry)return;
-    const {key,lag,left,brake,x,y,frames,finish}=step;
-    const replaced=this.entries.delete(key);
-    if(hit&&(brake||left||lag!==step.delay)){
-      this.entries.set(key,{timing:brake?-lag:lag,left,x,y,frames,finish});
-      if(this.entries.size>MotorMemory.limit)this.entries.delete(this.entries.keys().next().value);
-    }else if(!replaced)return;
-    this.save();
-  }
-  clear(){
-    this.entries.clear();this.losses=[];
-    try{this.backend?.removeItem(MotorMemory.slot);this.deleteFailed=false;}
-    catch{this.deleteFailed=true;}
-  }
-}
-// The USA revision 0 cartridge has different physics on the map and in a
-// course. Activate only on the matching local bytes, regardless of filename.
-class RunRhythm {
-  static matches(bytes){
-    if(!bytes||bytes.length!==393232)return false;
-    let id=2166136261;
-    for(const b of bytes)id=Math.imul(id^b,16777619);
-    return (id>>>0)===1471821291;
-  }
-  static pattern='AAAABAC';
-  static delay={A:1,B:16,C:6};
-  static x(r){return r[0x75]*256+r[0x90];}
-  static y(r){return (r[0x87]-1)*256+r[0xa2];}
-  static course(r){return r[0x728]===3&&r[0x729]===16;}
-  static finish(r){return r[0xc4]===255&&r[0x559]===255;}
-  static pad(delay,brake,t,left=false){
-    // Run right. Releasing the jump button between landings creates a
-    // fresh press. A brake releases the whole pad, then jumps at walking speed.
-    if(left)return t<delay?66:67;
-    return t<delay?(brake?0:130):(brake?129:131);
-  }
-  constructor(sim,memory=new MotorMemory()){
-    this.memory=memory;this.recalls=0;this.avoided=0;this.pending=null;this.lastMove=null;this.trials=0;this.simFrames=0;
-    this.sim=sim;this.index=0;this.active=false;this.queue=[];this.history=[];
-    this.clears=0;this.changes=0;this.checked=0;this.misses=0;this.current=null;
-  }
-  forget(real){
-    this.memory.clear();this.recalls=0;this.avoided=0;this.pending=null;this.lastMove=null;
-    // Let the pad finish its current action without learning it again.
-    // Throw out both queued choices and any partly evaluated suggestion.
-    if(this.current){this.current.key=null;this.current.recalled=false;}
-    this.queue=[];this.plan=null;
-    if(this.active&&!this.lost&&!this.cleared&&!this.current)this.replan(real);
-  }
-  // The cartridge deducts a life during the transition back to the map.
-  // A death animation alone, a simulated fall or a missed prediction is
-  // insufficient. Never carry an unconfirmed loss into the next course.
-  observe(real,guiding){
-    const p=this.pending,r=real.ram;
-    if(!guiding){this.pending=null;this.lastMove=null;return;}
-    if(!p)return;
-    if(real.frames<p.frame||real.frames-p.frame>360||(!this.active&&RunRhythm.course(r))){
-      this.pending=null;return;
-    }
-    if(r[0x736]===((p.lives-1)&255)){
-      this.memory.lose(p.step);this.pending=null;
-    }
-  }
-  begin(real){
-    this.pending=null;this.lastMove=null;this.boxFrames=0;this.box=false;this.matchRoom=false;
-    this.active=true;this.index=0;this.current=null;this.cleared=false;this.lost=false;
-    this.history=[];this.changes=0;this.checked=0;this.misses=0;
-    // On entry the old map coordinates are still present. Restoring within
-    // a course starts at the restored position, without replaying startup.
-    const x=RunRhythm.x(real.ram);
-    this.wait=x>4096||x===0&&real.ram[0x700]===127?122:0;
-    this.replan(real);this.note='Entering the course. I’m checking the first landing.';
-  }
-  replan(real){
-    this.queue=[];this.plan=this.forecast(real.save(),this.index,this.wait);
-  }
-  *forecast(start,index,wait,probe=false){
-    // One existing Mind simulation, advanced in small slices. Only the
-    // simulation is rewound. No writes to the player's live state.
-    const sim=this.sim,R=RunRhythm;
-    const tick=pad=>{sim.pads[0]=pad;sim.runFrame();this.simFrames++;};
-    sim.load(start);
-    for(let i=0;i<wait;i++){tick(0);yield;}
-    while(R.course(sim.ram)&&!R.finish(sim.ram)&&!sim.ram[0xf1]){
-      const base=sim.save(),from=R.x(base.ram),letter=R.pattern[index%7],delay=R.delay[letter];
-      const key=MotorMemory.key(base,index%7),lesson=this.memory.entries.get(key);
-      const place=MotorMemory.approach(base,index%7),warnings=this.memory.warnings(place);
-      const risky=move=>warnings.some(w=>MotorMemory.sameMove(w,move));
-      const timings=[...new Set([delay,...MotorMemory.forward])];
-      // If forward motion is blocked, try jumping back for a missed
-      // card. A reverse jump must actually trigger the finish in simulation.
-      let selected=null,fallback=null,tries=0;
-      const options=timings.map(timing=>({timing,left:false}));
-      if(lesson)options.unshift({...lesson,recalled:true});
-      // Defer rather than ban a prior losing move. A changed enemy phase
-      // may make it the only viable route this time.
-      if(warnings.length)options.sort((a,b)=>Number(risky(a))-Number(risky(b)));
-      for(const [option,{timing,left,recalled=false}] of options.entries()){
-        sim.load(base);
-        const lag=Math.abs(timing),brake=timing<0;
-        let lifted=false;
-        tries++;this.trials++;
-        for(let t=0;t<220;t++){
-          tick(R.pad(lag,brake,t,left));yield;
-          const r=sim.ram;
-          if(!R.course(r)||r[0xf1])break;
-          const finish=R.finish(r);
-          if(r[0xd8])lifted=true;
-          if(!finish&&(!lifted||r[0xd8]))continue;
-          const x=R.x(r),y=R.y(r);
-          if(!finish&&(left||x<from+5)){
-            if(!recalled&&timing===delay&&!left&&x===from){
-              const reverse=MotorMemory.reverse.map(timing=>({timing,left:true}));
-              options.splice(option+1,0,...reverse.filter(v=>!risky(v)));
-              options.push(...reverse.filter(risky));
-            }
-            break;
-          }
-          if(recalled&&(lesson.x!==x||lesson.y!==y||lesson.frames!==t+1||lesson.finish!==finish))break;
-          // A one-frame foothold over a pit is not a usable landing.
-          const end=sim.save();
-          let safe=true;
-          // After a deep drop with little room to move, check longer. A short
-          // sample can stop while the character is still sliding into a pit.
-          let horizon=32;
-          for(let k=0;k<horizon&&!finish;k++){
-            tick(k?131:130);yield;
-            if(sim.ram[0xf1]){safe=false;break;}
-            if(R.finish(sim.ram))break;
-            if(k===31&&y-R.y(base.ram)>=80&&R.x(sim.ram)-x<60)horizon=75;
-          }
-          if(!safe)break;
-          sim.load(end);
-          const candidate={key,place,recalled,letter,delay,lag,brake,left,tries,from,x,y,frames:t+1,finish};
-          if(probe)return candidate;
-          if(warnings.length&&!finish){
-            // A ledge may be reachable yet have no exit. Check exactly
-            // one more stride before committing, without queuing the probe.
-            const exit=yield* this.forecast(end,index+1,0,true);
-            sim.load(end);
-            if(!exit){fallback??={candidate,end};break;}
-          }
-          selected=candidate;
-          break;
-        }
-        if(selected)break;
-      }
-      if(probe)return null;
-      if(!selected&&fallback){
-        selected=fallback.candidate;selected.tries=tries;sim.load(fallback.end);
-      }
-      if(!selected){
-        // No promising landing. Back off briefly and reassess from reality.
-        this.queue.push({letter,delay,lag:12,brake:true,tries,from,frames:12,retry:true});
-        return;
-      }
-      selected.avoided=warnings.length>0&&!risky({timing:selected.brake?-selected.lag:selected.lag,left:selected.left});
-      this.queue.push(selected);index++;
-      if(selected.finish)return;
-    }
-  }
-  frame(real,m,budget){
-    const R=RunRhythm,r=real.ram;
-    if(!this.active)this.begin(real);
-    // The bonus house shares the course flag. Approach a box and press
-    // B in short bursts instead of repeatedly jumping into the right wall.
-    const bonus=!this.wait&&r[0x739]===255&&R.x(r)<256;
-    if(this.matchRoom||(bonus&&r[0x700]===161&&r[0x71d]===43)){
-      this.matchRoom=true;this.plan=null;this.queue=[];this.current=null;
-      this.note='I’ll tap A to stop each row.';
-      return this.boxFrames++%30<5?1:0;
-    }
-    if(this.box||(bonus&&r[0x700]===138&&r[0x71d]===5)){
-      this.box=true;this.plan=null;this.queue=[];this.current=null;
-      this.note='I’ll walk to a box and open it.';
-      const t=this.boxFrames++;
-      return R.x(r)<60?128:t%20<10?2:0;
-    }
-    if(R.finish(r)||this.cleared){
-      if(!this.cleared){
-        const s=this.current;
-        if(s)this.memory.confirm(s,s.finish&&this.elapsed===s.frames&&R.x(r)===s.x&&R.y(r)===s.y);
-        this.clears++;this.cleared=true;this.note='I reached the course card. I’ll wait for the map.';m.say(this.note);}
-      this.queue=[];this.plan=null;this.current=null;return 0;
-    }
-    if(r[0xf1]||this.lost){
-      // Brief neutral retries can follow a landing with no way out. Only
-      // the most recent movement is eligible, never the queued forecast.
-      if(!this.lost&&this.lastMove&&real.frames<=this.lastMove.until){
-        this.pending={...this.lastMove,frame:real.frames};
-        this.observe(real,true);
-      }
-      this.lost=true;this.note='I fell. I’ll check the life counter.';
-      this.plan=null;this.queue=[];this.current=null;return 0;
-    }
-    if(this.current&&this.elapsed>=this.current.frames){
-      const s=this.current;
-      const hit=!s.retry&&!s.finish&&!r[0xd8]&&R.x(r)===s.x&&R.y(r)===s.y;
-      this.memory.confirm(s,hit);
-      this.current=null;
-      if(!hit){
-        this.misses++;this.replan(real);
-        this.note='That landing changed. I’ll check again from here.';
-      }else{
-        this.index++;this.checked++;
-        if(!this.plan&&!this.queue.length)this.replan(real);
-        this.note='Landed at '+s.x+', '+s.y+'.';
-      }
-    }
-    // The page supplies a small frame budget. Tests can run synchronously.
-    while(this.plan&&this.queue.length<6&&budget-->0){
-      if(this.plan.next().done)this.plan=null;
-      if(budget===Infinity&&this.queue.length)break;
-    }
-    if(this.wait>0){this.wait--;return 0;}
-    if(!this.current){
-      if(!this.queue.length){
-        if(this.plan)return null; // let the browser draw between forecast slices
-        this.replan(real);return 0;
-      }
-      const step=this.queue.shift();
-      this.current=step;this.elapsed=0;
-      if(!step.retry)this.lastMove={step,lives:r[0x736],until:real.frames+step.frames+72};
-      if(step.avoided)this.avoided++;
-      const revised=step.left||step.brake||step.lag!==step.delay;
-      if(revised)this.changes++;
-      const why=step.retry?'No clear landing. Release and check again.':
-        step.left?'I passed the card. I’ll jump back for it.':
-        step.brake?'I’ll wait '+step.lag+' frames, then jump without sprinting.':
-        revised?'I’ll shift takeoff to '+step.lag+' frame'+(step.lag===1?'':'s')+' to clear this stretch.':
-        'Run '+step.lag+' frame'+(step.lag===1?'':'s')+', then hold the jump until landing.';
-      if(step.recalled)this.recalls++;
-      step.why=(step.avoided?'I lost a life here. I’ll try a different move. ':step.recalled?'I remember this jump. ':'')+why;
-      this.history.push(step);if(this.history.length>54)this.history.shift();
-      m.say('Stride '+(this.index+1)+' · '+step.letter+' · '+step.why);
-    }
-    const s=this.current;
-    return R.pad(s.lag,s.brake,this.elapsed++,s.left);
-  }
-}
-class Mind{ constructor(o={}){ this.rhythm=o.rhythm?new RunRhythm(o.sim,o.motorMemory):null; this.cortex=o.cortex||null; this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
+class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.cortex2=o.cortex2!==false; this.xmem=new Map(); this.verdicts={agree:0,disagree:0,uncertain:0}; this.observeF=o.observeF||20; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
     this.flow=o.flow!==false; this.reach=new Reach(); this.her=null; this.phase='idle'; this.plan=null; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0;
     this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy='';
     this.unit=o.unit||0.05; this.steep=o.steep??2; this.sure=new Map(); this.sure0=o.sure0||7;
@@ -1481,24 +1161,7 @@ class Mind{ constructor(o={}){ this.rhythm=o.rhythm?new RunRhythm(o.sim,o.motorM
     // also hesitate when she does not trust the prediction of the option she is about to take (certainty <= .04)
     P.unsure=P.out[0].w<=4; P.unsureW=P.out[0].w; P.unsureB=P.out[0].b; if((m<this.steep||P.unsure)&&!P.ext&&P.out.length>1){ P.ext=true; P.q=P.out.slice(0,2).map(o=>({b:o.b,f:0,Hmax:Math.min(240,o.H*2),moved:false,still:0})); return; }   // a close call: look twice as far
     P.choice=P.out[0]; P.margin=m; P.done=true; }
-  frame(real,budget=Infinity){
-    const run=this.rhythm;
-    if(run)run.observe(real,this.cortex?.mode==='guide');
-    if(run&&this.cortex?.mode==='guide'&&RunRhythm.course(real.ram)){
-      if(!run.active){
-        this.plan=null;this.phase='idle';this.cur=null;this.goal=null;this.wait=0;
-        this.her=null;this.cortex.current=null;this.cortex.asked=false;
-      }
-      const pad=run.frame(real,this,budget);
-      if(pad!==null)this.f++;
-      return pad;
-    }
-    if(run?.active){
-      run.active=false;run.queue=[];run.plan=null;run.current=null;
-      this.her=null;this.bphase=null;this.wait=0;this.prevV=null;
-      this.reach=new Reach();
-    }
-    this.f++; this.watch(real); if(!this.her&&this.phase!=='act'){ return this.blind(real); } if(this.plan&&!this.plan.done) this.advance(this.per);
+  frame(real){ this.f++; this.watch(real); if(!this.her&&this.phase!=='act'){ return this.blind(real); } if(this.plan&&!this.plan.done) this.advance(this.per);
     if(this.phase==='act'){ const c=this.choice; if(this.af<c.H){ const pad=this.af<this.hold?c.b:0; this.af++; return pad; } this.reflect(real); }
     // idle: between moves. Every frame spent here is a PAUSE (she stands still thinking)
     if(this.wait>0){ this.wait--; this.pauseF++; return 0; }
@@ -1506,12 +1169,9 @@ class Mind{ constructor(o={}){ this.rhythm=o.rhythm?new RunRhythm(o.sim,o.motorM
     if(!this.plan){ const m0=memOf(real); this.startPlan(real.save(),{...this.her},this.room(real),{oam:Uint8Array.from(m0.oam),tall:m0.tall,vram:Uint8Array.from(m0.vram)}); this.pauseWhy=this.pauseWhy||'looking'; }
     const P=this.plan; if(!P.done){ this.pauseF++; if(P.ext) this.pauseWhy=P.unsure?'unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': certainty .'+String(P.unsureW).padStart(2,'0'):'shallow gradient'; else if(P.longer) this.pauseWhy='nothing answers yet: looking longer'; return 0; }
     if(P.none){ if(this.f-this.idleSaid>300){ this.say('at '+this.pos(P.her)+' my buttons change nothing here; I wait'); this.idleSaid=this.f; } this.plan=null; this.wait=30; this.pauseWhy='obstacle'; return 0; }
-    // A map panel can look uninteresting because the fade moves no sprite.
-    // Prefer a simulated course entrance over opening the inventory again.
-    if(run&&this.cortex?.mode==='guide'&&real.ram[0x729]===13){
-      const entrance=P.out.find(o=>o.b===1&&o.end?.ram[0x729]===16);
-      if(entrance){P.choice=entrance;P.atGoal=true;}
-    }
+    // v3.25 EXPERIENTIAL MEMORY reconsiders first (agree / disagree / uncertain: pause and observe), from what really happened here before;
+    // then the second cortex's route review (v3.18-v3.21) sees the plan, alternative included
+    if(this.cortex2&&!P.fixed){ const v=this.reconsider(P); if(v==='uncertain'){ this.plan=null; this.wait=this.observeF; this.pauseWhy='uncertain: memory is mixed here, I watch'; return 0; } }
     // Last decision before sending the pad. Never learn from imagined outcomes.
     if(this.cortex&&this.cortex.mode!=='off'){
       const choice=this.cortex.consider(this,P);
@@ -1526,10 +1186,35 @@ class Mind{ constructor(o={}){ this.rhythm=o.rhythm?new RunRhythm(o.sim,o.motorM
     const c=P.choice; this.choice=c; this.cur=P; this.her=P.her; this.af=0; this.phase='act'; this.pause=this.pauseF; this.why=this.pauseF>2?(this.pauseWhy||'looking'):''; this.pauseF=0; this.pauseWhy='';
     this.plan=null; if(this.flow){ this.startPlan(c.end,this.asHer(c.T)||{...P.her,cx:c.x,cy:c.y},c.room,c.mem); this.plan.forChoice=c; }   // think while walking
     const pad=this.af<this.hold?c.b:0; this.af++; return pad; }
+  // ---- v3.25 EXPERIENTIAL MEMORY (Claude's v3.18 branch, merged under the second cortex). A context is the scene + her 16-px square + the button. Each EXPERIENCE (what she
+  // did there and whether it came out as imagined) is written to memory in reflect(). Reconsidering the primary's choice:
+  //   DISAGREE   memory has >= 2 tries of it here and half or more were surprises: take the best option memory does not object to
+  //   UNCERTAIN  memory is mixed (>= 2 tries, a quarter to a half surprises), or it objects to every option: pause and observe
+  //   AGREE      otherwise (including no memory: the primary's imagination stands)
+  ctxKey(room,h,b){ return room+':'+(Math.round(h.cx)>>4)+','+(Math.round(h.cy)>>4)+':'+b; }
+  recall(P,b){ return this.xmem.get(this.ctxKey(P.room0,P.her,b)); }
+  judge(e){ if(!e||e.n<2) return 'none'; const r=e.miss/e.n; return r>=.5?'bad':r>=.25?'mixed':'good'; }
+  reconsider(P){ const c=P.choice, j=this.judge(this.recall(P,c.b)); let v='agree', alt=null;
+    // a veto freezes memory (she never tries it again, so it can never come good): after 4 vetoes at one spot it counts as MIXED: she
+    // pauses, watches, and then tests it again (tested: with a trap that springs 40% of the time, 1 miss in 2 tries vetoed it for good)
+    const e0=this.recall(P,c.b);
+    if(j==='bad'&&(e0.veto||0)>=4){ e0.veto=0; v='uncertain'; }
+    else if(j==='bad'){ alt=P.out.find(o=>o!==c&&this.judge(this.recall(P,o.b))!=='bad'&&this.judge(this.recall(P,o.b))!=='mixed'); v=alt?'disagree':'uncertain'; if(alt) e0.veto=(e0.veto||0)+1;
+      // AMBER, my addition to the flowchart: a veto also tells the primary cortex, so the place the rejected action promised loses its novelty
+      // (without it she paced: the primary kept picking RIGHT as 'new', the secondary kept vetoing it)
+      if(alt) this.visits.set(c.key,(this.visits.get(c.key)||0)+3); }
+    else if(j==='mixed') v='uncertain';
+    // watching does not add experience, so a pause cannot repeat forever: after 2 pauses at one spot she tries her first thought to learn
+    if(v==='uncertain'){ const k=this.ctxKey(P.room0,P.her,'?'); const u=(this.unsureAt||(this.unsureAt=new Map())).get(k)||0; if(u>=2){ v='agree'; this.unsureAt.set(k,0); this.say('at '+this.pos(P.her)+' I have watched enough; I try my first thought to learn'); } else this.unsureAt.set(k,u+1); }
+    this.verdicts[v]++; P.verdict=v; P.primary=c.b;
+    if(v==='disagree'){ P.choice=alt; const e=this.recall(P,c.b); this.event('disagree','my first thought was '+(MIND_NAMES[c.b]||c.b)+', but here it surprised me '+e.miss+' of '+e.n+' times; I do '+(MIND_NAMES[alt.b]||alt.b)+' instead'); }
+    else if(v==='uncertain'){ const e=this.recall(P,c.b); this.say('at '+this.pos(P.her)+' I am not sure: '+(MIND_NAMES[c.b]||c.b)+' came out '+(e?e.n-e.miss+' of '+e.n:'badly for every option')+' here; I stop and watch'); }
+    return v; }
+  remember(P,c,hit){ const k=this.ctxKey(P.room0,P.her,c.b); let e=this.xmem.get(k); if(!e){ e={n:0,miss:0}; this.xmem.set(k,e); } e.n++; if(!hit) e.miss++; if(e.n>8){ e.n=Math.round(e.n*.75); e.miss=Math.round(e.miss*.75); } }
   reflect(real){ const c=this.choice, P=this.cur, T=this.find(real,{...P.her,cx:c.x,cy:c.y}), room=this.room(real); const x=T?T.cx:-1, y=T?T.cy:-1; const key=this.key(room,x,y);
     if(T){ const V=memOf(real).vram; this.footSample(x,y,V); }
     if(P.atGoal&&P.goal){ this.tried.add(P.goal.key); this.event('arrive','at the thing at tile '+P.goal.x+','+P.goal.y+' I pressed '+(MIND_NAMES[c.b]||c.b)+': '+((room!==P.room0||!T)?'the screen changed: it took me somewhere.':'nothing changed; I cross it off.')); if(this.goal&&this.goal.key===P.goal.key) this.goal=null; }
-    const hit=!!T&&Math.abs(x-c.x)+Math.abs(y-c.y)<=4&&room===c.room; this.decisions++; if(hit) this.hits++; else this.surprises++; this.sure.set(c.b,hit?Math.min(13,this.sureOf(c.b)+1):Math.max(1,this.sureOf(c.b)-3)); this.visits.set(key,(this.visits.get(key)||0)+1); if(T) this.setHer(T);
+    const hit=!!T&&Math.abs(x-c.x)+Math.abs(y-c.y)<=4&&room===c.room; this.decisions++; if(hit) this.hits++; else this.surprises++; this.sure.set(c.b,hit?Math.min(13,this.sureOf(c.b)+1):Math.max(1,this.sureOf(c.b)-3)); this.visits.set(key,(this.visits.get(key)||0)+1); if(T) this.setHer(T); this.remember(P,c,hit);
     if(!hit&&this.plan&&this.plan.forChoice===c){ this.plan=null; this.pauseWhy='surprise'; }   // the next plan was made for a place she did not reach
     if(P.review&&this.cortex&&P.review===this.cortex.current){
       this.cortex.reflect(P.review,T?key:null,hit,x,y,!!T&&this.visits.get(key)===1);
@@ -1538,4 +1223,4 @@ class Mind{ constructor(o={}){ this.rhythm=o.rhythm?new RunRhythm(o.sim,o.motorM
     this.log.push({proposal:P.review?.impulse,advice:P.review?.advice,foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
     this.say('at '+this.pos(P.her)+(this.pause>2?' I stopped '+(this.pause/60).toFixed(1)+' s ('+this.why+') and':'')+' weighed '+weighed+(P.ext?(P.unsure?' (unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': I looked twice as far)':' (shallow: I looked twice as far)'):' (steep)')+'; chose '+(MIND_NAMES[c.b]||c.b)+'; expected '+Math.round(c.x)+','+Math.round(c.y)+(c.door?' through a door':'')+'; got '+(T?Math.round(x)+','+Math.round(y):'lost sight of me')+(hit?' ✓':' ✗ surprise: I stop and look again'));
     this.phase='idle'; } }
-if(typeof module!=='undefined') module.exports={MotorMemory,RunRhythm,camOf,SecondCortex,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={camOf,SecondCortex,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
