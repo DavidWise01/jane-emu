@@ -1214,7 +1214,10 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
   ctxOf(P,b){ return (this.memKey==='look'&&P.look)?P.look+':'+b:this.ctxKey(P.room0,P.her,b); }
   recall(P,b){ return this.xmem.get(this.ctxOf(P,b)); }
   // memory that outlives the session: plain JSON (the page keeps it per cartridge in the browser)
-  memDump(){ return {v:1,key:this.memKey,x:[...this.xmem].map(([k,e])=>[k,e.n,e.miss])}; }
+  // v3.27 the user's browser said "exceeded the quota": memory is capped when kept. Lessons (any surprise) are kept first, then the most-tried
+  // successes, up to `max` entries (default 4000, about 100 KB)
+  memDump(max=4000){ let E=[...this.xmem]; if(E.length>max){ E.sort((a,b)=>((b[1].miss>0)-(a[1].miss>0))||(b[1].n-a[1].n)); E=E.slice(0,max); }
+    return {v:1,key:this.memKey,x:E.map(([k,e])=>[k,e.n,e.miss])}; }
   memLoad(d){ if(!d||d.v!==1||d.key!==this.memKey) return 0; for(const [k,n,m] of d.x) this.xmem.set(k,{n,miss:m}); return d.x.length; }
   judge(e){ if(!e||e.n<2) return 'none'; if(((e.last||0)&3)===3) return 'bad';   /* v3.26 the last two tries here both surprised her: bad, whatever older luck says (tested: 8 early hits hid 10 misses in a row) */ const r=e.miss/e.n; return r>=.5?'bad':r>=.25?'mixed':'good'; }
   reconsider(P){ const c=P.choice, j=this.judge(this.recall(P,c.b)); let v='agree', alt=null;

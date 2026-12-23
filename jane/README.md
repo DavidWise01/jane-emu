@@ -1197,3 +1197,13 @@ Tests: t_split 5/0 (scroll cart + trap: caught 2.3% with ground memory vs 92.7% 
 caught 0 times in 4000 frames vs 4 blank). DEAD, kept: "the screen-square key fails on a scrolling screen": on this cart it tied (1.3%);
 only a real side-scroller can test it. t_split_page 4/0 (canvas shows her magenta on grey ground; memory survives a reload; known-bad:
 forget → blank). All older tests pass.
+
+## v3.27 (2026-12-23) — "could not keep: ... exceeded the quota" (appended)
+
+His browser refused to keep her memory. Cause (most likely, AMBER): every page on davidwise01.github.io shares ONE localStorage of about 5 MB,
+and other pages and older Jane features (memory pool, archive, room saves) had filled it. Her own memory is small (61 experiences = 1 KB;
+10,000 would be 175 KB).
+Fix: memory now goes to **IndexedDB** (room for many megabytes); localStorage is only a fallback that retries with 4000, 2000, 1000
+experiences. Kept memory is capped at 4000 entries, lessons (any surprise) first.
+Tests: t_split_page 6/0. It fills localStorage to the quota first (the user's failure); keeping still works; known-bad: the v3.26 way
+throws QuotaExceededError on the same store. t_memcap 4/0 (10,000 → 4000 kept, 70 KB, all 500 lessons kept).
