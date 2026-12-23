@@ -83,3 +83,99 @@ ask.asked=true;
 assert.equal(ask.consider(m,{...goalPlan,out:[first,tie]}),first);
 assert.match(ask.reply,/landmark/);
 console.log('Secondary cortex integration passed.');
+
+// The generated world has a real eight-move detour. Advice never took it.
+assert.equal(guide.cortex.routes.size,1);
+const dry=[...guide.cortex.routes.values()][0];
+assert.equal(dry.helped,false);
+assert.equal(dry.steps,8);
+assert.equal(dry.from,guide.revision.from);
+assert.equal(listen.cortex.routes.size,0);
+
+// Controlled junction. Start with both arms seen previously, then ask for
+// DOWN. The subsequent step reaches new ground. Walk back on a long loop.
+function junction(){
+  const brain=new SecondCortex(), mind=new Mind({sim:new NES(rom),cortex:brain});
+  const point=(x,y,b,room='s')=>({x:x*8,y:y*8,b,room,w:8,e:8,T:true});
+  const right=point(2,1,128),down=point(1,2,32);
+  const fork={room0:'s',her:{cx:8,cy:8},choice:right,out:[right,down]};
+  const land=(o,fresh=false)=>{
+    assert.equal(brain.current.action,o.b);
+    const key=mind.key(o.room,o.x,o.y);
+    mind.visits.set(key,(mind.visits.get(key)||0)+1);
+    brain.reflect(brain.current,key,true,o.x,o.y,fresh);
+  };
+  mind.visits.set('s:2,1',1);mind.visits.set('s:1,2',1);
+  function around(fresh){
+    land(down);
+    const walk=[[1,3,32],[2,3,128],[3,3,128],[4,3,128],[4,2,16],
+      [4,1,16],[4,0,16],[3,0,64],[2,0,64],[1,0,64],[1,1,32]];
+    let her={cx:8,cy:16};
+    for(const [i,[x,y,b]] of walk.entries()){
+      const step=point(x,y,b);
+      assert.equal(brain.consider(mind,{her,room0:'s',choice:step,out:[step]}),step);
+      land(step,fresh&&i===0);
+      her={cx:step.x,cy:step.y};
+    }
+  }
+  const choose=(plan=fork)=>brain.consider(mind,plan);
+  return {brain,mind,fork,right,down,point,land,around,choose};
+}
+{
+  const {brain,mind,fork,right,down,point,around,choose}=junction();
+  assert.equal(choose(),right);
+  brain.asked=true;assert.equal(choose(),down);
+  assert.equal(brain.routes.size,0); // proposal only
+  around(true);
+  assert.equal(brain.routes.size,1);
+  assert.equal([...brain.routes.values()][0].steps,2);
+  assert.equal(choose({...fork,atGoal:true}),right);
+  assert.equal(choose({...fork,goal:{x:5,y:1}}),right);
+  assert.equal(choose({...fork,out:[right,{...down,w:4}]}),right);
+  assert.equal(choose({...fork,out:[right,{...down,e:0}]}),right);
+  assert.equal(choose({...fork,out:[right,point(1,3,32)]}),right);
+  const other=point(2,1,128,'other');
+  mind.visits.set('other:2,1',1);
+  assert.equal(choose({...fork,room0:'other',choice:other,out:[other,point(1,2,32,'other')]}),other);
+  mind.visits.delete('s:2,1');assert.equal(choose(),right);
+  mind.visits.set('s:2,1',1);
+  brain.mode='listen';assert.equal(choose(),right);
+  assert.equal(brain.current.advice,'DOWN');
+  brain.mode='guide';assert.equal(choose(),down);
+  assert.match(brain.current.recall,/2 moves/);
+  console.log('Return to fork',brain.current.impulse,'->',brain.current.hand,brain.current.recall);
+  around(false);
+  assert.equal(brain.routes.size,1);
+  assert.equal([...brain.routes.values()][0].helped,false);
+  brain.asked=true;assert.equal(choose(),right);
+  assert.match(brain.current.recall,/skipped DOWN/);
+  console.log('After dry route',brain.current.hand,brain.current.recall);
+  const n=brain.history.length;
+  brain.forgetRoutes();assert.equal(brain.history.length,n);
+  brain.asked=true;assert.equal(choose(),down);
+  brain.forgetRoutes();around(true);
+  assert.equal(brain.routes.size,0); // no revival by an in-flight action
+}
+{
+  const {brain,choose,down,land,point}=junction();
+  brain.asked=true;assert.equal(choose(),down);land(down);
+  assert(brain.trial);
+  const step=point(1,3,32);
+  choose({her:{cx:8,cy:16},room0:'s',choice:step,out:[step]});
+  brain.reflect(brain.current,null,false,-1,-1,false);
+  assert.equal(brain.trial,null);
+  assert.equal(brain.routes.size,0);
+}
+{
+  const {brain,point,land,choose}=junction();
+  for(let k=0;k<33;k++){
+    const right=point(2,1,128,'s'+k),down=point(1,2,32,'s'+k);
+    brain.asked=true;
+    assert.equal(choose({her:{cx:8,cy:8},room0:'s'+k,choice:right,out:[right,down]}),down);
+    land(down,true);
+  }
+  assert.equal(brain.routes.size,32);
+  assert.equal([...brain.routes.values()][0].scene,'s1');
+  assert.equal([...brain.routes.values()].at(-1).scene,'s32');
+}
+console.log('Route memory passed.');

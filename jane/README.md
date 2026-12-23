@@ -1061,3 +1061,13 @@ After reversing to try another route, Jane gives the detour eight moves to reach
 ### Run locally
 
 From the repository root, run `node jane/tests/t_second_cortex.js` with Node and Python 3. It makes a temporary test cartridge and plays it from boot in all three modes. It also exercises the recheck limit, goal protection and a request for another route. The build remains `cd jane/src && python3 build.py && cmp index.html ../index.html`.
+
+## v3.19.0 · Cortex II remembers turns (2026-12-22)
+
+Load a cartridge, press **RUN** and ask **Another way?** at a fork. Watch **Route memory** beneath the controls. Open **Recent choices and how this works** for each remembered turn. **Forget routes** clears the detour lessons, the current trial and the circuit cooldown while preserving the map and the last 54 choices. Lessons live only in this THINK session.
+
+When Jane actually takes an exploratory detour, she follows up to eight completed moves, counting the turn itself. A new tile within that window makes the turn worth trying again. Eight moves without one make her skip that specific detour as an exploration alternative. A broken prediction, loss of tracking, new intervention, active landmark or scene change interrupts the observation. Advise only can consult existing lessons but never learns from a proposed change she did not make.
+
+Jane keeps the latest result for up to 32 distinct combinations of scene, starting tile, button and predicted landing tile. A later result replaces an older one. On a return to a familiar fork she can choose a previously useful turn if the first choice already leads to a visited tile, the alternative is outside her recent path, and the planner still rates it close enough and at least as reliable. The earlier circuit cooldown now applies to speculative reversals on repeated laps. It leaves other local choices available.
+
+Exploration measures new tiles seen by Mind. A similar-looking scene can be mistaken for the same location. A new tile alone cannot establish a better game score. The test in `jane/tests/t_second_cortex.js` combines a generated cartridge replay with a controlled fork where a previously successful detour stops helping.

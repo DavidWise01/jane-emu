@@ -715,7 +715,7 @@ class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; t
 //   ACT      the chosen button, pressed on the real console exactly as imagined
 //   REFLECT  where she really ended up vs where she predicted; a miss is a SURPRISE, written in her journal, and she looks again at once
 const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B',8:'START',4:'SELECT'};
-// Cortex II, v3.18. This is a small model of Jane's own decisions. It never
+// Cortex II, v3.19. This is a small model of Jane's own decisions. It never
 // presses a button itself, reads the cartridge, or runs another simulation.
 class SecondCortex {
   constructor(mode='guide') {
@@ -730,7 +730,49 @@ class SecondCortex {
     this.trial=null;
     this.avoidReversing=null;
     this.lesson='';
+    this.routes=new Map(); // last 32 distinct evaluated turns, within this THINK session
+    this.recall='';
+    this.routeEpoch=0;
     this.asked=false;this.reply='';
+  }
+  routeKey(from,button,to){return JSON.stringify([from,button,to]);}
+  forgetRoutes(){
+    this.routeEpoch++;
+    this.routes.clear();
+    this.trial=null;this.avoidReversing=null;
+    this.lesson='';this.recall='';
+  }
+  study(review,to,hit,newPlace){
+    if(review.epoch!==this.routeEpoch)return;
+    const changed=review.impulse!==review.hand;
+    // Do not assign a second intervention, a broken track or a goal to
+    // the original turn. A later detour can begin its own observation.
+    const tracked=hit&&to===review.predicted&&review.exploring&&
+      review.mode==='guide'&&this.mode==='guide';
+    if(this.trial&&(changed||!tracked||review.scene!==this.trial.scene||review.from!==this.trial.end)){
+      this.trial=null;
+      this.lesson='The route changed before I could judge that turn.';
+    }
+    if(changed&&tracked&&to!==review.from){
+      this.trial={scene:review.scene,from:review.from,action:review.action,
+        hand:review.hand,to,steps:0};
+    }
+    const t=this.trial;
+    if(!t)return;
+    t.end=to;t.steps++;
+    if(to===t.from)newPlace=false; // first return to a spawn tile is not a discovery
+    if(!newPlace&&t.steps<8){
+      this.lesson='I’m watching this route for '+(8-t.steps)+' more '+(t.steps===7?'move.':'moves.');
+      return;
+    }
+    const key=this.routeKey(t.from,t.action,t.to);
+    this.routes.delete(key);
+    this.routes.set(key,{...t,helped:!!newPlace});
+    if(this.routes.size>32)this.routes.delete(this.routes.keys().next().value);
+    if(!newPlace)this.avoidReversing=t.scene;
+    this.lesson=newPlace?'I reached a new spot in '+t.steps+(t.steps===1?' move.':' moves.'):
+      'Eight moves, no new spot. I’ll avoid that detour here.';
+    this.trial=null;
   }
   // Compare only choices already imagined by Mind. The pipeline may have
   // finished its next plan before we learned the result of the previous one.
@@ -754,6 +796,24 @@ class SecondCortex {
     const failed=failures(first)>=2;
     const loop=repeats(first);
     const recovery=last&&!last.hit;
+    const route=o=>this.routes.get(this.routeKey(from,o.b,target(o)));
+    // A lesson may rank safe exploration options, never compete with a
+    // landmark, a doorway, recovery or the planner's own failure checks.
+    const explore=!atDoor&&!p.goal&&!failed&&!recovery;
+    let avoided=null,remembered=null;
+    const select=eligible=>{
+      if(!explore)return p.out.find(eligible);
+      let fallback;
+      for(const o of p.out){
+        if(!eligible(o))continue;
+        const r=route(o);
+        if(!r){fallback??=o;continue;}
+        if(!r.helped){avoided=r;continue;}
+        remembered=r;
+        return o;
+      }
+      return fallback;
+    };
     let aim=p.goal?'Reach the landmark':recovery?'Find my bearings':'Explore';
     let reason=p.goal?'I want to reach the landmark at '+p.goal.x+', '+p.goal.y+'.':
       recovery?'My last prediction missed. I want a move I can predict.':
@@ -777,7 +837,7 @@ class SecondCortex {
         const [x,y]=m.foot(o.x,o.y);
         return p.dist[y*32+x];
       };
-      alternative=p.out.find(o=>{
+      alternative=select(o=>{
         if(o===first||!o.T||o.room!==p.room0||repeats(o)||failures(o)>0)return false;
         if(p.goal&&(!p.dist||distance(o)<0||distance(o)>distance(first)))return false;
         if(o.w<5)return false;
@@ -798,8 +858,16 @@ class SecondCortex {
         reason='I recognize this path. I see no better way out yet.';
       }
     }
-    if(!alternative&&!atDoor&&!failed&&!p.goal&&lap>=0&&this.sinceTurn>=8&&this.avoidReversing!==p.room0){
-      const other=p.out.find(o=>o!==first&&o.T&&o.room===p.room0&&o.w>=5&&
+    // Beyond the short history, revisit a useful branch on a close call.
+    // Keep a fresh first choice ahead of this automatic recall.
+    if(explore&&!alternative&&this.routes.size&&this.sinceTurn>=8&&m.visits.has(target(first))){
+      const known=p.out.find(o=>o!==first&&o.T&&o.room===p.room0&&!repeats(o)&&
+        target(o)!==target(first)&&o.w>=Math.max(5,first.w)&&first.e-o.e<=m.steep&&
+        !failures(o)&&route(o)?.helped);
+      if(known){alternative=known;remembered=route(known);aim='Revisit a route';}
+    }
+    if(!alternative&&explore&&lap>=0&&this.sinceTurn>=8&&this.avoidReversing!==p.room0){
+      const other=select(o=>o!==first&&o.T&&o.room===p.room0&&o.w>=5&&
         target(o)!==from&&target(o)!==target(first)&&!failures(o)&&
         !this.history.some(h=>h.from===from&&h.action===o.b));
       if(other){
@@ -807,15 +875,15 @@ class SecondCortex {
         reason='I remember these four steps. I want to try '+MIND_NAMES[other.b]+' from here before I repeat the circuit.';
       }
     }
-    if(!atDoor&&!p.goal&&!failed&&this.avoidReversing===p.room0&&(loop||lap>=0)){
-      alternative=null;aim='Stay the course';
-      reason='Turning back brought me nowhere new. I will keep going this time.';
+    if(explore&&!alternative&&this.avoidReversing===p.room0&&lap>=0){
+      aim='Stay the course';
+      reason='Turning back brought me nowhere new. I’ll skip another reversal on this circuit.';
     }
     // A question is permission to reconsider, never an instruction to press.
     if(this.asked){
       this.asked=false;
       if(!alternative&&!atDoor&&!p.goal&&!failed){
-        const other=p.out.find(o=>o!==first&&o.T&&o.room===p.room0&&
+        const other=select(o=>o!==first&&o.T&&o.room===p.room0&&
           target(o)!==target(first)&&target(o)!==from&&o.w>=5&&!failures(o)&&
           first.e-o.e<=m.steep&&!repeats(o));
         if(other){
@@ -830,12 +898,20 @@ class SecondCortex {
         failed?'I need another look before I trust a different move.':
         'I don’t see another path I trust from here.';
     }
+    let recall='';
+    if(remembered&&alternative){
+      recall=remembered.hand+' led somewhere new in '+remembered.steps+(remembered.steps===1?' move':' moves')+' last time I tried it here.';
+    }else if(avoided){
+      recall='I skipped '+avoided.hand+' here. That detour found nothing new in eight moves.';
+    }
+    if(recall){reason=recall;this.recall=recall;}
     const pause=failed&&!atDoor&&!alternative&&!this.rechecking;
     const proposed=pause?null:(alternative||first);
     const chosen=this.mode==='guide'?proposed:first;
     const name=o=>o?(MIND_NAMES[o.b]||String(o.b)):'WAIT';
     this.intention=aim;
-    this.current={from,scene:p.room0,aim,reason,impulse:name(first),advice:name(proposed),hand:name(chosen),
+    this.current={from,scene:p.room0,aim,reason,recall,epoch:this.routeEpoch,exploring:explore,
+      impulse:name(first),advice:name(proposed),hand:name(chosen),
       action:chosen?.b??null,predicted:chosen?target(chosen):null,mode:this.mode,
       expected:chosen?[Math.round(chosen.x),Math.round(chosen.y)]:null};
     this.reviews++;
@@ -859,22 +935,8 @@ class SecondCortex {
       this.lastTurn=memory;this.sinceTurn=0;
       if(!this.trial)this.lesson='';
     }
-    // Was my intervention useful? A correct prediction alone is not progress.
-    if(!this.trial&&review.impulse!==review.hand&&['Break the loop','Try another way'].includes(review.aim)){
-      this.trial={scene:review.scene,left:8};
-      this.lesson='I’ll give this turn eight moves to reach somewhere new.';
-    }
-    if(newPlace){
-      this.avoidReversing=null;
-      if(this.trial){
-        this.lesson='I reached a new spot after changing course.';
-        this.trial=null;
-      }
-    }else if(this.trial&&--this.trial.left===0){
-      this.avoidReversing=this.trial.scene;
-      this.lesson='Eight moves, no new spot. I’ll stop reversing here until something changes.';
-      this.trial=null;
-    }
+    if(newPlace)this.avoidReversing=null;
+    this.study(review,to,hit,newPlace);
     this.current=null;
   }
 }
