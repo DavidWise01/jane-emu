@@ -715,7 +715,7 @@ class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; t
 //   ACT      the chosen button, pressed on the real console exactly as imagined
 //   REFLECT  where she really ended up vs where she predicted; a miss is a SURPRISE, written in her journal, and she looks again at once
 const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B',8:'START',4:'SELECT'};
-// Cortex II, v3.20. This is a small model of Jane's own decisions. It never
+// Cortex II, v3.21. This is a small model of Jane's own decisions. It never
 // presses a button itself, reads the cartridge, or runs another simulation.
 class SecondCortex {
   constructor(mode='guide') {
@@ -743,6 +743,7 @@ class SecondCortex {
     this.trial=null;this.avoidReversing=null;
     this.lesson='';this.recall='';
     this.lastFork=null;
+    for(const h of this.history)delete h.dissent;
   }
   // Pure decision shared with the cartridge-free example. The first entry
   // is Mind's preference. Planner order breaks ties within each intention.
@@ -756,7 +757,11 @@ class SecondCortex {
     const name=o=>o?(MIND_NAMES[o.b]||String(o.b)):'—';
     const votes={Curiosity:name(curiosity),Familiarity:name(familiarity),Caution:name(caution)};
     function decide(lead,pick,reason){
-      return {lead,button:pick.b,votes,reason,impulse:name(first),advice:name(pick)};
+      // Keep a single distinct runner-up. Never retain the simulated console.
+      const other=[curiosity,familiarity,caution].find(o=>o&&o.b!==pick.b&&o.to!==pick.to);
+      const held=other?{voice:Object.keys(votes).find(k=>votes[k]===name(other)),
+        name:name(other),button:other.b,to:other.to}:null;
+      return {lead,button:pick.b,votes,reason,impulse:name(first),advice:name(pick),held};
     }
     if(caution&&(shaken||first.w<=4)){
       return decide('Caution',caution,(shaken?'A recent move surprised me. ':'My first move looks uncertain. ')+
@@ -774,6 +779,49 @@ class SecondCortex {
       return decide('Caution',caution,'I’ve been more reliable at predicting '+name(caution)+'.');
     }
     return null;
+  }
+  // Revisiting an old fork requires the same proposed move and endpoint.
+  // Recheck the dissent against today's filtered choices and preferences.
+  reconsider(fork,options,from){
+    const old=this.history.findLast(h=>h.from===from&&h.mode==='guide');
+    const d=old?.dissent;
+    if(d?.state!=='ready'||old.epoch!==this.routeEpoch||old.action!==fork.button||
+      old.predicted!==options.find(o=>o.b===fork.button)?.to||
+      fork.votes[d.voice]!==d.name||
+      !options.some(o=>o.b===d.button&&o.to===d.to&&o.eligible))return fork;
+    return {...fork,lead:d.voice,advice:d.name,button:d.button,held:null,reconsidered:true,
+      reason:'I chose '+old.hand+' here and found no new tile in eight moves. '+
+        d.voice+' suggested '+d.name+'. It still looks possible.'};
+  }
+  // Each comparison lives on the original completed move. Aging out of
+  // the 54-move history removes the option. Only observed results count.
+  followDissent(step){
+    const guided=step.mode==='guide'&&this.mode==='guide'&&step.epoch===this.routeEpoch;
+    if(guided&&step.fork?.held){
+      step.dissent={...step.fork.held,state:'watching',steps:0};
+    }
+    for(const origin of this.history){
+      const d=origin.dissent;
+      if(!d||!['watching','ready'].includes(d.state))continue;
+      if(step.scene!==origin.scene||!step.to||!step.to.startsWith(origin.scene+':')){
+        d.state='interrupted';
+        continue;
+      }
+      if(origin!==step&&guided&&origin.from===step.from){
+        d.state=step.fork?.reconsidered?'tried':'retired';
+        continue;
+      }
+      if(d.state!=='watching')continue;
+      if(!guided||!step.exploring||!step.hit||step.to!==step.predicted||
+        (origin!==step&&(step.from!==d.end||step.impulse!==step.hand))){
+        d.state='interrupted';
+        continue;
+      }
+      d.end=step.to;
+      d.steps++;
+      if(step.discovered&&step.to!==origin.from)d.state='released';
+      else if(d.steps===8)d.state='ready';
+    }
   }
   study(review,to,hit,newPlace){
     if(review.epoch!==this.routeEpoch)return;
@@ -901,17 +949,20 @@ class SecondCortex {
       if(choices.length>1){
         const options=choices.map(o=>{
           const r=route(o);
-          return {b:o.b,w:o.w,fresh:!m.visits.has(target(o)),steps:r?.helped?r.steps:0};
+          return {b:o.b,w:o.w,to:target(o),fresh:!m.visits.has(target(o)),steps:r?.helped?r.steps:0,
+            eligible:o.w>=5&&!failures(o)&&r?.helped!==false};
         });
+        const shaken=recent.slice(-4).some(h=>h.scene===p.room0&&!h.hit);
         fork=SecondCortex.weigh(options,{
           stalled:recent.length===8&&recent.every(h=>h.scene===p.room0&&h.hit&&!h.discovered),
-          shaken:recent.slice(-4).some(h=>h.scene===p.room0&&!h.hit)
+          shaken
         });
         if(fork){
+          if(!shaken&&first.w>4)fork=this.reconsider(fork,options,from);
           aim=fork.lead;reason=fork.reason;
           if(fork.button!==first.b){
             alternative=choices.find(o=>o.b===fork.button);
-            if(aim==='Familiarity')remembered=route(alternative);
+            if(aim==='Familiarity'&&!fork.reconsidered)remembered=route(alternative);
           }
         }
       }
@@ -981,6 +1032,7 @@ class SecondCortex {
     const memory={...review,to,hit,outcome,place,discovered:!!newPlace&&to!==review.from};
     this.history.push(memory);
     if(this.history.length>54)this.history.shift();
+    this.followDissent(memory);
     this.sinceTurn++;
     if(review.impulse!==review.hand){
       this.lastTurn=memory;this.sinceTurn=0;

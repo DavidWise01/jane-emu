@@ -255,3 +255,90 @@ for(const lead of ['Curiosity','Familiarity','Caution']){
   replayFork(lead,'guide');replayFork(lead,'listen');
 }
 console.log('Competing intentions passed.');
+
+// Controlled ten-step loop. Both paths see a new tile at step nine, so
+// neither is stalled on return. Only the first eight moves differ.
+function returnTrip({discovery=0,interrupt='',mode='guide'}={}){
+  const brain=new SecondCortex(mode),m=new Mind({cortex:brain});
+  const p=opening.plan,scene=p.room0,from=m.key(scene,p.her.cx,p.her.cy);
+  const [right,down]=p.out.map(o=>({...o}));down.w=right.w+1;
+  const plan={...p,choice:right,out:[right,down],review:null};
+  const key=o=>m.key(scene,o.x,o.y);
+  m.visits.set(key(right),1);m.visits.set(key(down),1);
+  brain.routes.set(brain.routeKey(from,128,key(right)),{helped:true,hand:'RIGHT',steps:2});
+  assert.equal(brain.consider(m,plan),right);
+  assert.equal(brain.current.fork.held.voice,'Caution');
+  const x=p.her.cx,y=p.her.cy;
+  const path=[[1,0,128],[2,0,128],[2,1,32],[2,2,32],[1,2,64],
+    [0,2,64],[-1,2,64],[-1,1,16],[-1,0,16],[0,0,128]];
+  let her=p.her;
+  for(const [i,[dx,dy,b]] of path.entries()){
+    const o=i===0?right:{b,x:x+16*dx,y:y+16*dy,T:true,w:8,e:7,room:scene};
+    if(i)brain.consider(m,{room0:scene,her,choice:o,out:[o],atGoal:interrupt==='goal'&&i===3});
+    const fresh=i+1===discovery||i===8;
+    m.visits.set(key(o),fresh?1:2);
+    const lost=interrupt==='lost'&&i===3;
+    brain.reflect(brain.current,lost?null:key(o),!lost,o.x,o.y,fresh);
+    her={cx:o.x,cy:o.y};
+    if(i===6&&mode==='guide'&&!discovery&&!interrupt)assert.equal(brain.history[0].dissent.state,'watching');
+    if(i===7&&mode==='guide'&&!discovery&&!interrupt)assert.equal(brain.history[0].dissent.state,'ready');
+  }
+  assert.equal(m.key(scene,her.cx,her.cy),from);
+  return {brain,m,plan,right,down,key};
+}
+for(const discovery of [0,2,8]){
+  const {brain,m,plan,right,down,key}=returnTrip({discovery});
+  const original=brain.history[0];
+  assert.equal(original.dissent.state,discovery?'released':'ready');
+  const real=new NES(rom);real.load(opening.state);real.apu.synth=false;
+  m.sim=new NES(rom);m.sim.apu.synth=false;m.plan=plan;
+  m.her={...plan.her};m.prevV=opening.prevV.slice();m.noise=opening.noise.slice();
+  const pad=m.frame(real),pick=discovery?right:down;
+  assert.equal(pad,pick.b);assert.equal(m.plan.forChoice,pick);
+  assert.equal(!!brain.lastFork.reconsidered,!discovery);
+  real.pads[0]=pad;real.runFrame();
+  for(let i=0;i<pick.H;i++){real.pads[0]=m.frame(real);real.runFrame();}
+  const landed=brain.history.at(-1);
+  assert.equal(landed.to,key(pick));assert(landed.hit);
+  if(!discovery){
+    assert.equal(original.dissent.state,'tried');
+    assert.equal(landed.dissent,undefined);
+  }
+  console.log('Return to cartridge fork',discovery?'new tile on '+discovery:'eight familiar moves',landed.hand,landed.place);
+}
+for(const interrupt of ['lost','goal']){
+  const {brain,m,plan,right}=returnTrip({interrupt});
+  assert.equal(brain.history[0].dissent.state,'interrupted');
+  assert.equal(brain.consider(m,plan),right);
+}
+{
+  const {brain,m,plan,right,down,key}=returnTrip();
+  const safe=()=>assert.equal(brain.consider(m,plan),right);
+  brain.mode='listen';safe();assert.equal(brain.current.advice,'DOWN');
+  brain.mode='guide';
+  for(const alt of [{...down,w:4},{...down,e:right.e-4},{...down,x:down.x+8},{...down,T:null},{...down,room:'elsewhere'}]){
+    assert.equal(brain.consider(m,{...plan,out:[right,alt]}),right);
+  }
+  assert.equal(brain.consider(m,{...plan,atGoal:true}),right);
+  const dry=brain.routeKey(brain.history[0].from,32,key(down));
+  brain.routes.set(dry,{helped:false});safe();brain.routes.delete(dry);
+  assert.equal(brain.consider(m,plan),down);
+  brain.forgetRoutes();safe();
+  assert(!brain.history.some(h=>h.dissent));
+}
+{
+  const {brain}=returnTrip({mode:'listen'});
+  assert(!brain.history.some(h=>h.dissent));
+}
+{
+  const {brain,m,plan,right,down}=returnTrip();
+  for(let i=0;i<45;i++){
+    const from=plan.room0+':'+i+',12',to=plan.room0+':'+(i+1)+',12';
+    brain.reflect({from,scene:plan.room0,action:128,hand:'RIGHT',impulse:'RIGHT',mode:'guide',
+      epoch:0,exploring:true,predicted:to},to,true,8*(i+1),96,true);
+    if(i===43)assert.equal(brain.consider(m,plan),down);
+  }
+  assert.equal(brain.history.length,54);
+  assert.equal(brain.consider(m,plan),right);
+}
+console.log('Internal disagreement passed.');

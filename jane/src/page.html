@@ -111,6 +111,10 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 #cxVotes b{font-size:14px}
 #cxScenario{color:#bed6d4;margin-top:9px;overflow-wrap:anywhere}
 #cxVerdict{font:500 14px/1.45 system-ui,sans-serif;color:#f8f5ec}
+#cxDissent{color:#ffca9e;line-height:1.55;margin-top:7px;overflow-wrap:anywhere}
+#cxReplay{margin-top:11px;padding-top:10px;border-top:1px solid #395257;color:#c5dfda}
+#cxReplay[hidden]{display:none}
+#cxReplay span{margin-right:5px}
 @media(max-width:500px){#cxVotes{grid-template-columns:1fr}#cxVotes div{display:flex;align-items:center;justify-content:space-between}}
 .inner details{font-size:12px;margin-top:10px;color:#c3d6d6}
 .inner summary{cursor:pointer;color:#b8ddd9}
@@ -126,7 +130,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.20.0</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.21.0</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -164,11 +168,19 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
       <div id="cxCaution"><small>Caution</small><b id="cxCautionMove">—</b></div>
      </div>
      <div id="cxVerdict"></div>
+     <div id="cxDissent"></div>
+     <div class="cxTabs" id="cxReplay" role="group" aria-label="Return to the same fork">
+      <span>After RIGHT · First 8 moves</span>
+      <button type="button" id="cxProgress">Found a new tile</button>
+      <button type="button" id="cxDry">No new tiles</button>
+     </div>
     </section>
     <div class="cxAskRow cxRoutes"><b>ROUTE MEMORY</b><span id="cxRoute">No detours yet</span><button type="button" id="cxForget" disabled>Forget routes</button></div>
     <div id="cxRecall"></div>
     <div class="innerBottom"><span id="cxStats">Waiting for THINK</span><span id="cxTrace" aria-hidden="true"></span></div>
     <details id="cxDetails"><summary>Recent choices and how this works</summary>
+     <p>When two intentions disagree, I keep one alternative for up to 54 completed moves. If I discover a tile within eight moves, I let it go. Otherwise I can reconsider it once at the same fork if I still predict the same landings. Forget routes also clears these alternatives.</p>
+     <p>In the Steady example, RIGHT wins and curiosity proposes UP. Choose an outcome to revisit the fork. Both examples find a tile on move nine. Only the first eight moves decide whether I keep the alternative.</p>
      <p>Live shows the last close choice I weighed while exploring. Curiosity looks for a new tile, familiarity recalls a helpful turn, and caution favors the most predictable move. A dash means no preference. The examples use one fixed fork and never change my game or memory.</p>
      <p>Green means the move landed as expected. Orange marks a surprise. Blue marks a changed choice. The newest move is on the right.</p>
      <p>I watch up to eight moves after a detour. If I reach a new tile, I may try that turn again on a close call. If I find nothing new, I skip that detour. I remember up to 32 turns this session. Forget routes clears those lessons and any unfinished trial. I keep my map and recent choices.</p>
@@ -538,15 +550,56 @@ $('rfxPlay').onclick=()=>{ if(!RFX.rb) return; RFX.wasOn=NAV.on; NAV.on=false; n
 const RS={r:null,wit:[],W:new Witness(3,30)};
 /* v3.12 MIND driver: one decision loop on the real console (THINK) */
 const THINK={on:false,m:null,acc:0,last:0};
-let forkView='Steady';
+let forkView='Steady',forkOutcome='';
 const forkViews=['Live','Steady','Stuck','Surprised'];
+// An isolated walkthrough. Only the second landing changes novelty.
+// Both branches discover a tile on step nine, before returning to the fork.
+function replayExample(progress){
+  const c=new SecondCortex(),m=new Mind({cortex:c}),scene='example';
+  const move=(x,y,b,w=8)=>({room:scene,x:x*8,y:y*8,b,w,e:8,T:true});
+  const key=o=>m.key(scene,o.x,o.y);
+  const right=move(5,4,128),up=move(4,3,16),down=move(4,5,32,11);
+  const start={cx:32,cy:32};
+  const plan={room0:scene,her:start,choice:right,out:[right,up,down]};
+  m.visits.set(key(right),1);m.visits.set(key(down),1);
+  c.routes.set(c.routeKey(m.key(scene,32,32),128,key(right)),{helped:true,steps:2,hand:'RIGHT'});
+  const path=[right,move(6,4,128),move(6,5,32),move(6,6,32),move(5,6,64),
+    move(4,6,64),move(3,6,64),move(3,5,16),move(3,4,16),move(4,4,128)];
+  let her=start;
+  for(const [i,o] of path.entries()){
+    const choice=c.consider(m,i?{room0:scene,her,choice:o,out:[o]}:plan);
+    const fresh=(progress&&i===1)||i===8;
+    m.visits.set(key(choice),fresh?1:2);
+    c.reflect(c.current,key(choice),true,choice.x,choice.y,fresh);
+    her={cx:choice.x,cy:choice.y};
+  }
+  c.consider(m,plan);
+  return c.lastFork;
+}
+function liveDissent(){
+  const c=THINK.on&&THINK.m?.cortex;
+  if(!c)return '';
+  const h=c.history.findLast(step=>step.dissent);
+  if(!h)return '';
+  const d=h.dissent;
+  const note={watching:'Watching the result · '+d.steps+'/8 moves',
+    ready:'No new tile in eight moves. I’ll reconsider if I return.',
+    released:'I found a new tile. I let the other idea go.',
+    tried:'I tried the other move on my return.',
+    retired:'I returned and let the alternative go.',
+    interrupted:'I lost the comparison before I could use it.'};
+  return 'Tile '+h.from.split(':').pop()+' · '+d.voice+' suggested '+d.name+' · '+note[d.state];
+}
 function drawFork(real){
   const live=forkView==='Live';
   for(const view of forkViews)$('cx'+view).setAttribute('aria-pressed',String(view===forkView));
-  const f=live?real:SecondCortex.weigh([
-    {b:128,w:8,steps:2},{b:16,w:8,fresh:true},{b:32,w:11}
+  $('cxReplay').hidden=forkView!=='Steady';
+  for(const outcome of ['Progress','Dry'])$('cx'+outcome).setAttribute('aria-pressed',String(forkOutcome===outcome));
+  const f=live?real:forkOutcome?replayExample(forkOutcome==='Progress'):SecondCortex.weigh([
+    {b:128,w:8,steps:2,to:'example:5,4'},{b:16,w:8,fresh:true,to:'example:4,3'},{b:32,w:11,to:'example:4,5'}
   ],{stalled:forkView==='Stuck',shaken:forkView==='Surprised'});
-  $('cxScenario').textContent=!live?'Example only · First impulse RIGHT · Same fork, different recent experience':
+  $('cxScenario').textContent=!live?(forkOutcome?'Example only · Back at the fork · First choice RIGHT · Now '+f.advice:
+    'Example only · First impulse RIGHT · Same fork, different recent experience'):
     f?'Last close call · Tile '+f.from.split(':').pop()+' · First impulse '+f.impulse+' · Advice '+f.advice+' · Hand '+f.hand:
     'Live · Waiting for a close choice during exploration';
   for(const voice of ['Curiosity','Familiarity','Caution']){
@@ -555,9 +608,16 @@ function drawFork(real){
   }
   $('cxVerdict').textContent=f?f.lead+' → '+f.advice+' · '+f.reason:
     'Try an example above to compare three choices at the same fork.';
+  $('cxDissent').textContent=live?liveDissent():forkOutcome==='Progress'?
+    'I found a new tile on move two. I let the earlier suggestion go.':
+    forkOutcome==='Dry'?'I’m giving the other idea one try.':
+    f?.held?f.held.voice+' suggested '+f.held.name+'. I’ll keep that option in mind.':'';
 }
+for(const outcome of ['Progress','Dry'])$('cx'+outcome).onclick=()=>{
+  forkOutcome=outcome;drawFork(null);
+};
 for(const view of forkViews)$('cx'+view).onclick=()=>{
-  forkView=view;drawFork(THINK.on?THINK.m?.cortex?.lastFork:null);
+  forkView=view;forkOutcome='';drawFork(THINK.on?THINK.m?.cortex?.lastFork:null);
 };
 drawFork(null);
 // The voice is derived from the exact choice and landing, with no background player.
@@ -585,8 +645,8 @@ function drawCortex(){
   set('cxRoute',!live?'Inactive':c.trial?'Following '+c.trial.hand+' · move '+c.trial.steps+' of 8':
     routes.length?routes.length+'/32 · '+describe(routes[0]):'No detours learned yet');
   set('cxRecall',live&&c.recall?'Last recall · '+c.recall:'');
-  const pending=live&&c.current?.epoch===c.routeEpoch&&c.current?.exploring&&c.current?.impulse!==c.current?.hand;
-  $('cxForget').disabled=!live||!(routes.length||c.trial||pending);
+  const pending=live&&c.current?.epoch===c.routeEpoch&&c.current?.exploring&&c.current.mode==='guide'&&(c.current.impulse!==c.current.hand||c.current.fork?.held);
+  $('cxForget').disabled=!live||!(routes.length||c.trial||pending||c.history.some(h=>h.dissent));
   const learned=$('cxRoutes');learned.textContent='';
   if($('cxDetails').open)for(const r of routes){
     const li=document.createElement('li');
@@ -647,7 +707,7 @@ function repText(){ const m=THINK.m, F=Math.max(1,REP.f), pct=x=>(100*x).toFixed
   const vr=REP.R.n?REP.R.d/REP.R.n:0, vn=REP.N.n?REP.N.d/REP.N.n:0, moved=REP.cams.size>2&&Math.abs(vr-vn)>0.2;
   const noise=m?m.noise.reduce((s,x)=>s+x,0):0, rate=REP.rooms.size*1000/F, ev=m?m.journal.slice(-6):[];
   const L=[];
-  L.push('JANE REPORT v3.20.0 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
+  L.push('JANE REPORT v3.21.0 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
   L.push('SELF    '+(m&&m.her?'found herself (sprite at '+Math.round(m.her.cx)+','+Math.round(m.her.cy)+', '+(m.her.slots?m.her.slots.size:0)+' slots)':'NOT found herself')+(m?' · feet offset '+m.off+' · floor kinds '+JSON.stringify([...m.floorIds])+' · purity '+(m.purity?pct(m.purity):'–'):''));
   L.push('SEEING  scenes she told apart: '+REP.rooms.size+' ('+REP.play.size+' where she moved herself: map or levels · '+(REP.rooms.size-REP.play.size)+' where she could not: title, menus, transitions) · '+rate.toFixed(1)+' new per 1000 frames · background bytes she learned to ignore: '+noise+'/960 ('+pct(noise/960)+') · scene sense: '+(m?m.roomMode||'mask':'–')+(m&&m.roomMode==='made-of'?' (over half the screen animates, so a scene = which tiles it is made of)':''));
   L.push('SCROLL  scroll writes per frame: '+wpf+' · split screen (2+ pairs a frame): '+pct(split)+' · camera values seen: '+REP.cams.size+' · camera px/frame with RIGHT held '+vr.toFixed(2)+', without '+vn.toFixed(2)+' · big backward jumps: '+REP.back+' · nametable flips: '+REP.ntFlip);
@@ -662,7 +722,7 @@ function repText(){ const m=THINK.m, F=Math.max(1,REP.f), pct=x=>(100*x).toFixed
 $('repGo').onclick=()=>{ const t=repText(); $('repOut').style.display='block'; $('repOut').textContent=t; if(typeof archive==='function') archive('report taken: '+REP.f+' frames','report'); };
 $('repCopy').onclick=()=>{ const t=$('repOut').textContent||repText(); try{ navigator.clipboard.writeText(t); $('repCopy').textContent='copied'; }catch(e){ $('repCopy').textContent='select the text'; } };
 function thinkStart(){ if(!nes||!romBytes){ $('thinkS').textContent='load a game first'; return; }
-  forkView='Live';
+  forkView='Live';forkOutcome='';
   /* v3.15: no explorer needed. Her own room sense; before she has found herself she tests every button and opens doors (menus, titles) */
   const sim=new NES(romBytes.slice()); if(sim.apu) sim.apu.synth=false;
   const mode2=$('cxMode').value;
