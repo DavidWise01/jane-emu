@@ -1099,3 +1099,15 @@ During guided exploration, an intention that proposed a different button and lan
 At the same fork, the normal decision must still favor the original button and landing. The earlier intention must still propose the same alternative and destination. Current confidence, planner margin, failure history, recent path and route lessons still apply. An uncertain first choice or recent surprise takes priority. The next guided departure from that fork retires the old suggestion. A reconsideration cannot immediately generate a reverse suggestion. The ordinary 54-move history bounds its lifetime. **Forget routes** also clears pending alternatives. **Advise only** can display a retained recommendation without steering or starting a new comparison.
 
 The tests use controlled histories and an actual generated cartridge fork with two exits. The interactive example has three exits. Exploring a new tile measures novelty and makes no claim about score or safety.
+
+## v3.22.0 · Run rhythm (2026-12-23)
+
+[Open Jane](https://davidwise01.github.io/jane-emu/jane/), load your own Super Mario Bros. 3 US PRG 0 cartridge image, leave **Cortex II** on **Guide actions** and press **RUN**. The Run Rhythm strip appears for the matching cartridge. The file stays local. Other revisions, **Advise only** and **Off** use the general controller.
+
+The map controller can press A when its simulation finds a course entrance. Inside a course, Jane repeats **A → A → A → A → B → A → C**. These letters label jump timings. A, B and C give her 1, 16 and 6 running frames respectively before takeoff. The actual pad normally holds Right and B and adds A for the jump. The display separates the proposed timing, chosen timing and buttons.
+
+Jane uses the existing planner simulation to check the landing and the next few steps. She can change the timing, release the pad briefly or jump back for a missed card. A reverse jump must trigger course completion in the simulation. The forecast reads this revision’s RAM for position, airborne state, course transitions and outcomes. The live game advances only by controller input. If the real landing differs, Jane drops the queued moves and plans again. The game can pause briefly while a difficult landing is being checked.
+
+The opening run from power-on cleared 1-1 and 1-2 with four lives remaining. Later courses are untested. These are hand-chosen movement rules with live feedback. They do not train a model or retain a route across reloads.
+
+Run `node jane/tests/t_run_rhythm.js` for the cartridge gate and button checks. Supply a local cartridge path as the first argument to also replay 4,500 frames from power-on, check both cards and test the backward jump. No game files or save states are included in this change.

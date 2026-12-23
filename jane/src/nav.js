@@ -1,4 +1,4 @@
-// NAV · hand Jane any game and she finds her way around it. Nothing in here knows the game: it sees pixels and presses buttons.
+// NAV · hand Jane any game and she finds her way around it. The general planner sees pixels and presses buttons. RunRhythm is a separate cartridge-specific option.
 // The loop, in the user's notation:  {{ quad a · sector 1 · SEE  [[ quad b · sector 2 · ACT  (( quad c · sector 3 · REPEAT | quad d · sector 1 · REMEMBER / SEE | )) ]] }}
 //   a·1 SEE      the screen becomes a cell: 16×15 blocks, 16 samples each, summed colour index in 127 levels (8 until v2.2: too coarse, see README). SEE also says where on the map the real console is.
 //   b·2 ACT      in imagination: go back to a remembered cell with buttons never tried there and try one; when all are tried, keep the last button 3 times in 4. On the real console: the next step of the shortest known path.
@@ -1043,7 +1043,150 @@ class SecondCortex {
     this.current=null;
   }
 }
-class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
+// The USA revision 0 cartridge has different physics on the map and in a
+// course. Activate only on the matching local bytes, regardless of filename.
+class RunRhythm {
+  static matches(bytes){
+    if(!bytes||bytes.length!==393232)return false;
+    let id=2166136261;
+    for(const b of bytes)id=Math.imul(id^b,16777619);
+    return (id>>>0)===1471821291;
+  }
+  static pattern='AAAABAC';
+  static delay={A:1,B:16,C:6};
+  static x(r){return r[0x75]*256+r[0x90];}
+  static y(r){return (r[0x87]-1)*256+r[0xa2];}
+  static course(r){return r[0x728]===3&&r[0x729]===16;}
+  static finish(r){return r[0xc4]===255&&r[0x559]===255;}
+  static pad(delay,brake,t,left=false){
+    // Run right. Releasing the jump button between landings creates a
+    // fresh press. A brake releases the whole pad, then jumps at walking speed.
+    if(left)return t<delay?66:67;
+    return t<delay?(brake?0:130):(brake?129:131);
+  }
+  constructor(sim){
+    this.sim=sim;this.index=0;this.active=false;this.queue=[];this.history=[];
+    this.clears=0;this.changes=0;this.checked=0;this.misses=0;this.current=null;
+  }
+  begin(real){
+    this.active=true;this.index=0;this.current=null;this.cleared=false;this.lost=false;
+    this.history=[];this.changes=0;this.checked=0;this.misses=0;
+    // On entry the old map coordinates are still present. Restoring within
+    // a course starts at the restored position, without replaying startup.
+    this.wait=RunRhythm.x(real.ram)>4096?122:0;
+    this.replan(real);this.note='Entering the course. I’m checking the first landing.';
+  }
+  replan(real){
+    this.queue=[];this.plan=this.forecast(real.save(),this.index,this.wait);
+  }
+  *forecast(start,index,wait){
+    // One existing Mind simulation, advanced in small slices. Only the
+    // simulation is rewound. No writes to the player's live state.
+    const sim=this.sim,R=RunRhythm;
+    const tick=pad=>{sim.pads[0]=pad;sim.runFrame();};
+    sim.load(start);
+    for(let i=0;i<wait;i++){tick(0);yield;}
+    while(R.course(sim.ram)&&!R.finish(sim.ram)&&!sim.ram[0xf1]){
+      const base=sim.save(),from=R.x(base.ram),letter=R.pattern[index%7],delay=R.delay[letter];
+      const timings=[...new Set([delay,20,1,6,16,10,24,32,-28,-45,-64,-85,-100,-124,-144])];
+      // If forward motion is blocked, try jumping back for a missed
+      // card. A reverse jump must actually trigger the finish in simulation.
+      let selected=null,tries=0;
+      const options=timings.map(timing=>({timing,left:false}));
+      for(const {timing,left} of options){
+        sim.load(base);
+        const lag=Math.abs(timing),brake=timing<0;
+        let lifted=false;
+        tries++;
+        for(let t=0;t<220;t++){
+          tick(R.pad(lag,brake,t,left));yield;
+          const r=sim.ram;
+          if(!R.course(r)||r[0xf1])break;
+          const finish=R.finish(r);
+          if(r[0xd8])lifted=true;
+          if(!finish&&(!lifted||r[0xd8]))continue;
+          const x=R.x(r),y=R.y(r);
+          if(!finish&&(left||x<from+5)){
+            if(tries===1&&x===from)options.splice(1,0,...[24,32,16,40].map(timing=>({timing,left:true})));
+            break;
+          }
+          // A one-frame foothold over a pit is not a usable landing.
+          const end=sim.save();
+          let safe=true;
+          // After a deep drop with little room to move, check longer. A short
+          // sample can stop while the character is still sliding into a pit.
+          let horizon=32;
+          for(let k=0;k<horizon&&!finish;k++){
+            tick(k?131:130);yield;
+            if(sim.ram[0xf1]){safe=false;break;}
+            if(R.finish(sim.ram))break;
+            if(k===31&&y-R.y(base.ram)>=80&&R.x(sim.ram)-x<60)horizon=75;
+          }
+          if(!safe)break;
+          sim.load(end);
+          selected={letter,delay,lag,brake,left,tries,from,x,y,frames:t+1,finish};
+          break;
+        }
+        if(selected)break;
+      }
+      if(!selected){
+        // No promising landing. Back off briefly and reassess from reality.
+        this.queue.push({letter,delay,lag:12,brake:true,tries,from,frames:12,retry:true});
+        return;
+      }
+      this.queue.push(selected);index++;
+      if(selected.finish)return;
+    }
+  }
+  frame(real,m,budget){
+    const R=RunRhythm,r=real.ram;
+    if(!this.active)this.begin(real);
+    if(R.finish(r)||this.cleared){
+      if(!this.cleared){this.clears++;this.cleared=true;this.note='I reached the course card. I’ll wait for the map.';m.say(this.note);}
+      this.queue=[];this.plan=null;this.current=null;return 0;
+    }
+    if(r[0xf1]||this.lost){this.lost=true;this.note='I lost that run. Waiting for the map.';this.plan=null;this.queue=[];this.current=null;return 0;}
+    if(this.current&&this.elapsed>=this.current.frames){
+      const s=this.current;
+      const hit=!s.retry&&R.x(r)===s.x&&R.y(r)===s.y;
+      this.current=null;
+      if(!hit){
+        this.misses++;this.replan(real);
+        this.note='That landing changed. I’ll check again from here.';
+      }else{
+        this.index++;this.checked++;
+        this.note='Landed at '+s.x+', '+s.y+'.';
+      }
+    }
+    // The page supplies a small frame budget. Tests can run synchronously.
+    while(this.plan&&this.queue.length<6&&budget-->0){
+      if(this.plan.next().done)this.plan=null;
+      if(budget===Infinity&&this.queue.length)break;
+    }
+    if(this.wait>0){this.wait--;return 0;}
+    if(!this.current){
+      if(!this.queue.length){
+        if(this.plan)return null; // let the browser draw between forecast slices
+        this.replan(real);return 0;
+      }
+      const step=this.queue.shift();
+      this.current=step;this.elapsed=0;
+      const revised=step.left||step.brake||step.lag!==step.delay;
+      if(revised)this.changes++;
+      const why=step.retry?'No clear landing. Release and check again.':
+        step.left?'I passed the card. I’ll jump back for it.':
+        step.brake?'I’ll wait '+step.lag+' frames, then jump without sprinting.':
+        revised?'I’ll shift takeoff to '+step.lag+' frame'+(step.lag===1?'':'s')+' to clear this stretch.':
+        'Run '+step.lag+' frame'+(step.lag===1?'':'s')+', then hold the jump until landing.';
+      step.why=why;
+      this.history.push(step);if(this.history.length>54)this.history.shift();
+      m.say('Stride '+(this.index+1)+' · '+step.letter+' · '+why);
+    }
+    const s=this.current;
+    return R.pad(s.lag,s.brake,this.elapsed++,s.left);
+  }
+}
+class Mind{ constructor(o={}){ this.rhythm=o.rhythm?new RunRhythm(o.sim):null; this.cortex=o.cortex||null; this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
     this.flow=o.flow!==false; this.reach=new Reach(); this.her=null; this.phase='idle'; this.plan=null; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0;
     this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy='';
     this.unit=o.unit||0.05; this.steep=o.steep??2; this.sure=new Map(); this.sure0=o.sure0||7;
@@ -1161,7 +1304,23 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
     // also hesitate when she does not trust the prediction of the option she is about to take (certainty <= .04)
     P.unsure=P.out[0].w<=4; P.unsureW=P.out[0].w; P.unsureB=P.out[0].b; if((m<this.steep||P.unsure)&&!P.ext&&P.out.length>1){ P.ext=true; P.q=P.out.slice(0,2).map(o=>({b:o.b,f:0,Hmax:Math.min(240,o.H*2),moved:false,still:0})); return; }   // a close call: look twice as far
     P.choice=P.out[0]; P.margin=m; P.done=true; }
-  frame(real){ this.f++; this.watch(real); if(!this.her&&this.phase!=='act'){ return this.blind(real); } if(this.plan&&!this.plan.done) this.advance(this.per);
+  frame(real,budget=Infinity){
+    const run=this.rhythm;
+    if(run&&this.cortex?.mode==='guide'&&RunRhythm.course(real.ram)){
+      if(!run.active){
+        this.plan=null;this.phase='idle';this.cur=null;this.goal=null;this.wait=0;
+        this.her=null;this.cortex.current=null;this.cortex.asked=false;
+      }
+      const pad=run.frame(real,this,budget);
+      if(pad!==null)this.f++;
+      return pad;
+    }
+    if(run?.active){
+      run.active=false;run.queue=[];run.plan=null;run.current=null;
+      this.her=null;this.bphase=null;this.wait=0;this.prevV=null;
+      this.reach=new Reach();
+    }
+    this.f++; this.watch(real); if(!this.her&&this.phase!=='act'){ return this.blind(real); } if(this.plan&&!this.plan.done) this.advance(this.per);
     if(this.phase==='act'){ const c=this.choice; if(this.af<c.H){ const pad=this.af<this.hold?c.b:0; this.af++; return pad; } this.reflect(real); }
     // idle: between moves. Every frame spent here is a PAUSE (she stands still thinking)
     if(this.wait>0){ this.wait--; this.pauseF++; return 0; }
@@ -1169,6 +1328,12 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
     if(!this.plan){ const m0=memOf(real); this.startPlan(real.save(),{...this.her},this.room(real),{oam:Uint8Array.from(m0.oam),tall:m0.tall,vram:Uint8Array.from(m0.vram)}); this.pauseWhy=this.pauseWhy||'looking'; }
     const P=this.plan; if(!P.done){ this.pauseF++; if(P.ext) this.pauseWhy=P.unsure?'unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': certainty .'+String(P.unsureW).padStart(2,'0'):'shallow gradient'; else if(P.longer) this.pauseWhy='nothing answers yet: looking longer'; return 0; }
     if(P.none){ if(this.f-this.idleSaid>300){ this.say('at '+this.pos(P.her)+' my buttons change nothing here; I wait'); this.idleSaid=this.f; } this.plan=null; this.wait=30; this.pauseWhy='obstacle'; return 0; }
+    // A map panel can look uninteresting because the fade moves no sprite.
+    // Prefer a simulated course entrance over opening the inventory again.
+    if(run&&this.cortex?.mode==='guide'&&real.ram[0x729]===13){
+      const entrance=P.out.find(o=>o.b===1&&o.end?.ram[0x729]===16);
+      if(entrance){P.choice=entrance;P.atGoal=true;}
+    }
     // Last decision before sending the pad. Never learn from imagined outcomes.
     if(this.cortex&&this.cortex.mode!=='off'){
       const choice=this.cortex.consider(this,P);
@@ -1195,4 +1360,4 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
     this.log.push({proposal:P.review?.impulse,advice:P.review?.advice,foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
     this.say('at '+this.pos(P.her)+(this.pause>2?' I stopped '+(this.pause/60).toFixed(1)+' s ('+this.why+') and':'')+' weighed '+weighed+(P.ext?(P.unsure?' (unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': I looked twice as far)':' (shallow: I looked twice as far)'):' (steep)')+'; chose '+(MIND_NAMES[c.b]||c.b)+'; expected '+Math.round(c.x)+','+Math.round(c.y)+(c.door?' through a door':'')+'; got '+(T?Math.round(x)+','+Math.round(y):'lost sight of me')+(hit?' ✓':' ✗ surprise: I stop and look again'));
     this.phase='idle'; } }
-if(typeof module!=='undefined') module.exports={camOf,SecondCortex,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={RunRhythm,camOf,SecondCortex,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
