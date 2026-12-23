@@ -130,7 +130,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.25</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.26</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -197,6 +197,8 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
     <div style="margin-top:12px"><b>MIND · see → hesitate → act → reflect</b> <span class="note">v3.15 · ▶ RUN now starts her THINKING from power-on: no reward, no watching you; before she can see herself she tests every button and opens doors (titles, menus); her decisions go into Patricia's archive. (?explorer in the address for the old explorer.) v3.14 · she DECIDES what to do from what she sees, no reward: she learns which tiles are floor by standing on them, notices what is RARE on screen (a door, a panel, a flag), decides to go there (magenta box), walks the route, and at it tries A and B. v3.13 · the {−+{.01–.13}} is now her GRADIENT OF CHOICE: each button gets a lean from −.13 to +.13, recomputed every decision, times how sure she is of it (.01–.13, learned from her surprises); a shallow gradient or a doubtful favourite makes her hesitate. v3.12.1 · she thinks WHILE she walks: the next step is planned from where she expects to land, so she only stops for a reason (a surprise, nothing answering, a close call). v3.12 · her eyes drive her hands: she SEES which buttons change anything (the rest are dropped), HESITATES while she imagines each one in a copy of the game (longer when the best two are close), ACTS, then REFLECTS on whether she ended up where she predicted. Her journal is below; her predicted spot is the cyan cross on the grid</span>
      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center"><button class="btn" id="thinkGo">🤔 THINK</button><span id="thinkS" style="font:12px 'Courier New',monospace"></span></div>
      <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="repGo">📋 REPORT</button><button class="btn" id="repCopy">copy</button><span class="note">v3.16 · after a run on YOUR game, press REPORT and paste the block back: it measures what she sees there instead of guessing</span></div><pre id="repOut" style="display:none;margin:4px 0 0;font:11px 'Courier New',monospace;white-space:pre-wrap;max-height:22em;overflow:auto;border:1px dashed #64748b;padding:6px"></pre>
+     <div style="margin-top:6px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><canvas id="fgC" width="256" height="240" style="width:256px;height:240px;image-rendering:pixelated;background:#000;border:1px solid #33475e;border-radius:4px"></canvas>
+     <div class="note" style="max-width:300px">FIGURE / GROUND (v3.26): the screen pixelated to 32×30 cells (one per tile, its commonest colour), shown grey. <b style="color:#ff4fd8">Magenta</b> = Jane (the cells her own sprites cover). <b style="color:#3ee8ff">Cyan box</b> = the ground around her that her memory is keyed by: places that LOOK alike share experience.<br><span id="fgS">–</span><br><button class="btn" id="memSave">💾 keep memory</button> <button class="btn" id="memForget">forget</button><br><span id="memS"></span></div></div>
      <canvas id="gradC" width="520" height="126" style="display:block;width:100%;max-width:520px;margin-top:6px;background:#0b1220;border:1px solid #33475e;border-radius:4px"></canvas>
      <pre id="thinkJ" style="margin:4px 0 0;font:12px 'Courier New',monospace;white-space:pre-wrap;max-height:9.5em;overflow:auto"></pre></div>
     <div style="margin-top:12px"><b>REACH · what she can change on screen</b> <span class="note">v3.10 · the real game dimmed underneath; every pixel split in three like a TV: <b style="color:#ff5a4a">R</b> her presses change it (tested in a copy of the game: same moment, no press vs each button) · <b style="color:#4ade80">G</b> where she found her own sprite · <b style="color:#60a5fa">B</b> it changed by itself. White line = her last 4 seconds. Bottom strip: green moving, grey pondering. REACH probes at her pauses</span>
@@ -1467,6 +1469,25 @@ class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; t
 //            running while she thinks (pad released), so a long think can make her prediction stale: that is the price of hesitating.
 //   ACT      the chosen button, pressed on the real console exactly as imagined
 //   REFLECT  where she really ended up vs where she predicted; a miss is a SURPRISE, written in her journal, and she looks again at once
+// ---- v3.26 FIGURE / GROUND (the user: "jane cant learn or remember what is wrong lol. can you pixelate the screen and seperate janes
+// character from the rest of the game"). What was wrong: her memory was keyed by her own scene hash + her SCREEN square. On a scrolling game
+// she stands near the middle of the screen while the world slides, so every place had the same key; on an animated screen the scene hash
+// changed every look, so no key ever came back. And all of it died with the THINK session. Now:
+//   PIXELATE  the screen -> 32 x 30 cells, one per 8x8 tile: the commonest colour in the cell
+//   SEPARATE  the cells her own sprites cover (her OAM slots) are FIGURE; everything else, enemies included, is GROUND
+//   REMEMBER  an experience is keyed by the ground AROUND her (8 x 7 cells, her own cells blanked) + the button: what the world looks like
+//             where she stands, not where on the glass she is. Places that look alike share experience. Memory can be saved and loaded.
+const FG={W:32,H:30,
+  pixelate(frame){ const g=new Uint8Array(960); const h=new Uint8Array(64);
+    for(let cy=0;cy<30;cy++) for(let cx=0;cx<32;cx++){ h.fill(0); let best=0,bc=0; for(let k=0;k<16;k++){ const c=frame[(cy*8+(k>>2)*2+1)*256+cx*8+(k&3)*2+1]&63; if(++h[c]>best){ best=h[c]; bc=c; } } g[cy*32+cx]=bc; }
+    return g; },
+  figure(oam,tall,slots){ const f=new Uint8Array(960); if(!slots) return f; const hh=tall?16:8;
+    for(const i of slots){ const y=oam[i*4]+1, x=oam[i*4+3]; if(y>=240) continue; for(let yy=y;yy<y+hh;yy+=4) for(let xx=x;xx<x+8;xx+=4){ if(yy<240&&xx<256) f[(yy>>3)*32+(xx>>3)]=1; } }
+    return f; },
+  patch(g,f,cx,cy){ const x0=(Math.round(cx)>>3)-3, y0=(Math.round(cy)>>3)-3; let h=2166136261;
+    for(let y=y0;y<y0+7;y++) for(let x=x0;x<x0+8;x++){ const v=(x<0||y<0||x>=32||y>=30)?99:(f[y*32+x]?77:g[y*32+x]); h^=v; h=Math.imul(h,16777619); }
+    return 'g'+(h>>>0).toString(36); },
+  look(n,her){ const m=memOf(n), g=FG.pixelate(n.frame), f=FG.figure(m.oam,m.tall,her&&her.slots); return {g,f,key:her?FG.patch(g,f,her.cx,her.cy):null}; } };
 const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B',8:'START',4:'SELECT'};
 // Cortex II, v3.21. This is a small model of Jane's own decisions. It never
 // presses a button itself, reads the cartridge, or runs another simulation.
@@ -1796,7 +1817,7 @@ class SecondCortex {
     this.current=null;
   }
 }
-class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.cortex2=o.cortex2!==false; this.xmem=new Map(); this.verdicts={agree:0,disagree:0,uncertain:0}; this.observeF=o.observeF||20; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
+class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.cortex2=o.cortex2!==false; this.memKey=o.memKey||'look'; this.xmem=new Map(); this.verdicts={agree:0,disagree:0,uncertain:0}; this.observeF=o.observeF||20; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
     this.flow=o.flow!==false; this.reach=new Reach(); this.her=null; this.phase='idle'; this.plan=null; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0;
     this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy='';
     this.unit=o.unit||0.05; this.steep=o.steep??2; this.sure=new Map(); this.sure0=o.sure0||7;
@@ -1924,7 +1945,7 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
     if(P.none){ if(this.f-this.idleSaid>300){ this.say('at '+this.pos(P.her)+' my buttons change nothing here; I wait'); this.idleSaid=this.f; } this.plan=null; this.wait=30; this.pauseWhy='obstacle'; return 0; }
     // v3.25 EXPERIENTIAL MEMORY reconsiders first (agree / disagree / uncertain: pause and observe), from what really happened here before;
     // then the second cortex's route review (v3.18-v3.21) sees the plan, alternative included
-    if(this.cortex2&&!P.fixed){ const v=this.reconsider(P); if(v==='uncertain'){ this.plan=null; this.wait=this.observeF; this.pauseWhy='uncertain: memory is mixed here, I watch'; return 0; } }
+    if(this.cortex2&&!P.fixed){ if(this.memKey==='look'){ const L=FG.look(real,this.her); P.look=L.key; this.fg=L; } const v=this.reconsider(P); if(v==='uncertain'){ this.plan=null; this.wait=this.observeF; this.pauseWhy='uncertain: memory is mixed here, I watch'; return 0; } }
     // Last decision before sending the pad. Never learn from imagined outcomes.
     if(this.cortex&&this.cortex.mode!=='off'){
       const choice=this.cortex.consider(this,P);
@@ -1945,8 +1966,12 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
   //   UNCERTAIN  memory is mixed (>= 2 tries, a quarter to a half surprises), or it objects to every option: pause and observe
   //   AGREE      otherwise (including no memory: the primary's imagination stands)
   ctxKey(room,h,b){ return room+':'+(Math.round(h.cx)>>4)+','+(Math.round(h.cy)>>4)+':'+b; }
-  recall(P,b){ return this.xmem.get(this.ctxKey(P.room0,P.her,b)); }
-  judge(e){ if(!e||e.n<2) return 'none'; const r=e.miss/e.n; return r>=.5?'bad':r>=.25?'mixed':'good'; }
+  ctxOf(P,b){ return (this.memKey==='look'&&P.look)?P.look+':'+b:this.ctxKey(P.room0,P.her,b); }
+  recall(P,b){ return this.xmem.get(this.ctxOf(P,b)); }
+  // memory that outlives the session: plain JSON (the page keeps it per cartridge in the browser)
+  memDump(){ return {v:1,key:this.memKey,x:[...this.xmem].map(([k,e])=>[k,e.n,e.miss])}; }
+  memLoad(d){ if(!d||d.v!==1||d.key!==this.memKey) return 0; for(const [k,n,m] of d.x) this.xmem.set(k,{n,miss:m}); return d.x.length; }
+  judge(e){ if(!e||e.n<2) return 'none'; if(((e.last||0)&3)===3) return 'bad';   /* v3.26 the last two tries here both surprised her: bad, whatever older luck says (tested: 8 early hits hid 10 misses in a row) */ const r=e.miss/e.n; return r>=.5?'bad':r>=.25?'mixed':'good'; }
   reconsider(P){ const c=P.choice, j=this.judge(this.recall(P,c.b)); let v='agree', alt=null;
     // a veto freezes memory (she never tries it again, so it can never come good): after 4 vetoes at one spot it counts as MIXED: she
     // pauses, watches, and then tests it again (tested: with a trap that springs 40% of the time, 1 miss in 2 tries vetoed it for good)
@@ -1958,12 +1983,15 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
       if(alt) this.visits.set(c.key,(this.visits.get(c.key)||0)+3); }
     else if(j==='mixed') v='uncertain';
     // watching does not add experience, so a pause cannot repeat forever: after 2 pauses at one spot she tries her first thought to learn
-    if(v==='uncertain'){ const k=this.ctxKey(P.room0,P.her,'?'); const u=(this.unsureAt||(this.unsureAt=new Map())).get(k)||0; if(u>=2){ v='agree'; this.unsureAt.set(k,0); this.say('at '+this.pos(P.her)+' I have watched enough; I try my first thought to learn'); } else this.unsureAt.set(k,u+1); }
+    if(v==='uncertain'){ const k=this.ctxKey(P.room0,P.her,'?'); const u=(this.unsureAt||(this.unsureAt=new Map())).get(k)||0; if(u>=2){ /* v3.26: after watching, she tries the option memory likes BEST (lowest share of surprises, untried counts as 0), not her first
+      thought (tested: at a trap with a doubtful way back she re-tried the trapped move 10 times in a row) */
+      const rate=o=>{ const e=this.recall(P,o.b); return e&&e.n?e.miss/e.n:0; }; let best=c; for(const o of P.out) if(rate(o)<rate(best)) best=o;
+      if(best!==c){ alt=best; v='disagree'; } else v='agree'; this.unsureAt.set(k,0); this.say('at '+this.pos(P.her)+' I have watched enough; I try '+(MIND_NAMES[P.choice.b]||P.choice.b)+', what memory likes best here'); } else this.unsureAt.set(k,u+1); }
     this.verdicts[v]++; P.verdict=v; P.primary=c.b;
     if(v==='disagree'){ P.choice=alt; const e=this.recall(P,c.b); this.event('disagree','my first thought was '+(MIND_NAMES[c.b]||c.b)+', but here it surprised me '+e.miss+' of '+e.n+' times; I do '+(MIND_NAMES[alt.b]||alt.b)+' instead'); }
     else if(v==='uncertain'){ const e=this.recall(P,c.b); this.say('at '+this.pos(P.her)+' I am not sure: '+(MIND_NAMES[c.b]||c.b)+' came out '+(e?e.n-e.miss+' of '+e.n:'badly for every option')+' here; I stop and watch'); }
     return v; }
-  remember(P,c,hit){ const k=this.ctxKey(P.room0,P.her,c.b); let e=this.xmem.get(k); if(!e){ e={n:0,miss:0}; this.xmem.set(k,e); } e.n++; if(!hit) e.miss++; if(e.n>8){ e.n=Math.round(e.n*.75); e.miss=Math.round(e.miss*.75); } }
+  remember(P,c,hit){ const k=this.ctxOf(P,c.b); let e=this.xmem.get(k); if(!e){ e={n:0,miss:0}; this.xmem.set(k,e); } e.n++; if(!hit) e.miss++; e.last=(((e.last||0)<<1)|(hit?0:1))&7; if(e.n>8){ e.n=Math.round(e.n*.75); e.miss=Math.round(e.miss*.75); } }
   reflect(real){ const c=this.choice, P=this.cur, T=this.find(real,{...P.her,cx:c.x,cy:c.y}), room=this.room(real); const x=T?T.cx:-1, y=T?T.cy:-1; const key=this.key(room,x,y);
     if(T){ const V=memOf(real).vram; this.footSample(x,y,V); }
     if(P.atGoal&&P.goal){ this.tried.add(P.goal.key); this.event('arrive','at the thing at tile '+P.goal.x+','+P.goal.y+' I pressed '+(MIND_NAMES[c.b]||c.b)+': '+((room!==P.room0||!T)?'the screen changed: it took me somewhere.':'nothing changed; I cross it off.')); if(this.goal&&this.goal.key===P.goal.key) this.goal=null; }
@@ -1973,10 +2001,10 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
       this.cortex.reflect(P.review,T?key:null,hit,x,y,!!T&&this.visits.get(key)===1);
     }
     const weighed=P.out.map(o=>this.gtext(o)).join(' · ');
-    this.log.push({proposal:P.review?.impulse,advice:P.review?.advice,foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
+    this.log.push({proposal:P.review?.impulse,advice:P.review?.advice,foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,verdict:P.verdict,look:P.look,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
     this.say('at '+this.pos(P.her)+(this.pause>2?' I stopped '+(this.pause/60).toFixed(1)+' s ('+this.why+') and':'')+' weighed '+weighed+(P.ext?(P.unsure?' (unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': I looked twice as far)':' (shallow: I looked twice as far)'):' (steep)')+'; chose '+(MIND_NAMES[c.b]||c.b)+'; expected '+Math.round(c.x)+','+Math.round(c.y)+(c.door?' through a door':'')+'; got '+(T?Math.round(x)+','+Math.round(y):'lost sight of me')+(hit?' ✓':' ✗ surprise: I stop and look again'));
     this.phase='idle'; } }
-if(typeof module!=='undefined') module.exports={camOf,SecondCortex,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={FG,camOf,SecondCortex,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
 </script>
 <script>
 'use strict';
@@ -2443,7 +2471,7 @@ function repText(){ const m=THINK.m, F=Math.max(1,REP.f), pct=x=>(100*x).toFixed
   const vr=REP.R.n?REP.R.d/REP.R.n:0, vn=REP.N.n?REP.N.d/REP.N.n:0, moved=REP.cams.size>2&&Math.abs(vr-vn)>0.2;
   const noise=m?m.noise.reduce((s,x)=>s+x,0):0, rate=REP.rooms.size*1000/F, ev=m?m.journal.slice(-6):[];
   const L=[];
-  L.push('JANE REPORT v3.25 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
+  L.push('JANE REPORT v3.26 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
   L.push('SELF    '+(m&&m.her?'found herself (sprite at '+Math.round(m.her.cx)+','+Math.round(m.her.cy)+', '+(m.her.slots?m.her.slots.size:0)+' slots)':'NOT found herself')+(m?' · feet offset '+m.off+' · floor kinds '+JSON.stringify([...m.floorIds])+' · purity '+(m.purity?pct(m.purity):'–'):''));
   L.push('SEEING  scenes she told apart: '+REP.rooms.size+' ('+REP.play.size+' where she moved herself: map or levels · '+(REP.rooms.size-REP.play.size)+' where she could not: title, menus, transitions) · '+rate.toFixed(1)+' new per 1000 frames · background bytes she learned to ignore: '+noise+'/960 ('+pct(noise/960)+') · scene sense: '+(m?m.roomMode||'mask':'–')+(m&&m.roomMode==='made-of'?' (over half the screen animates, so a scene = which tiles it is made of)':''));
   L.push('SCROLL  scroll writes per frame: '+wpf+' · split screen (2+ pairs a frame): '+pct(split)+' · camera values seen: '+REP.cams.size+' · camera px/frame with RIGHT held '+vr.toFixed(2)+', without '+vn.toFixed(2)+' · big backward jumps: '+REP.back+' · nametable flips: '+REP.ntFlip);
@@ -2462,11 +2490,22 @@ function thinkStart(){ if(!nes||!romBytes){ $('thinkS').textContent='load a game
   /* v3.15: no explorer needed. Her own room sense; before she has found herself she tests every button and opens doors (menus, titles) */
   const sim=new NES(romBytes.slice()); if(sim.apu) sim.apu.synth=false;
   const mode2=$('cxMode').value;
-  const m=new Mind({sim,hold:4,per:8,cortex:mode2==='off'?null:new SecondCortex(mode2),onEvent:(k,t)=>{ if(typeof archive==='function') archive(t,'mind-'+k); }});
+  const m=new Mind({sim,hold:4,per:8,cortex:mode2==='off'?null:new SecondCortex(mode2),onEvent:(k,t)=>{ if(typeof archive==='function') archive(t,'mind-'+k); }}); memLoadInto(m);
   const R=new Reach(); R.probe(sim,nes.save(),8); const w=R.who(memOf(nes)); if(w) m.setHer(w);
   THINK.m=m; THINK.jn=-1; THINK.stamp=null; THINK.mv0=TRK.motion?{m:TRK.motion.moving,f:TRK.motion.frames}:{m:0,f:0}; THINK.on=true; THINK.wasOn=NAV.on; NAV.on=false; THINK.last=performance.now(); THINK.acc=0; $('thinkGo').textContent='■ STOP THINKING'; drawCortex(); }
-function thinkStop(){ THINK.on=false; NAV.on=!!THINK.wasOn; $('thinkGo').textContent='🤔 THINK'; drawCortex(); }
+// v3.26 FIGURE / GROUND drawing + memory that outlives the session (kept in this browser, per cartridge; the cartridge's hash is only a name)
+function janeMemKey(){ let h=2166136261; if(romBytes) for(let i=0;i<romBytes.length;i+=7) h=Math.imul(h^romBytes[i],16777619); return 'jane-xmem-'+(h>>>0).toString(36); }
+function memSave(){ const m=THINK.m; if(!m||!m.memDump) return; try{ localStorage.setItem(janeMemKey(),JSON.stringify(m.memDump())); $('memS').textContent='kept '+m.xmem.size+' experiences for this cartridge'; }catch(e){ $('memS').textContent='could not keep: '+e.message; } }
+function memLoadInto(m){ try{ const d=JSON.parse(localStorage.getItem(janeMemKey())||'null'); const k=m.memLoad(d); $('memS').textContent=k?'remembered '+k+' experiences from before':'no memory yet for this cartridge'; }catch(e){ $('memS').textContent=''; } }
+function drawFG(m){ const L=m&&m.fg; const c=$('fgC'); if(!c||!L) return; const x=c.getContext('2d'), im=x.createImageData(32,30);
+  for(let i=0;i<960;i++){ const p=NES_PALETTE[L.g[i]&63], r=p[0], g=p[1], b=p[2]; const y=(r*.3+g*.59+b*.11)*.8;
+    if(L.f[i]){ im.data[i*4]=255; im.data[i*4+1]=79; im.data[i*4+2]=216; } else { im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=y; } im.data[i*4+3]=255; }
+  const t=document.createElement('canvas'); t.width=32; t.height=30; t.getContext('2d').putImageData(im,0,0); x.imageSmoothingEnabled=false; x.drawImage(t,0,0,256,240);
+  if(m.her){ const x0=((Math.round(m.her.cx)>>3)-3)*8, y0=((Math.round(m.her.cy)>>3)-3)*8; x.strokeStyle='#3ee8ff'; x.lineWidth=2; x.strokeRect(x0,y0,64,56); }
+  $('fgS').textContent='figure '+L.f.reduce((a,b)=>a+b,0)+' cells · ground '+(960-L.f.reduce((a,b)=>a+b,0))+' · memory '+m.xmem.size+' looks×buttons · second thoughts '+m.verdicts.agree+'/'+m.verdicts.disagree+'/'+m.verdicts.uncertain; }
+function thinkStop(){ if(THINK.m) memSave(); THINK.on=false; NAV.on=!!THINK.wasOn; $('thinkGo').textContent='🤔 THINK'; drawCortex(); }
 function thinkTick(now){ const m=THINK.m; THINK.acc+=Math.min(50,now-THINK.last); THINK.last=now; while(THINK.acc>=16.64){ THINK.acc-=16.64; navReal(m.frame(nes)); }
+  if((THINK.fgN=(THINK.fgN||0)+1)%4===0) drawFG(m); if(THINK.fgN%1800===0) memSave();
   const stamp=m.cortex?.current||m.cortex?.history.at(-1)||m.her;
   if(THINK.stamp!==stamp){ THINK.stamp=stamp;drawCortex(); }
   const L=m.log, cl=L.filter(e=>e.ext), cr=L.filter(e=>!e.ext), mean=a=>a.length?(a.reduce((s,e)=>s+e.hes,0)/a.length/60).toFixed(2):'–';
@@ -2664,7 +2703,8 @@ function loop(now){ requestAnimationFrame(loop);
     $('sync').textContent=!nes?'—':!running?'IDLE':NAV.on&&!(performance.now()-keyTime<3000)?(NAV.phase==='imagine'?'MAPS':'WALKS'):(performance.now()-keyTime<3000)?'YOU':mode==='wait'&&driver==='jane'?'WAITS':waiting?'THINKING':'LIVE'; drawCards();
     document.querySelectorAll('td.now').forEach(td=>td.textContent=nes?nes.ram[+td.dataset.b]:'-'); if($('v-agents').classList.contains('on')){ bars(); ramView(); } }
   if($('v-agents').classList.contains('on')) drawCubit(now); }
-window.__jane={REP,repText,THINK,TRK,RS,rsRun,RFX,NES,Robustify,romBytes:()=>romBytes,jit:on=>{ nes.jitCPU=nes.jitPPU=nes.jitSpin=!!on; }, NAV, POOL, MEMV, mem:()=>memOf(nes), RAYS, poolSave:()=>poolSave(), poolKey:e=>poolKey(e), poolDB:()=>poolDB(), navStart:()=>navStart(), navStop:()=>navStop(), get nes(){ return nes; }, get jane(){ return jane; }, realF, setDriver:w=>setDriver(w), ROTA, PAT, saveRoom:()=>saveRoom(), get romKey(){ return romKey; }, setMode:m=>{ mode=m; }, run:()=>{ running=true; }}; // for the browser test
+$('memSave').onclick=memSave; $('memForget').onclick=()=>{ try{ localStorage.removeItem(janeMemKey()); }catch(e){} if(THINK.m) THINK.m.xmem.clear(); $('memS').textContent='forgotten'; };
+window.__jane={drawFG,memSave,janeMemKey,REP,repText,THINK,TRK,RS,rsRun,RFX,NES,Robustify,romBytes:()=>romBytes,jit:on=>{ nes.jitCPU=nes.jitPPU=nes.jitSpin=!!on; }, NAV, POOL, MEMV, mem:()=>memOf(nes), RAYS, poolSave:()=>poolSave(), poolKey:e=>poolKey(e), poolDB:()=>poolDB(), navStart:()=>navStart(), navStop:()=>navStop(), get nes(){ return nes; }, get jane(){ return jane; }, realF, setDriver:w=>setDriver(w), ROTA, PAT, saveRoom:()=>saveRoom(), get janeMemKey(){ return romKey; }, setMode:m=>{ mode=m; }, run:()=>{ running=true; }}; // for the browser test
 renderGoals(); requestAnimationFrame(loop);
 
 // ---- avatars: original portraits. The rings and dots are the element's real electron shells (H 1 · O 2,6 · N 2,5); the spin is ornament, faster while that one drives ----

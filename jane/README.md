@@ -1175,3 +1175,25 @@ t_cortex (6/0), a trap only the real console has (RIGHT swallowed in some cells)
 - honest: at a real wall she paces (the surprises stop, the dead end stays)
 All other tests pass: t_second_cortex, t_mind 10/0 (its certainty known-bad runs without memory), t_goal 7/0, t_scroll 4/0, t_menu 5/0,
 t_reach 6/0, t_motion 6/0, pages: t_menu_page 4/0, t_report_page 4/0, t_think_default 5/0, t_mind_page 10/0.
+
+## v3.26 (2026-12-23) — "jane cant learn or remember what is wrong": FIGURE / GROUND (appended)
+
+What was wrong, three things:
+1. **Her memory died with every THINK session.** Stop, reload or reset, and everything she had learned was gone.
+2. **Her memory was keyed by where she is on the glass** (scene hash + 16-px screen square). An animated screen changed the scene hash
+   every look, so a key rarely came back; a scrolling screen can show different places at the same square.
+3. **Old luck hid new trouble.** 8 early successes at a spot outweighed 10 misses in a row, and after watching she re-tried her first
+   thought (the trapped move) again and again.
+
+The user's fix, built: **pixelate the screen and separate Jane from the rest.**
+- PIXELATE: 32x30 cells, one per 8x8 tile, each its commonest colour. SEPARATE: cells her own sprites cover = FIGURE (magenta on the
+  page), all else, enemies included = GROUND.
+- Memory is now keyed by the **ground around her** (8x7 cells, her own cells blanked) + the button: places that look alike share
+  experience. 1 key per maze cell measured over 5000 frames.
+- Memory **outlives the session**: kept in the browser per cartridge (autosave every 1800 frames and on stop; 💾 keep / forget buttons).
+- The last two tries at a spot both surprised her → bad, whatever older luck says. After watching, she tries the option memory likes
+  best, not her first thought.
+Tests: t_split 5/0 (scroll cart + trap: caught 2.3% with ground memory vs 92.7% with none; a new session that loads the old memory is
+caught 0 times in 4000 frames vs 4 blank). DEAD, kept: "the screen-square key fails on a scrolling screen": on this cart it tied (1.3%);
+only a real side-scroller can test it. t_split_page 4/0 (canvas shows her magenta on grey ground; memory survives a reload; known-bad:
+forget → blank). All older tests pass.

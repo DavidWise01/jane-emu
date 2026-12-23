@@ -714,6 +714,25 @@ class Motion{ constructor(settle=8,cap=120){ this.settle=settle; this.cap=cap; t
 //            running while she thinks (pad released), so a long think can make her prediction stale: that is the price of hesitating.
 //   ACT      the chosen button, pressed on the real console exactly as imagined
 //   REFLECT  where she really ended up vs where she predicted; a miss is a SURPRISE, written in her journal, and she looks again at once
+// ---- v3.26 FIGURE / GROUND (the user: "jane cant learn or remember what is wrong lol. can you pixelate the screen and seperate janes
+// character from the rest of the game"). What was wrong: her memory was keyed by her own scene hash + her SCREEN square. On a scrolling game
+// she stands near the middle of the screen while the world slides, so every place had the same key; on an animated screen the scene hash
+// changed every look, so no key ever came back. And all of it died with the THINK session. Now:
+//   PIXELATE  the screen -> 32 x 30 cells, one per 8x8 tile: the commonest colour in the cell
+//   SEPARATE  the cells her own sprites cover (her OAM slots) are FIGURE; everything else, enemies included, is GROUND
+//   REMEMBER  an experience is keyed by the ground AROUND her (8 x 7 cells, her own cells blanked) + the button: what the world looks like
+//             where she stands, not where on the glass she is. Places that look alike share experience. Memory can be saved and loaded.
+const FG={W:32,H:30,
+  pixelate(frame){ const g=new Uint8Array(960); const h=new Uint8Array(64);
+    for(let cy=0;cy<30;cy++) for(let cx=0;cx<32;cx++){ h.fill(0); let best=0,bc=0; for(let k=0;k<16;k++){ const c=frame[(cy*8+(k>>2)*2+1)*256+cx*8+(k&3)*2+1]&63; if(++h[c]>best){ best=h[c]; bc=c; } } g[cy*32+cx]=bc; }
+    return g; },
+  figure(oam,tall,slots){ const f=new Uint8Array(960); if(!slots) return f; const hh=tall?16:8;
+    for(const i of slots){ const y=oam[i*4]+1, x=oam[i*4+3]; if(y>=240) continue; for(let yy=y;yy<y+hh;yy+=4) for(let xx=x;xx<x+8;xx+=4){ if(yy<240&&xx<256) f[(yy>>3)*32+(xx>>3)]=1; } }
+    return f; },
+  patch(g,f,cx,cy){ const x0=(Math.round(cx)>>3)-3, y0=(Math.round(cy)>>3)-3; let h=2166136261;
+    for(let y=y0;y<y0+7;y++) for(let x=x0;x<x0+8;x++){ const v=(x<0||y<0||x>=32||y>=30)?99:(f[y*32+x]?77:g[y*32+x]); h^=v; h=Math.imul(h,16777619); }
+    return 'g'+(h>>>0).toString(36); },
+  look(n,her){ const m=memOf(n), g=FG.pixelate(n.frame), f=FG.figure(m.oam,m.tall,her&&her.slots); return {g,f,key:her?FG.patch(g,f,her.cx,her.cy):null}; } };
 const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B',8:'START',4:'SELECT'};
 // Cortex II, v3.21. This is a small model of Jane's own decisions. It never
 // presses a button itself, reads the cartridge, or runs another simulation.
@@ -1043,7 +1062,7 @@ class SecondCortex {
     this.current=null;
   }
 }
-class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.cortex2=o.cortex2!==false; this.xmem=new Map(); this.verdicts={agree:0,disagree:0,uncertain:0}; this.observeF=o.observeF||20; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
+class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.cortex2=o.cortex2!==false; this.memKey=o.memKey||'look'; this.xmem=new Map(); this.verdicts={agree:0,disagree:0,uncertain:0}; this.observeF=o.observeF||20; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
     this.flow=o.flow!==false; this.reach=new Reach(); this.her=null; this.phase='idle'; this.plan=null; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0;
     this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy='';
     this.unit=o.unit||0.05; this.steep=o.steep??2; this.sure=new Map(); this.sure0=o.sure0||7;
@@ -1171,7 +1190,7 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
     if(P.none){ if(this.f-this.idleSaid>300){ this.say('at '+this.pos(P.her)+' my buttons change nothing here; I wait'); this.idleSaid=this.f; } this.plan=null; this.wait=30; this.pauseWhy='obstacle'; return 0; }
     // v3.25 EXPERIENTIAL MEMORY reconsiders first (agree / disagree / uncertain: pause and observe), from what really happened here before;
     // then the second cortex's route review (v3.18-v3.21) sees the plan, alternative included
-    if(this.cortex2&&!P.fixed){ const v=this.reconsider(P); if(v==='uncertain'){ this.plan=null; this.wait=this.observeF; this.pauseWhy='uncertain: memory is mixed here, I watch'; return 0; } }
+    if(this.cortex2&&!P.fixed){ if(this.memKey==='look'){ const L=FG.look(real,this.her); P.look=L.key; this.fg=L; } const v=this.reconsider(P); if(v==='uncertain'){ this.plan=null; this.wait=this.observeF; this.pauseWhy='uncertain: memory is mixed here, I watch'; return 0; } }
     // Last decision before sending the pad. Never learn from imagined outcomes.
     if(this.cortex&&this.cortex.mode!=='off'){
       const choice=this.cortex.consider(this,P);
@@ -1192,8 +1211,12 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
   //   UNCERTAIN  memory is mixed (>= 2 tries, a quarter to a half surprises), or it objects to every option: pause and observe
   //   AGREE      otherwise (including no memory: the primary's imagination stands)
   ctxKey(room,h,b){ return room+':'+(Math.round(h.cx)>>4)+','+(Math.round(h.cy)>>4)+':'+b; }
-  recall(P,b){ return this.xmem.get(this.ctxKey(P.room0,P.her,b)); }
-  judge(e){ if(!e||e.n<2) return 'none'; const r=e.miss/e.n; return r>=.5?'bad':r>=.25?'mixed':'good'; }
+  ctxOf(P,b){ return (this.memKey==='look'&&P.look)?P.look+':'+b:this.ctxKey(P.room0,P.her,b); }
+  recall(P,b){ return this.xmem.get(this.ctxOf(P,b)); }
+  // memory that outlives the session: plain JSON (the page keeps it per cartridge in the browser)
+  memDump(){ return {v:1,key:this.memKey,x:[...this.xmem].map(([k,e])=>[k,e.n,e.miss])}; }
+  memLoad(d){ if(!d||d.v!==1||d.key!==this.memKey) return 0; for(const [k,n,m] of d.x) this.xmem.set(k,{n,miss:m}); return d.x.length; }
+  judge(e){ if(!e||e.n<2) return 'none'; if(((e.last||0)&3)===3) return 'bad';   /* v3.26 the last two tries here both surprised her: bad, whatever older luck says (tested: 8 early hits hid 10 misses in a row) */ const r=e.miss/e.n; return r>=.5?'bad':r>=.25?'mixed':'good'; }
   reconsider(P){ const c=P.choice, j=this.judge(this.recall(P,c.b)); let v='agree', alt=null;
     // a veto freezes memory (she never tries it again, so it can never come good): after 4 vetoes at one spot it counts as MIXED: she
     // pauses, watches, and then tests it again (tested: with a trap that springs 40% of the time, 1 miss in 2 tries vetoed it for good)
@@ -1205,12 +1228,15 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
       if(alt) this.visits.set(c.key,(this.visits.get(c.key)||0)+3); }
     else if(j==='mixed') v='uncertain';
     // watching does not add experience, so a pause cannot repeat forever: after 2 pauses at one spot she tries her first thought to learn
-    if(v==='uncertain'){ const k=this.ctxKey(P.room0,P.her,'?'); const u=(this.unsureAt||(this.unsureAt=new Map())).get(k)||0; if(u>=2){ v='agree'; this.unsureAt.set(k,0); this.say('at '+this.pos(P.her)+' I have watched enough; I try my first thought to learn'); } else this.unsureAt.set(k,u+1); }
+    if(v==='uncertain'){ const k=this.ctxKey(P.room0,P.her,'?'); const u=(this.unsureAt||(this.unsureAt=new Map())).get(k)||0; if(u>=2){ /* v3.26: after watching, she tries the option memory likes BEST (lowest share of surprises, untried counts as 0), not her first
+      thought (tested: at a trap with a doubtful way back she re-tried the trapped move 10 times in a row) */
+      const rate=o=>{ const e=this.recall(P,o.b); return e&&e.n?e.miss/e.n:0; }; let best=c; for(const o of P.out) if(rate(o)<rate(best)) best=o;
+      if(best!==c){ alt=best; v='disagree'; } else v='agree'; this.unsureAt.set(k,0); this.say('at '+this.pos(P.her)+' I have watched enough; I try '+(MIND_NAMES[P.choice.b]||P.choice.b)+', what memory likes best here'); } else this.unsureAt.set(k,u+1); }
     this.verdicts[v]++; P.verdict=v; P.primary=c.b;
     if(v==='disagree'){ P.choice=alt; const e=this.recall(P,c.b); this.event('disagree','my first thought was '+(MIND_NAMES[c.b]||c.b)+', but here it surprised me '+e.miss+' of '+e.n+' times; I do '+(MIND_NAMES[alt.b]||alt.b)+' instead'); }
     else if(v==='uncertain'){ const e=this.recall(P,c.b); this.say('at '+this.pos(P.her)+' I am not sure: '+(MIND_NAMES[c.b]||c.b)+' came out '+(e?e.n-e.miss+' of '+e.n:'badly for every option')+' here; I stop and watch'); }
     return v; }
-  remember(P,c,hit){ const k=this.ctxKey(P.room0,P.her,c.b); let e=this.xmem.get(k); if(!e){ e={n:0,miss:0}; this.xmem.set(k,e); } e.n++; if(!hit) e.miss++; if(e.n>8){ e.n=Math.round(e.n*.75); e.miss=Math.round(e.miss*.75); } }
+  remember(P,c,hit){ const k=this.ctxOf(P,c.b); let e=this.xmem.get(k); if(!e){ e={n:0,miss:0}; this.xmem.set(k,e); } e.n++; if(!hit) e.miss++; e.last=(((e.last||0)<<1)|(hit?0:1))&7; if(e.n>8){ e.n=Math.round(e.n*.75); e.miss=Math.round(e.miss*.75); } }
   reflect(real){ const c=this.choice, P=this.cur, T=this.find(real,{...P.her,cx:c.x,cy:c.y}), room=this.room(real); const x=T?T.cx:-1, y=T?T.cy:-1; const key=this.key(room,x,y);
     if(T){ const V=memOf(real).vram; this.footSample(x,y,V); }
     if(P.atGoal&&P.goal){ this.tried.add(P.goal.key); this.event('arrive','at the thing at tile '+P.goal.x+','+P.goal.y+' I pressed '+(MIND_NAMES[c.b]||c.b)+': '+((room!==P.room0||!T)?'the screen changed: it took me somewhere.':'nothing changed; I cross it off.')); if(this.goal&&this.goal.key===P.goal.key) this.goal=null; }
@@ -1220,7 +1246,7 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
       this.cortex.reflect(P.review,T?key:null,hit,x,y,!!T&&this.visits.get(key)===1);
     }
     const weighed=P.out.map(o=>this.gtext(o)).join(' · ');
-    this.log.push({proposal:P.review?.impulse,advice:P.review?.advice,foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
+    this.log.push({proposal:P.review?.impulse,advice:P.review?.advice,foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,verdict:P.verdict,look:P.look,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
     this.say('at '+this.pos(P.her)+(this.pause>2?' I stopped '+(this.pause/60).toFixed(1)+' s ('+this.why+') and':'')+' weighed '+weighed+(P.ext?(P.unsure?' (unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': I looked twice as far)':' (shallow: I looked twice as far)'):' (steep)')+'; chose '+(MIND_NAMES[c.b]||c.b)+'; expected '+Math.round(c.x)+','+Math.round(c.y)+(c.door?' through a door':'')+'; got '+(T?Math.round(x)+','+Math.round(y):'lost sight of me')+(hit?' ✓':' ✗ surprise: I stop and look again'));
     this.phase='idle'; } }
-if(typeof module!=='undefined') module.exports={camOf,SecondCortex,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={FG,camOf,SecondCortex,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
