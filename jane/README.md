@@ -1327,3 +1327,17 @@ t_see 3/0 (tests/jump_world.js BusyRing: one screen, a clock ticking every 60 fr
 55 of the 64 crowd/clock squares, 0 anywhere else; "never seen before" falls from 47% to 28% of looks (known-bad: mask off).
 Side effect, measured: on the scrolling course the blinks also help the markers: t_progress now LIT, 1990 vs 1252 px (was DEAD at 13%).
 All tests green: t_sar_page 9/0, t_central_page 3/0, t_brain, t_central, t_jump, t_noise 3/0, t_progress 2/0, t_sar 2/0.
+
+## v4.7 (2026-12-24) — her dots: {x orange: Jane || y green: other things in motion relative to her || z blue: active environment} (appended)
+
+All three are learned from the picture and her own acts, nothing told:
+- x ORANGE, Jane: HER COLOURS. For each of the 64 colours she counts whether it was among the changed squares when she acted and when she
+  blinked. Colours that change when she acts and not when she blinks are hers (the top agency and any within 60% of it); the biggest group
+  of squares in her colours is her, standing still too. Two tries DEAD on the way: per-square agency (she walks around; found 0 times) and
+  per-track agency (tracks swapped between her and a walker; right 20%). A fixed threshold of 0.3 was DEAD too (her colour scored 0.18).
+- y GREEN, moving: groups of squares that changed since her last look, followed look to look, not hers, not restless; each with its offset
+  from her (dx, dy px), drawn with a line from her.
+- z BLUE, active: groups of restless squares (they change by themselves in over 40% of her blinks).
+t_dots 4/0 (tests/jump_world.js PatrolRing: a crowd, a clock and a patroller walking on its own; 3 seeds): orange on her in 96%, 93%, 93%
+of looks; green mostly the patroller (67%, 74%, 66%), on her 4/28/15 of ~1600; blue all in the crowd/clock rows; known-bad, never
+blinking: no orange dot in 899 looks. Page: dots drawn on her eye with a legend; REPORT gains DOTS. All tests green.

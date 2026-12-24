@@ -43,3 +43,8 @@ class BusyRing extends JumpWorld{ constructor(){ super(); this.tick=0; this.deco
   runFrame(){ super.runFrame(); this.tick++; this.decor(); }
   decor(){ BusyWorld.prototype.decor.call(this); } }
 module.exports.BusyRing=BusyRing;
+// The busy ring with a PATROLLER: a 16x16 block that walks left and right on its own (x 20..220, 1 px/frame), like an opponent or enemy.
+class PatrolRing extends BusyRing{ constructor(){ super(); this.ex=20; this.ed=1; }
+  runFrame(){ this.ex+=this.ed; if(this.ex<20||this.ex>220) this.ed=-this.ed; super.runFrame(); }
+  decor(){ BusyWorld.prototype.decor.call(this); if(this.ex===undefined) return; const f=this.frame; for(let y=120;y<136;y++) for(let x=0;x<16;x++){ const X=Math.round(this.ex)+x; if(X>=0&&X<256) f[y*256+X]=6; } } }
+module.exports.PatrolRing=PatrolRing;

@@ -50,7 +50,7 @@ class SeeActReact{
     // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
     // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
     this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
-    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.restCh=new Float32Array(960); this.restN=0; this.restT=o.restT||0.4; this.blink=o.blink??40; this.mask=o.mask!==false; this.WAIT=this.acts.findIndex(a=>!a.pad); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
+    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.restCh=new Float32Array(960); this.restN=0; this.actCh=new Float32Array(960); this.actN=0; this.janeAt=null; this.tracks=[]; this.tid=0; this.ca=new Float32Array(64); this.cw=new Float32Array(64); this.cActs=0; this.cWaits=0; this.janeColours=[]; this.restT=o.restT||0.4; this.blink=o.blink??40; this.mask=o.mask!==false; this.WAIT=this.acts.findIndex(a=>!a.pad); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
     this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
     this.log=[]; this.newViews=[]; this.lastNovelty=0; this.lastChange=0; }
   rnd(){ this.rs=(this.rs*1103515245+12345)>>>0; return this.rs/4294967296; }
@@ -64,6 +64,40 @@ class SeeActReact{
     const restless=this.restN>=8; let hs=2166136261; for(let i=0;i<960;i++){ hs^=(restless&&this.restCh[i]>this.restT)?255:g[i]; hs=Math.imul(hs,16777619); } return {g,key:(hs>>>0).toString(36)}; }
   // the fine eye, for showing what she sees in more detail: 64 x 60 squares of 4 x 4 px, commonest of 4 samples (display only)
   lookFine(frame){ const g=new Uint8Array(3840), h=new Uint8Array(64); for(let cy=0;cy<60;cy++) for(let cx=0;cx<64;cx++){ h.fill(0); let best=0,bc=0; for(let k=0;k<4;k++){ const c=frame[(cy*4+(k>>1)*2+1)*256+cx*4+(k&1)*2+1]&63; if(++h[c]>best){ best=h[c]; bc=c; } } g[cy*64+cx]=bc; } return g; }
+  // v4.7 the user: "in the what she sees can you have an {x: orange dot: jane || y: green dot(s) other things in motion relative to jane ||
+  // z: blue dot(s) active environmental objects}". Each from what she has learned, not from the game:
+  //   TRACKS   every group of squares that changed since her last look (not restless) is followed from look to look (nearest to where it
+  //            was going, within 24 px). For each track she counts: did it move when I acted? did it move when I blinked (did nothing)?
+  //   x JANE   orange: HER COLOURS. For each of the 64 colours she counts: was it among the changed squares when I acted? when I blinked?
+  //            A colour that changes when she acts and not when she blinks is hers (the highest agency, and colours within 60% of it); the biggest group of squares in her
+  //            colours is her. This finds her standing still too. Tried first, both DEAD: per-square agency (she walks around, no square
+  //            is hers for long; 0 of 0 found) and per-track agency (tracks swapped between her and a walker; right 20% of the time).
+  //   y MOVING green: the other tracks that moved this look: things moving on their own, each with its offset from her (dx, dy px)
+  //   z ACTIVE blue: groups of restless squares (they change by themselves nearly all the time: crowds, clocks, water, lights)
+  groupsOf(g,prev,want){ const cls=new Int8Array(960), ready=this.restN>=8; for(let i=0;i<960;i++){ const rest=ready&&this.restCh[i]>this.restT; cls[i]=want===3?(rest?1:0):(!(ready&&this.restCh[i]>0.15)&&g[i]!==prev[i]?1:0); }   /* moving things: any square that changed in over 15% of her blinks is left to the blue side (at 40%, crowd squares just under it made half the green dots) */
+    const seen=new Uint8Array(960), out=[]; for(let i=0;i<960;i++){ if(!cls[i]||seen[i]) continue; const st=[i]; seen[i]=1; let n=0,sx=0,sy=0;
+      while(st.length){ const j=st.pop(); n++; sx+=j&31; sy+=j>>5; for(const d of [-1,1,-32,32,-33,-31,31,33]){ const k=j+d; if(k<0||k>=960||seen[k]||!cls[k]) continue; if(Math.abs((k&31)-(j&31))>1) continue; seen[k]=1; st.push(k); } }
+      out.push({n,x:sx/n*8+4,y:sy/n*8+4}); } return out; }
+  track(g,prev,waited){ const G=this.groupsOf(g,prev,2), T=this.tracks, used=new Set();
+    for(const t of T){ let best=-1,bd=24; G.forEach((q,k)=>{ if(used.has(k)) return; const d=Math.hypot(q.x-(t.x+t.vx),q.y-(t.y+t.vy)); if(d<bd){ bd=d; best=k; } });
+      t.moved=best>=0; if(t.moved){ used.add(best); const q=G[best]; t.vx=q.x-t.x; t.vy=q.y-t.y; t.x=q.x; t.y=q.y; t.n=q.n; t.miss=0; } else { t.vx=t.vy=0; t.miss++; }
+      if(waited){ t.waits++; t.mw+=t.moved?1:0; } else { t.acts++; t.ma+=t.moved?1:0; } }
+    G.forEach((q,k)=>{ if(!used.has(k)) T.push({x:q.x,y:q.y,vx:0,vy:0,n:q.n,moved:true,miss:0,acts:waited?0:1,ma:waited?0:1,waits:waited?1:0,mw:waited?1:0,id:this.tid++}); });
+    this.tracks=T.filter(t=>t.miss<40).slice(-40); }
+  colourAgency(c){ return (this.ca[c]+0.5)/(this.cActs+1)-(this.cw[c]+0.5)/(this.cWaits+1); }
+  learnColours(g,prev,waited){ const ready=this.restN>=8, S=new Set(); for(let i=0;i<960;i++) if(g[i]!==prev[i]&&!(ready&&this.restCh[i]>this.restT)){ S.add(g[i]); S.add(prev[i]); }
+    if(waited){ this.cWaits++; for(const c of S) this.cw[c]++; } else { this.cActs++; for(const c of S) this.ca[c]++; } }
+  agency(t){ return (t.ma+0.5)/(t.acts+1)-(t.mw+0.5)/(t.waits+1); }
+  objects(){ const T=this.tracks, g=this.grid; let J=null;
+    if(g&&this.cWaits>=8){ let top=0; for(let c=0;c<64;c++) top=Math.max(top,this.colourAgency(c)); const mine=new Uint8Array(64); for(let c=0;c<64;c++) mine[c]=(top>0.1&&this.colourAgency(c)>=0.6*top)?1:0;   /* her colours: the most agency, and any within 60% of it (a fixed 0.3 was DEAD: her colour scored 0.18, she keeps falling through some blinks) */ this.janeColours=[...mine.keys()].filter(c=>mine[c]);
+      const cls=new Int8Array(960); for(let i=0;i<960;i++) cls[i]=mine[g[i]]&&!(this.restCh[i]>this.restT)?1:0;
+      const seen=new Uint8Array(960); let best=null; for(let i=0;i<960;i++){ if(!cls[i]||seen[i]) continue; const st=[i]; seen[i]=1; let n=0,sx=0,sy=0;
+        while(st.length){ const j=st.pop(); n++; sx+=j&31; sy+=j>>5; for(const d of [-1,1,-32,32,-33,-31,31,33]){ const k=j+d; if(k<0||k>=960||seen[k]||!cls[k]) continue; if(Math.abs((k&31)-(j&31))>1) continue; seen[k]=1; st.push(k); } }
+        if(n<400&&(!best||n>best.n)) best={n,x:sx/n*8+4,y:sy/n*8+4}; }
+      if(best) J=best; }
+    if(J) this.janeAt=J; const P=this.janeAt, rel=q=>P?{...q,dx:Math.round(q.x-P.x),dy:Math.round(q.y-P.y)}:q;
+    const act=this.grid?this.groupsOf(this.grid,this.grid,3).filter(q=>q.n>=2).map(rel):[];
+    return {jane:P, moving:T.filter(t=>t.moved&&t.miss===0&&!(P&&Math.hypot(t.x-P.x,t.y-P.y)<16)).map(t=>rel({x:t.x,y:t.y,n:t.n})), active:act}; }
   restlessCount(){ if(this.restN<8) return 0; let n=0; for(let i=0;i<960;i++) if(this.restCh[i]>this.restT) n++; return n; }
   // the world's slide between two looks: rows every 8 px, every 2nd pixel; the shift (-48..48 px) whose overlap disagrees least, if it is a
   // clear winner over 'no shift'. Positive = the world slid left = she went right/forward.
@@ -85,6 +119,8 @@ class SeeActReact{
       if(this.view){ // REACT to the last act
         const n=(this.seen.get(now.key)||0)+1; this.seen.set(now.key,n); if(n===1) this.newViews.push(this.t);
         let ch=0; for(let i=0;i<960;i++) if(now.g[i]!==this.grid[i]) ch++;
+        this.track(now.g,this.grid,this.b===this.WAIT); this.learnColours(now.g,this.grid,this.b===this.WAIT);
+        if(this.b!==this.WAIT){ this.actN++; const k=1/Math.min(this.actN,50); for(let i=0;i<960;i++) this.actCh[i]+=((now.g[i]!==this.grid[i]?1:0)-this.actCh[i])*k; }
         if(this.mask&&this.b===this.WAIT){ this.restN++; const k=1/Math.min(this.restN,20); for(let i=0;i<960;i++) this.restCh[i]+=((now.g[i]!==this.grid[i]?1:0)-this.restCh[i])*k; }
         let prog=0; if(this.progress||true){ const st=this.strip(nes.frame); if(this.prevStrip){ const d=this.slide(this.prevStrip,st); this.pos+=d; this.lastShift=d; } this.prevStrip=st;
           if(this.pos>this.best){ prog=(this.pos-this.best)/16; this.best=this.pos; if(!this.marks.length||this.best-this.marks[this.marks.length-1][1]>=64) this.marks.push([this.t,this.best]); } }
@@ -117,7 +153,7 @@ class SeeActReact{
   // REACT, said in words: the last few beats
   say(k=6){ return this.log.slice(-k).map(([t,b,ch,n,q])=>'act '+t+': I did '+b+'; '+Math.round(ch*100)+'% of what I see changed; '+(n===1?'I have never seen this before':'seen this '+n+' times')+'; that act here is now worth '+q.toFixed(2)).join('\n'); }
   keys(){ const K=[]; for(const [k,i] of this.central.ids) K[i]=k; return K; }
-  dump(){ return {v:4,rest:[...this.restCh].map(x=>+x.toFixed(2)),restN:this.restN,diary:this.diary,ckeys:this.keys(),acts:this.acts.length,lab:this.lab,best:this.best,G:this.G,Gn:this.Gn,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
-  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; this.ckeys=d.ckeys||[]; if(d.diary) this.diary=d.diary; if(d.rest&&d.rest.length===960){ this.restCh=Float32Array.from(d.rest); this.restN=d.restN||0; } if(d.G&&d.G.length===this.G.length){ this.G=d.G; this.Gn=d.Gn; } if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
+  dump(){ return {v:4,act:[...this.actCh].map(x=>+x.toFixed(2)),actN:this.actN,rest:[...this.restCh].map(x=>+x.toFixed(2)),restN:this.restN,diary:this.diary,ckeys:this.keys(),acts:this.acts.length,lab:this.lab,best:this.best,G:this.G,Gn:this.Gn,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
+  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; this.ckeys=d.ckeys||[]; if(d.diary) this.diary=d.diary; if(d.act&&d.act.length===960){ this.actCh=Float32Array.from(d.act); this.actN=d.actN||0; } if(d.rest&&d.rest.length===960){ this.restCh=Float32Array.from(d.rest); this.restN=d.restN||0; } if(d.G&&d.G.length===this.G.length){ this.G=d.G; this.Gn=d.Gn; } if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
 }
 if(typeof module!=='undefined') module.exports={Central,REC,CHUNK,SeeActReact,SAR_BTNS,SAR_NAMES,SAR_ACTS};
