@@ -1355,3 +1355,16 @@ where she last was.
 t_dots 6/0. New, tests/jump_world.js MapWorld (an idle-animating character, a big static castle, a walker): orange on her 96%, 96%, 89%;
 on the castle while she was elsewhere 3, 0, 7 of 899; her colours learned [6,22] (both of hers). Known-bad, the v4.7 way: 0%, 0%, 1%.
 The ring still passes: 82%, 93%, 94%. All tests green.
+
+## v4.9 (2026-12-24) — "now triangulate the orange as pinned to zero" (appended)
+
+Jane is the origin (0,0) of her own frame. Every other thing is given from her: offset (dx right, dy down, px), RANGE (how far) and BEARING
+(which way, 0° right, 90° up). New page card "PINNED TO ZERO": her eye re-centred on her, so the world slides around her, with range rings
+every 32 px, green dots labelled "r px ∠deg°", blue dots, and her two landmarks.
+Flag (concept): to triangulate is to fix a point from its bearings to two known points; pinning her to zero is a self-centred (egocentric)
+frame. Both are built: the frame, and fix(): her place recomputed from her bearings to her two landmarks (the two biggest patches of colour
+that never move). AMBER, said plainly: with bearings she measured from her own place, the fix landing on her is a consistency check of the
+frame, not an independent measurement; it gives her a place relative to landmarks that does not depend on where the screen happens to be.
+t_zero 4/0 (MapWorld): green offsets are the walker as seen from her in 77% of looks; range and bearing agree with the offsets every time;
+the fix lands on her in 48 of 48; known-bad, offsets from the middle of the screen instead of from her are wrong in 100%.
+t_sar_page 11/0 (60 s run on the maze cart: she found herself and the centre of her frame is orange). All tests green.

@@ -107,9 +107,24 @@ class SeeActReact{
         while(st.length){ const j=st.pop(); n++; sx+=j&63; sy+=j>>6; for(const d of [-1,1,-64,64]){ const k=j+d; if(k<0||k>=3840||seen[k]||!mine[fg[k]]) continue; if(Math.abs((k&63)-(j&63))>1) continue; seen[k]=1; st.push(k); } }
         blobs.push({n,x:sx/n*4+2,y:sy/n*4+2}); }
       if(blobs.length){ const P=this.janeAt; blobs.sort((a,b)=>P?Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y):b.n-a.n); J=blobs[0]; } }
-    if(J) this.janeAt=J; const P=this.janeAt, rel=q=>P?{...q,dx:Math.round(q.x-P.x),dy:Math.round(q.y-P.y)}:q;
+    // v4.9 the user: "now triangulate the orange as pinned to zero". Jane is the ORIGIN (0,0) of her world: every other thing is given from
+    // her, as an offset (dx right, dy down, px) and as RANGE and BEARING (how far, and which way: 0 deg = straight right, 90 = straight up).
+    // Flag (concept): triangulating means fixing a point from its angles to two known points; what pins her to zero is a self-centred
+    // (egocentric) frame. Both are here: the frame, and her own place fixed against the two steadiest landmarks (see fix()).
+    if(J) this.janeAt=J; const P=this.janeAt, rel=q=>{ if(!P) return q; const dx=Math.round(q.x-P.x), dy=Math.round(q.y-P.y); return {...q,dx,dy,r:Math.round(Math.hypot(dx,dy)),deg:Math.round((Math.atan2(-dy,dx)*180/Math.PI+360)%360)}; };
     const act=this.grid?this.groupsOf(this.grid,this.grid,3).filter(q=>q.n>=2).map(rel):[];
     return {jane:P, moving:T.filter(t=>t.moved&&t.miss===0&&!(P&&Math.hypot(t.x-P.x,t.y-P.y)<16)).map(t=>rel({x:t.x,y:t.y,n:t.n})), active:act}; }
+  // triangulation: her place fixed from the bearings to two landmarks (the two biggest patches of colour that never moved in her looks:
+  // motion agency ~0, not hers, not restless). Returns her position recomputed from the two bearings alone; it should land on her (a check
+  // that the frame is consistent), and the landmarks give her a place in the world that does not depend on where the screen happens to be.
+  landmarks(){ const fg=this.fineNow; if(!fg||!this.janeAt) return []; const mine=new Set(this.janeColours), C=this.centres(fg), L=[];
+    for(let c=0;c<64;c++){ const q=C[c]; if(!q||mine.has(c)||this.mwN[c]<4) continue; if(this.mw[c]>0.5||Math.abs(this.motionAgency(c))>0.5) continue; L.push({c,x:q.x,y:q.y,n:q.n}); }
+    return L.sort((a,b)=>b.n-a.n).slice(0,2); }
+  fix(){ const P=this.janeAt, L=this.landmarks(); if(!P||L.length<2) return null; const [A,B]=L;
+    const ta=Math.atan2(A.y-P.y,A.x-P.x), tb=Math.atan2(B.y-P.y,B.x-P.x);   // bearings she measures to each landmark
+    // the point from which A is seen at bearing ta and B at bearing tb: intersect the two lines back from the landmarks
+    const dax=Math.cos(ta), day=Math.sin(ta), dbx=Math.cos(tb), dby=Math.sin(tb), den=dax*dby-day*dbx; if(Math.abs(den)<1e-3) return null;
+    const t=((A.x-B.x)*dby-(A.y-B.y)*dbx)/den; return {x:A.x-t*dax, y:A.y-t*day, A, B, degA:Math.round((-ta*180/Math.PI+360)%360), degB:Math.round((-tb*180/Math.PI+360)%360)}; }
   restlessCount(){ if(this.restN<8) return 0; let n=0; for(let i=0;i<960;i++) if(this.restCh[i]>this.restT) n++; return n; }
   // the world's slide between two looks: rows every 8 px, every 2nd pixel; the shift (-48..48 px) whose overlap disagrees least, if it is a
   // clear winner over 'no shift'. Positive = the world slid left = she went right/forward.
