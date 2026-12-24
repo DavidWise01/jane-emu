@@ -7,8 +7,13 @@ const fs=require('fs'), path=require('path'), cp=require('child_process'), os=re
 const core=require('../src/core.js'), {SeeActReact,SAR_NAMES}=require('../src/sar.js');
 const res=[], chk=(m,c)=>{ res.push(!!c); console.log((c?'  LIT  ':'  DEAD ')+m); };
 const src=fs.readFileSync(path.join(__dirname,'../src/sar.js'),'utf8').replace(/\/\/.*$/gm,'');
-const peeks=(src.match(/\bram\b|\.ram\[|cpuRead|\.save\(|\.load\(st|new NES|sim\b/g)||[]);
-chk(`sar.js reads nothing but the picture: 0 references to the cartridge's memory, save states or a second console (found ${peeks.length}: ${peeks.join(',')})`, peeks.length===0);
+// v4.11: the dig (the user: "merge both, one for exploratory and one for the discovering") uses save states ON PURPOSE: it saves the
+// game, tries chains on the copy, and loads it back. Outside dig() the rule stands; inside, it still reads only the picture, never memory.
+const d0=src.indexOf('  dig(nes,prev){'), d1=src.indexOf('  frame(nes){'), digSrc=d0>=0&&d1>d0?src.slice(d0,d1):'', rest=d0>=0&&d1>d0?src.slice(0,d0)+src.slice(d1):src;
+const digPeeks=(digSrc.match(/\bram\b|\.ram\[|cpuRead|new NES/g)||[]);
+const peeks=(rest.match(/\bram\b|\.ram\[|cpuRead|\.save\(|\.load\(st|new NES|sim\b/g)||[]);
+chk(`outside the dig, sar.js reads nothing but the picture: 0 references to the cartridge's memory, save states or a second console (found ${peeks.length}: ${peeks.join(',')})`, peeks.length===0);
+chk(`the dig saves and loads the game (${(digSrc.match(/\.save\(|\.load\(/g)||[]).length} calls, disclosed) but reads only the picture there too: ${digPeeks.length} references to memory or a second console`, digSrc.length>0&&digPeeks.length===0);
 const ROM=path.join(os.tmpdir(),'jane_sar.nes'); cp.execFileSync('python3',[path.join(__dirname,'make_world.py'),ROM,'--alive','--intro','--walker']);
 const rom=fs.readFileSync(ROM);
 function go(frames,o){ const n=new core.NES(rom); n.apu.synth=false; const J=new SeeActReact(o); const cells=new Set(); let map=-1, lvl=-1;

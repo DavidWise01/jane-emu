@@ -49,6 +49,7 @@ class SeeActReact{
     // (the shift that best lines the old picture up with the new one), keeps a running total, and marks her furthest point. Pushing past
     // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
     // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
+    this.discover=o.discover!==false; this.plan=[]; this.stallLooks=o.stallLooks||40; this.lastGainT=0; this.searchCool=0; this.digs=[]; this.digFrames=0; this.digMode=o.digMode||'search'; this.digBudget=o.digBudget||8000;
     this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
     this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.restCh=new Float32Array(960); this.restN=0; this.actCh=new Float32Array(960); this.actN=0; this.janeAt=null; this.tracks=[]; this.tid=0; this.ma=new Float32Array(64); this.mw=new Float32Array(64); this.maN=new Int32Array(64); this.mwN=new Int32Array(64); this.prevCentres=null; this.janeBy=o.janeBy||'motion'; this.ego=o.ego!==false; this.egoLooks=0; this.ca=new Float32Array(64); this.cw=new Float32Array(64); this.cActs=0; this.cWaits=0; this.janeColours=[]; this.restT=o.restT||0.4; this.blink=o.blink??40; this.mask=o.mask!==false; this.WAIT=this.acts.findIndex(a=>!a.pad); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
     this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
@@ -140,6 +141,34 @@ class SeeActReact{
   q(key){ let v=this.Q.get(key); if(!v){ v=Float32Array.from(this.G.map((g,i)=>this.prior&&this.Gn[i]?g:(this.doubt&&this.Gn[i]>=20&&g<this.q0/2)?g:this.q0));   /* v4.3: an act tried 20+ times anywhere and worth less than half the top everywhere gets no benefit of the doubt in a new picture */ this.Q.set(key,v); } return v; }   // untried buttons look as good as anything can be: 1/(1-0.9) = 10
   // (starting at 1 tested DEAD: with 0.9 x the next best added every beat, no value could ever fall below 1, so nothing was learned)
   choose(key){ const A=this.acts.length; if(this.policy==='random'||this.rnd()<this.eps) return (this.rnd()*A)|0; const v=this.q(key); let b=0; for(let i=1;i<A;i++) if(v[i]>v[b]) b=i; return b; }
+  // v4.11 the user: "why not merge both, one for exploratory and one for the discovering". EXPLORING is everything above: she wanders,
+  // learns from her own view, is pulled by what is new. DISCOVERING (dig) is a search, the kind the formal emulator ratnes does, run on her own
+  // console: when she has not got further for 40 looks she stops, puts the game in a drawer (save state), and tries short chains of her own
+  // acts (1 to 3 acts, beam of 8, the widest-sliding kept per layer) on the copy, then takes it back out (load state) exactly as it was.
+  // She judges the copy only by what she would see: how far the world slid, by her own strip matching, past her furthest point by 16 px.
+  // Two screens that look the same are merged (as ratnes merges equal states; hers can hide a difference: AMBER). The first chain that
+  // gets her further becomes her plan; she then PLAYS it for real, and the real play teaches her values as any act does. She only searches
+  // where she is stuck, and the cost (frames played in the drawer) is counted. Flag: this is planning with a model (a simulator she can
+  // rewind), which a human player cannot do; it is how tool-assisted speedruns are made. digMode 'random' = the known-bad: the same frame budget
+  // spent on random chains of 1-3 acts, no search, no merging.
+  dig(nes,prev){ const mute=nes.apu&&nes.apu.synth; if(mute) nes.apu.synth=false; const S=nes.save(), F=nes.frame.slice(), acts=this.acts, need=this.best-this.pos+16, rest=this.smooth?this.rest:0, budget=this.digBudget;
+    let used=0, found=null, layer=[{s:S,strip:this.strip(nes.frame),slid:0,path:[],last:prev}], seen=new Set([this.look(nes.frame).key]), tried=0;
+    const play=(st,last,b)=>{ nes.load(st); const a=acts[b]; let n=0; if(last>=0&&acts[last].pad!==a.pad) for(let i=0;i<rest;i++){ nes.pads[0]=0; nes.runFrame(); n++; }
+      for(let i=0;i<a.hold;i++){ nes.pads[0]=a.pad; nes.runFrame(); n++; } used+=n; return n; };
+    const cand=[]; for(let b=0;b<acts.length;b++) if(acts[b].pad) cand.push(b);
+    if(this.digMode==='random') while(!found&&used<budget){ let node=layer[0]; const L=1+((this.rnd()*3)|0); for(let d=0;d<L;d++){ const c=cand[(this.rnd()*cand.length)|0]; play(node.s,node.last,c); tried++;
+        const st=this.strip(nes.frame), slid=node.slid+this.slide(node.strip,st), path=node.path.concat(c); if(slid>=need){ found={path,slid}; break; } node={s:nes.save(),strip:st,slid,path,last:c}; } }
+    else for(let d=0;d<3&&!found&&used<budget;d++){ const next=[];
+      for(const node of layer){ for(const b of cand){ if(used>=budget) break; play(node.s,node.last,b); tried++;
+          const st=this.strip(nes.frame), slid=node.slid+this.slide(node.strip,st), path=node.path.concat(b);
+          if(slid>=need){ found={path,slid}; break; }
+          const k=this.look(nes.frame).key; if(seen.has(k)) continue; seen.add(k); next.push({s:nes.save(),strip:st,slid,path,last:b}); }
+        if(found) break; }
+      next.sort((x,y)=>y.slid-x.slid); layer=next.slice(0,8); }
+    nes.load(S); nes.frame.set(F); if(mute) nes.apu.synth=true; this.digFrames+=used;
+    this.digs.push({t:this.t,found:!!found,acts:found?found.path.map(b=>acts[b].name):[],slid:found?found.slid:0,frames:used,tried});
+    this.diary.push({act:'dig',looks:0,got:found?found.slid:0,why:found?'found: '+found.path.map(b=>acts[b].name).join(' then '):'nothing within 3 acts'});
+    return found?found.path.slice():[]; }
   // one frame: returns the pad byte to press
   frame(nes){ this.f++;
     if(this.view&&this.ph>0){ // during an act: watch how far the change reaches from where it started (her lab measurement)
@@ -165,7 +194,7 @@ class SeeActReact{
         if(this.b!==this.WAIT){ this.actN++; const k=1/Math.min(this.actN,50); for(let i=0;i<960;i++) this.actCh[i]+=((now.g[i]!==this.grid[i]?1:0)-this.actCh[i])*k; }
         if(this.mask&&this.b===this.WAIT){ this.restN++; const k=1/Math.min(this.restN,20); for(let i=0;i<960;i++) this.restCh[i]+=((now.g[i]!==this.grid[i]?1:0)-this.restCh[i])*k; }
         let prog=0; if(this.progress||true){ const st=this.strip(nes.frame); if(this.prevStrip){ const d=this.slide(this.prevStrip,st); this.pos+=d; this.lastShift=d; } this.prevStrip=st;
-          if(this.pos>this.best){ prog=(this.pos-this.best)/16; this.best=this.pos; if(!this.marks.length||this.best-this.marks[this.marks.length-1][1]>=64) this.marks.push([this.t,this.best]); } }
+          if(this.pos>this.best){ prog=(this.pos-this.best)/16; this.best=this.pos; this.lastGainT=this.t; if(!this.marks.length||this.best-this.marks[this.marks.length-1][1]>=64) this.marks.push([this.t,this.best]); } }
         const r=1/Math.sqrt(n)+(this.progress?prog:0), qn=this.q(now.qkey||now.key), best=Math.max(...qn), qs=this.q(this.qview||this.view);
         const exp=qs[this.b], tgt=r+this.gamma*best;
         // RIGHT: the surprise (what came minus what storage expected) and the verdict for the left side
@@ -184,7 +213,8 @@ class SeeActReact{
       const keep=!blinkNow&&this.cortex&&prev>=0&&this.intent&&this.intent.looks<12&&this.verdict==='keep';
       if(keep){ this.b=prev; this.intent.looks++; }
       else { if(this.intent&&prev>=0){ this.diary.push({act:this.acts[prev].name,looks:this.intent.looks,got:+this.intent.got.toFixed(2),why:this.intent.looks>=12?'held long enough':'stopped paying'}); }
-        this.b=blinkNow?this.WAIT:this.choose(now.qkey||now.key); this.intent={looks:1,got:0}; } this.t++; this.ph=0; this.box=[99,-1,99,-1];
+        if(!this.plan.length&&!blinkNow&&this.discover&&nes.save&&this.t-this.lastGainT>=this.stallLooks&&this.t>=this.searchCool){ this.plan=this.dig(nes,prev); this.searchCool=this.t+this.stallLooks; }
+        this.b=this.plan.length?this.plan.shift():blinkNow?this.WAIT:this.choose(now.qkey||now.key); this.intent={looks:1,got:0}; } this.t++; this.ph=0; this.box=[99,-1,99,-1];
       // v4.3 the user: "thats just random noise lol". Every act ended with 4 frames of letting go, so even a run of RIGHT, RIGHT, RIGHT was walk-
       // stop-walk-stop: a stutter that reads as noise. Now she lets go only when the next act presses something DIFFERENT; the same act again
       // just keeps the button held. (A held through is not a new jump: she finds that out herself, as 'nothing changed'.)

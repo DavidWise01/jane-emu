@@ -63,3 +63,12 @@ class RepeatWorld extends ScrollWorld{ constructor(){ super(); this.pipes=[]; fo
   draw(){ if(!this.pipes) return; const f=this.frame, c=this.cam; for(let y=0;y<240;y++) for(let sx=0;sx<256;sx++){ const wx=sx+c; let col=33; if(y>=200) col=23; else if(this.pipes.some(([px,h])=>wx>=px&&wx<px+16&&y>=200-h)) col=26; f[y*256+sx]=col; }
     const px=Math.round(this.x-c), py=Math.round(this.y); for(let y=py;y<py+16;y++) if(y>=0&&y<240) for(let x=px;x<px+8;x++) if(x>=0&&x<256) f[y*256+x]=22; } }
 module.exports.RepeatWorld=RepeatWorld;
+
+// v4.11: a drawer for the test worlds (save / load the whole world), as the NES has, so she can dig on a copy.
+for(const C of [JumpWorld,MapWorld]){ C.prototype.save=function(){ const o={}; for(const k of Object.keys(this)) if(k!=='frame'&&k!=='pads') o[k]=JSON.parse(JSON.stringify(this[k])); return o; };
+  C.prototype.load=function(o){ for(const k of Object.keys(o)) this[k]=JSON.parse(JSON.stringify(o[k])); this.draw(); }; }
+// v4.11: StairWorld -- three walls of 56 px, too tall for her longest jump (48 px) from the ground; each has a 24 px step in front of it.
+// Over only by a CHAIN: onto the step, then the long jump from the step. Truth: this.x.
+class StairWorld extends ScrollWorld{ constructor(){ super(); this.pipes=[]; for(let i=0;i<3;i++) this.pipes.push([400+i*520,24],[416+i*520,56]); this.draw(); } }
+StairWorld.prototype.save=JumpWorld.prototype.save; StairWorld.prototype.load=JumpWorld.prototype.load;
+module.exports.StairWorld=StairWorld;

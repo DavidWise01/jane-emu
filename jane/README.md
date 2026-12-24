@@ -1383,3 +1383,19 @@ Cost, kept visible: on the textured course (ground pattern every 16 px) each pip
 the end in 2 of 3 runs in 4000 frames (1492/1990/1990, was 1990 ×3). ego:false turns it off. t_noise and t_see now name ego:false (they
 measure other things); t_brain prints the cost instead of failing. Page: the box she learns from is drawn on PINNED TO ZERO; REPORT's ZERO
 line gives the share of decisions learned from her own view.
+
+## v4.11 (2026-12-24) — "why not merge both, one for exploratory and one for the discovering" (appended)
+
+After comparing Jane with the formal emulator ratnes (an exact search with no agent), the two are merged in her. EXPLORING is everything she
+already did. DISCOVERING (`dig` in sar.js) runs only where she is stuck: when 40 looks pass with no new furthest point, the game is saved,
+she tries chains of 1 to 3 of her own acts on the copy (best 8 kept per step, screens that look the same merged, as ratnes merges equal
+states; hers can hide a difference, AMBER), judged only by how far she would see the world slide, and the game is put back exactly as it was.
+A chain that gets her 16 px past her furthest point becomes her plan, which she plays for real, so the real play teaches her values.
+Flag: this is planning with a simulator she can rewind, which a human player cannot do (it is how tool-assisted runs are made).
+t_discover 2/0 (tests/jump_world.js StairWorld: three 56 px walls, too tall for her longest jump alone, each with a 24 px step; 5 seeds,
+6000 frames): explore + dig finished 5/5 runs, explore only 2/5, the same budget on random chains 3/5; first wall at frame 1101 on average
+vs 1918 with random digging. A chain she found: RIGHT+A long then RIGHT long then RIGHT+A long.
+DEAD, kept: on the plain textured course digging rescued the stuck run but searching was no better than random chains (any nudge helped).
+Cost, kept visible: about 60,000 frames played unseen in the drawer per 6000-frame run (10 to 1). On the page a dig is capped at 2400
+frames and the sound is muted while she digs. The test worlds got save()/load(). `discover:false` turns it off.
+Page: REPORT has a DIG line (digs, found, frames in the drawer, the last chain found); HOW IT WORKS explains it.
