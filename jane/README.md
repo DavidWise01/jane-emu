@@ -1314,3 +1314,16 @@ picture (30,000 frames of the scroll course: 140 KB of records, 362 KB of pictur
 t_central 3/0: 3255 records for 3255 acts, 0 gaps; 386 pictures kept = 386 seen; diary 1652 intents (known-bad, v4.4 kept 400 words and
 200 intents). t_central_page 3/0: tab closed without pausing at 105 acts, 80 came back (at most 60 may be lost, the last batch); paused and
 reloaded, all 152 acts and 12 pictures back, the last record identical. t_sar_page 9/0, t_brain 3/0.
+
+## v4.6 (2026-12-24) — "can you fine tune even further the what jane sees part??" (appended)
+
+His Punch-Out screenshot: every look said "I have never seen this before". The ticking clock and the moving crowd made every picture new,
+so newness meant nothing. Now:
+- She learns which squares change BY THEMSELVES: during a blink (a WAIT act, one every 40 acts) she watches, and a square that changed in
+  over 40% of her blinks is "restless". Restless squares are left out of what makes a picture "the same picture". She still sees them.
+- The eye on the page is finer: 64 × 60 squares (4 × 4 px) for looking, with restless squares striped blue and changes in orange; she
+  reasons with 32 × 30. REPORT's SEE line gives the restless count.
+t_see 3/0 (tests/jump_world.js BusyRing: one screen, a clock ticking every 60 frames, a crowd flickering every 8, 3 seeds): restless squares
+55 of the 64 crowd/clock squares, 0 anywhere else; "never seen before" falls from 47% to 28% of looks (known-bad: mask off).
+Side effect, measured: on the scrolling course the blinks also help the markers: t_progress now LIT, 1990 vs 1252 px (was DEAD at 13%).
+All tests green: t_sar_page 9/0, t_central_page 3/0, t_brain, t_central, t_jump, t_noise 3/0, t_progress 2/0, t_sar 2/0.

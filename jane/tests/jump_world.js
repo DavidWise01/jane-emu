@@ -29,3 +29,17 @@ class ScrollWorld extends JumpWorld{ constructor(){ super(); this.pipes=[]; for(
       f[y*256+sx]=col; }
     const px=Math.round(this.x-c), py=Math.round(this.y); for(let y=py;y<py+16;y++) if(y>=0&&y<240) for(let x=px;x<px+8;x++) if(x>=0&&x<256) f[y*256+x]=22; } }
 module.exports.ScrollWorld=ScrollWorld;
+// A BUSY version of the scrolling course, like a boxing ring with a clock and a crowd: a clock (top right) that ticks every 60 frames
+// and a crowd strip along the top that flickers every 8 frames, both whatever she does. Truth for the test: rows 0..15 are crowd/clock.
+class BusyWorld extends ScrollWorld{ constructor(){ super(); this.tick=0; }
+  runFrame(){ super.runFrame(); this.tick++; this.decor(); }
+  draw(){ super.draw(); if(this.tick!==undefined) this.decor(); }
+  decor(){ const f=this.frame, sec=(this.tick/60|0), fl=(this.tick/8|0);
+    for(let y=0;y<16;y++) for(let x=0;x<256;x++){ const h=((x>>3)*131+(y>>3)*71+fl*29)%7; f[y*256+x]=h<3?(h===0?15:39):33; }
+    for(let d=0;d<3;d++){ const v=(sec>>(d*2))&3; for(let y=2;y<14;y++) for(let x=0;x<8;x++) f[y*256+200+d*16+x]=(v+x+y)%2?48:16; } } }
+module.exports.BusyWorld=BusyWorld;
+// The same clock and crowd on a FIXED screen (no scrolling), like a boxing ring: the one-screen jump world plus BusyWorld's decor.
+class BusyRing extends JumpWorld{ constructor(){ super(); this.tick=0; this.decor(); }
+  runFrame(){ super.runFrame(); this.tick++; this.decor(); }
+  decor(){ BusyWorld.prototype.decor.call(this); } }
+module.exports.BusyRing=BusyRing;

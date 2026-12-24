@@ -16,15 +16,15 @@ canvas{image-rendering:pixelated;display:block;max-width:100%;border-radius:6px;
 .pad span.on{background:var(--fire);color:#160803;border-color:var(--fire)}
 .note{color:var(--dim);font-size:11.5px}#rep{width:100%;height:150px;background:#0b0d12;color:#cfd6e0;border:1px solid #2a2f3c;border-radius:6px;font:11.5px ui-monospace}
 </style></head><body>
-<header><h1>JANE <b>· see · act · react</b></h1><div class="sub">v4.5 · she gets the picture and the buttons, writes down what each button does, and marks how far she has got. Nothing else.</div></header>
+<header><h1>JANE <b>· see · act · react</b></h1><div class="sub">v4.6 · she gets the picture and the buttons, writes down what each button does, and marks how far she has got. Nothing else.</div></header>
 <div class="eli"><b>Like you're five.</b> Jane can't read the game. She can only <b>look</b> at the TV, <b>press</b> a button, and <b>look again</b>.
-If pressing a button showed her something she has never seen, she remembers "that button, there, was exciting". If it showed her the same old thing, she remembers "boring". Next time she sees that picture, she picks the most exciting button. That's all she does. Nobody told her what a door, a floor or an enemy is. Every 5th press she tries something at random, just in case. She also tries each button three ways: a quick tap, a press, and a long hold, and writes down what each one did, like a scientist with a notebook. That's how she finds out that holding jump longer makes her jump higher. Her brain has three parts. The <b>left</b> side picks something to do and <b>keeps doing it</b> while it's working, so her choices don't just vanish. The <b>middle</b> remembers everything, every single thing that ever happened to her, and never throws anything away. The <b>right</b> side checks each time: "did that go well? better or worse than I expected?" and tells the left side "keep going" or "stop". And she watches how far the world slides past: when it slides further than ever before, she plants a marker, "I got this far", and pushing past her last marker makes her happy.</div>
+If pressing a button showed her something she has never seen, she remembers "that button, there, was exciting". If it showed her the same old thing, she remembers "boring". Next time she sees that picture, she picks the most exciting button. That's all she does. Nobody told her what a door, a floor or an enemy is. She also learns which bits of the screen wiggle all by themselves, like a clock or a cheering crowd, so those stop fooling her into thinking everything is new. Every 5th press she tries something at random, just in case. She also tries each button three ways: a quick tap, a press, and a long hold, and writes down what each one did, like a scientist with a notebook. That's how she finds out that holding jump longer makes her jump higher. Her brain has three parts. The <b>left</b> side picks something to do and <b>keeps doing it</b> while it's working, so her choices don't just vanish. The <b>middle</b> remembers everything, every single thing that ever happened to her, and never throws anything away. The <b>right</b> side checks each time: "did that go well? better or worse than I expected?" and tells the left side "keep going" or "stop". And she watches how far the world slides past: when it slides further than ever before, she plants a marker, "I got this far", and pushing past her last marker makes her happy.</div>
 <div class="row">
  <div class="card" style="flex:1 1 540px"><h3>THE TV</h3><canvas id="tv" width="256" height="240" style="width:512px;height:480px"></canvas>
   <div style="margin-top:8px"><label class="btn">▢ LOAD .NES <input id="rom" type="file" accept=".nes" hidden></label><button class="btn go" id="run">▶ RUN</button><button class="btn" id="keep">💾 keep memory</button><button class="btn" id="forget">forget</button><span id="memS" class="note"></span></div>
   <div class="note">Your cartridge stays in your browser. Nothing is uploaded.</div></div>
- <div class="card"><h3>SEE · WHAT SHE SEES</h3><canvas id="eye" width="32" height="30" style="width:256px;height:240px"></canvas>
-  <div class="note">The screen as she gets it: 32 × 30 squares, each the commonest colour of an 8×8 tile. Squares that changed since her last look glow orange.</div>
+ <div class="card"><h3>SEE · WHAT SHE SEES</h3><canvas id="eye" width="64" height="60" style="width:384px;height:360px"></canvas>
+  <div class="note">Her eye: 64 × 60 squares (each the commonest colour of a 4×4 patch) for looking; she reasons with 32 × 30. <b style='color:#ff8c28'>Orange</b> = changed since her last look. <b style='color:#3c8cff'>Blue stripes</b> = squares she has learned move by themselves (a clock, a crowd): seen, but not counted as new. She learns them during a short blink (a WAIT) every 40 acts. <span id='restS'></span></div>
   <h3 style="margin-top:10px">ACT · HER HAND</h3><div class="pad" id="pad"></div><div class="note" id="actN"></div>
   <h3 style="margin-top:10px">REACT · WHAT SHE SAYS</h3><div id="says">load a cartridge and press RUN</div></div>
  <div class="card"><h3>WHAT SHE KNOWS</h3><canvas id="chart" width="300" height="140" style="width:300px;height:140px;background:#0b0d12"></canvas>
@@ -458,14 +458,21 @@ class SeeActReact{
     // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
     // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
     this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
-    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
+    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.restCh=new Float32Array(960); this.restN=0; this.restT=o.restT||0.4; this.blink=o.blink??40; this.mask=o.mask!==false; this.WAIT=this.acts.findIndex(a=>!a.pad); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
     this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
     this.log=[]; this.newViews=[]; this.lastNovelty=0; this.lastChange=0; }
   rnd(){ this.rs=(this.rs*1103515245+12345)>>>0; return this.rs/4294967296; }
   // SEE
   look(frame){ const N=this.cells, g=new Uint8Array(960), h=new Uint8Array(64); for(let cy=0;cy<30;cy++) for(let cx=0;cx<32;cx++){ h.fill(0); let best=0,bc=0;
       for(let k=0;k<16;k++){ const c=frame[(cy*8+(k>>2)*2+1)*256+cx*8+(k&3)*2+1]&63; if(++h[c]>best){ best=h[c]; bc=c; } } g[cy*32+cx]=bc; }
-    let hs=2166136261; for(let i=0;i<960;i++){ hs^=g[i]; hs=Math.imul(hs,16777619); } return {g,key:(hs>>>0).toString(36)}; }
+    // v4.6 the user: "can you fine tune even further the what jane sees part??". His Punch-Out screenshot: every look "I have never seen
+    // this before" -- the clock ticking and the crowd moving made every picture new, so newness meant nothing. Now she learns which squares
+    // change BY THEMSELVES (while she does nothing: her WAIT acts, one every 40 acts as a blink) and leaves those out of what makes a
+    // picture "the same picture". She still SEES them (the eye shows them, striped); they just stop making every moment look new.
+    const restless=this.restN>=8; let hs=2166136261; for(let i=0;i<960;i++){ hs^=(restless&&this.restCh[i]>this.restT)?255:g[i]; hs=Math.imul(hs,16777619); } return {g,key:(hs>>>0).toString(36)}; }
+  // the fine eye, for showing what she sees in more detail: 64 x 60 squares of 4 x 4 px, commonest of 4 samples (display only)
+  lookFine(frame){ const g=new Uint8Array(3840), h=new Uint8Array(64); for(let cy=0;cy<60;cy++) for(let cx=0;cx<64;cx++){ h.fill(0); let best=0,bc=0; for(let k=0;k<4;k++){ const c=frame[(cy*4+(k>>1)*2+1)*256+cx*4+(k&1)*2+1]&63; if(++h[c]>best){ best=h[c]; bc=c; } } g[cy*64+cx]=bc; } return g; }
+  restlessCount(){ if(this.restN<8) return 0; let n=0; for(let i=0;i<960;i++) if(this.restCh[i]>this.restT) n++; return n; }
   // the world's slide between two looks: rows every 8 px, every 2nd pixel; the shift (-48..48 px) whose overlap disagrees least, if it is a
   // clear winner over 'no shift'. Positive = the world slid left = she went right/forward.
   strip(frame){ const S=new Uint8Array(29*128); for(let r=0;r<29;r++) for(let x=0;x<128;x++) S[r*128+x]=frame[(8+r*8)*256+x*2]&63; return S; }
@@ -486,6 +493,7 @@ class SeeActReact{
       if(this.view){ // REACT to the last act
         const n=(this.seen.get(now.key)||0)+1; this.seen.set(now.key,n); if(n===1) this.newViews.push(this.t);
         let ch=0; for(let i=0;i<960;i++) if(now.g[i]!==this.grid[i]) ch++;
+        if(this.mask&&this.b===this.WAIT){ this.restN++; const k=1/Math.min(this.restN,20); for(let i=0;i<960;i++) this.restCh[i]+=((now.g[i]!==this.grid[i]?1:0)-this.restCh[i])*k; }
         let prog=0; if(this.progress||true){ const st=this.strip(nes.frame); if(this.prevStrip){ const d=this.slide(this.prevStrip,st); this.pos+=d; this.lastShift=d; } this.prevStrip=st;
           if(this.pos>this.best){ prog=(this.pos-this.best)/16; this.best=this.pos; if(!this.marks.length||this.best-this.marks[this.marks.length-1][1]>=64) this.marks.push([this.t,this.best]); } }
         const r=1/Math.sqrt(n)+(this.progress?prog:0), qn=this.q(now.key), best=Math.max(...qn), qs=this.q(this.view);
@@ -502,10 +510,11 @@ class SeeActReact{
       // ACT
       const prev=this.b; this.view=now.key; this.grid=now.g;
       // LEFT: keep the intent while the right side says it pays; else consult storage for a new one
-      const keep=this.cortex&&prev>=0&&this.intent&&this.intent.looks<12&&this.verdict==='keep';
+      const blinkNow=this.mask&&this.blink&&this.WAIT>=0&&this.t>0&&this.t%this.blink===0;   // a blink: one WAIT every 40 acts, to watch what moves by itself
+      const keep=!blinkNow&&this.cortex&&prev>=0&&this.intent&&this.intent.looks<12&&this.verdict==='keep';
       if(keep){ this.b=prev; this.intent.looks++; }
       else { if(this.intent&&prev>=0){ this.diary.push({act:this.acts[prev].name,looks:this.intent.looks,got:+this.intent.got.toFixed(2),why:this.intent.looks>=12?'held long enough':'stopped paying'}); }
-        this.b=this.choose(now.key); this.intent={looks:1,got:0}; } this.t++; this.ph=0; this.box=[99,-1,99,-1];
+        this.b=blinkNow?this.WAIT:this.choose(now.key); this.intent={looks:1,got:0}; } this.t++; this.ph=0; this.box=[99,-1,99,-1];
       // v4.3 the user: "thats just random noise lol". Every act ended with 4 frames of letting go, so even a run of RIGHT, RIGHT, RIGHT was walk-
       // stop-walk-stop: a stutter that reads as noise. Now she lets go only when the next act presses something DIFFERENT; the same act again
       // just keeps the button held. (A held through is not a new jump: she finds that out herself, as 'nothing changed'.)
@@ -516,20 +525,23 @@ class SeeActReact{
   // REACT, said in words: the last few beats
   say(k=6){ return this.log.slice(-k).map(([t,b,ch,n,q])=>'act '+t+': I did '+b+'; '+Math.round(ch*100)+'% of what I see changed; '+(n===1?'I have never seen this before':'seen this '+n+' times')+'; that act here is now worth '+q.toFixed(2)).join('\n'); }
   keys(){ const K=[]; for(const [k,i] of this.central.ids) K[i]=k; return K; }
-  dump(){ return {v:4,diary:this.diary,ckeys:this.keys(),acts:this.acts.length,lab:this.lab,best:this.best,G:this.G,Gn:this.Gn,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
-  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; this.ckeys=d.ckeys||[]; if(d.diary) this.diary=d.diary; if(d.G&&d.G.length===this.G.length){ this.G=d.G; this.Gn=d.Gn; } if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
+  dump(){ return {v:4,rest:[...this.restCh].map(x=>+x.toFixed(2)),restN:this.restN,diary:this.diary,ckeys:this.keys(),acts:this.acts.length,lab:this.lab,best:this.best,G:this.G,Gn:this.Gn,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
+  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; this.ckeys=d.ckeys||[]; if(d.diary) this.diary=d.diary; if(d.rest&&d.rest.length===960){ this.restCh=Float32Array.from(d.rest); this.restN=d.restN||0; } if(d.G&&d.G.length===this.G.length){ this.G=d.G; this.Gn=d.Gn; } if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
 }
 if(typeof module!=='undefined') module.exports={Central,REC,CHUNK,SeeActReact,SAR_BTNS,SAR_NAMES,SAR_ACTS};
 </script>
 <script>
 const $=id=>document.getElementById(id); let nes=null, J=null, running=false, romBytes=null, raf=0, acc=0, last=0, prevG=null; const hist=[];
 const PAL=NES_PALETTE.map(h=>[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]);
-const tv=$('tv').getContext('2d'), img=tv.createImageData(256,240), eye=$('eye').getContext('2d'), eimg=eye.createImageData(32,30);
+const tv=$('tv').getContext('2d'), img=tv.createImageData(256,240), eye=$('eye').getContext('2d'), eimg=eye.createImageData(64,60);
 $('pad').innerHTML=SAR_NAMES.map((n,i)=>'<span id="pb'+i+'">'+n+'</span>').join('');
 function draw(){ const f=nes.frame, d=img.data; for(let i=0;i<61440;i++){ const p=PAL[f[i]&63]; d[i*4]=p[0]; d[i*4+1]=p[1]; d[i*4+2]=p[2]; d[i*4+3]=255; } tv.putImageData(img,0,0);
-  const L=J.look(nes.frame), e=eimg.data; for(let i=0;i<960;i++){ const p=PAL[L.g[i]], hot=prevG&&prevG[i]!==L.g[i]; e[i*4]=hot?255:p[0]*.85; e[i*4+1]=hot?140:p[1]*.85; e[i*4+2]=hot?40:p[2]*.85; e[i*4+3]=255; } eye.putImageData(eimg,0,0); prevG=L.g;
+  // v4.6 the fine eye: 64 x 60 squares (4 x 4 px). Orange = changed since her last look. Blue stripes = squares she has learned change BY
+  // THEMSELVES (clocks, crowds, flicker): she sees them, but they no longer make a picture count as new.
+  const G=J.lookFine(nes.frame), e=eimg.data, rest=J.restN>=8; for(let i=0;i<3840;i++){ const x=i&63, y=i>>6, c=(y>>1)*32+(x>>1), p=PAL[G[i]], hot=prevG&&prevG[i]!==G[i], rs=rest&&J.restCh[c]>J.restT;
+    let r=p[0]*.9, g=p[1]*.9, b=p[2]*.9; if(rs&&((x+y)&3)===0){ r=60; g=140; b=255; } if(hot){ r=255; g=140; b=40; } e[i*4]=r; e[i*4+1]=g; e[i*4+2]=b; e[i*4+3]=255; } eye.putImageData(eimg,0,0); prevG=G;
   const act=J.acts[J.b]; for(let i=0;i<8;i++) $('pb'+i).className=(act&&(act.pad&SAR_BTNS[i])&&J.ph<=act.hold)?'on':''; $('actN').textContent=act?act.name+' ('+act.hold+' frames)':'';
-  if(J.t%5===0) drawLab();
+  if(J.t%5===0){ drawLab(); $('restS').textContent='Moving by themselves so far: '+J.restlessCount()+' of 960 squares ('+J.restN+' blinks).'; }
   const it=J.intent; $('bL').innerHTML=it&&act?'intent: <b>'+act.name+'</b><br>kept for '+it.looks+' look'+(it.looks>1?'s':'')+' · earned '+it.got.toFixed(2):'–';
   $('bC').innerHTML='every act recorded: <b>'+J.central.n+'</b> · every picture kept: <b>'+J.central.grids.length+'</b> · diary <b>'+J.diary.length+'</b> intents · saved through act '+J.central.saved.rec; $('diary').textContent=J.diary.slice(-4).reverse().map(d=>'meant '+d.act+' · '+d.looks+' look'+(d.looks>1?'s':'')+' · got '+d.got+' · '+d.why).join('\n');
   $('bR').innerHTML='got <b>'+J.lastNovelty.toFixed(2)+'</b> · surprise <b>'+(J.surprise>=0?'+':'')+J.surprise.toFixed(2)+'</b><br>verdict: <b style="color:'+(J.verdict==='keep'?'#3fae8c':'#e2643c')+'">'+J.verdict.toUpperCase()+'</b>';
@@ -557,8 +569,8 @@ $('run').onclick=()=>{ if(!nes) return; running=!running; $('run').textContent=r
 $('keep').onclick=keep; $('forget').onclick=async()=>{ if(!J) return; J.seen.clear(); J.Q.clear(); J.central=new Central(); J.diary.length=0; try{ const db=await idb(), k=memKey(); const t=db.transaction(['m','rec','grid'],'readwrite'); for(const n of ['m','rec','grid']){ const st=t.objectStore(n); st.delete(IDBKeyRange.bound(k,k+'\uffff')); } await new Promise(ok=>{ t.oncomplete=ok; t.onerror=ok; }); }catch(e){} $('memS').textContent=' forgotten'; };
 $('repGo').onclick=()=>{ if(!J) return; const vals=[...J.Q.values()], tried=vals.reduce((t,v)=>t+v.filter(x=>x<J.q0-1e-6).length,0), cnt=SAR_NAMES.map(()=>0); J.log.forEach(l=>SAR_NAMES.forEach((n,i)=>{ if(l[1].split(' ')[0].split('+').includes(n)) cnt[i]++; }));
   const top=[...J.seen].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>n).join(', ');
-  $('rep').value=['JANE v4.5 SEE·ACT·REACT REPORT · rom '+romBytes.length+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+J.f+' frames, '+J.t+' beats',
-   'SEE    different pictures seen: '+J.seen.size+' · the 3 most seen were seen '+top+' times',
+  $('rep').value=['JANE v4.6 SEE·ACT·REACT REPORT · rom '+romBytes.length+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+J.f+' frames, '+J.t+' beats',
+   'SEE    different pictures seen: '+J.seen.size+' · the 3 most seen were seen '+top+' times · squares that move by themselves: '+J.restlessCount()+' of 960 (learned in '+J.restN+' blinks)',
    'ACT    last '+J.log.length+' presses: '+SAR_NAMES.map((n,i)=>n+' '+cnt[i]).join(' · '),
    'MARKS  the world slid '+J.pos+' px in total (+ = she went forward) · furthest mark '+J.best+' px · '+J.marks.length+' marks, one per 64 px of new ground',
    'CENTRAL every act recorded: '+J.central.n+' (saved through '+J.central.saved.rec+') · every picture kept: '+J.central.grids.length+' (full 32×30 grids) · diary '+J.diary.length+' intents, none dropped',
