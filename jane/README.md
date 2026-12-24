@@ -1237,3 +1237,18 @@ frame 1268; known-bad, the old imagination (fadeWatch:false): A imagined 28 fram
 DEAD, kept: "a long look at buttons that seemed dead, when she paces" (fired 68 times, found nothing: A was never dead, only imagined for
 too short a time). Its code stays, off by default (slowLook:true turns it on).
 Also: REPORT's 'camera MOVES with her' rule is now a ratio (RIGHT-held speed > 2x the rest and >= 0.1 px/frame apart); the fixed 0.2 gap failed at 0.25 vs 0.05 once she spent time in levels. t_report_page 4/0. Full regression green.
+
+## v4.0 (2026-12-24) — SEE · ACT · REACT only (appended)
+
+The user: "scrap all `coded` nonsense, have her see, act, react only." Done. The main page (`jane/index.html`, built by `src/build_sar.py`
+from `src/sar.html` + `src/sar.js` + `src/core.js`) is now only this loop, every 8 frames:
+- SEE: the screen as 32×30 squares (each the commonest colour of an 8×8 tile); that pattern is a view.
+- ACT: the button with the highest value in this view (untried = 10, the most a value can be), 1 beat in 5 a random one; held 6, released 2.
+- REACT: look again; reward = 1/√(times this view has been seen); Q-learning, value += 0.3 × (reward + 0.9 × best next − value).
+No copy of the game, no cartridge memory, no rules about sprites, floors, doors, goals, rooms. Memory kept per cartridge in IndexedDB.
+v3 (all 29 versions of rules) is kept whole at `jane/v3/`; tombstone `graveyard/v3-rules.md`.
+t_sar 2/0: sar.js has 0 references to cartridge memory, save states or a second console; values fall from 10 by experience (218 of 744).
+DEAD, kept: "she covers more of the maze than random buttons" -- 52.7 vs 45.3 cells (3 seeds, 40,000 frames): better, not 1.3× better.
+Most beats she spends in two views seen ~2300 times each; why is not measured yet. Measured along the way: 16×15 squares DEAD (her own
+sprite rarely changed a square); starting values at 1 DEAD (nothing could fall); 1 random beat in 20 worse than 1 in 5 (29.5 vs 41.3 cells).
+t_sar_page 7/0 (ELI5 first; she sees, acts, says; REPORT; memory survives a reload; known-bad: forget → blank; no errors).

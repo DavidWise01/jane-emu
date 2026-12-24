@@ -11,5 +11,5 @@ i = out.index('<script id="core">') + len('<script id="core">'); j = out.index('
 i = out.index('<script id="jane">') + len('<script id="jane">'); j = out.index('</script>', i); assert out[i:j] == jane
 i = out.index('<script id="nav">') + len('<script id="nav">'); j = out.index('</script>', i); assert out[i:j] == nav
 print('wasm', len(open('nes.wasm','rb').read()), 'bytes, sha', hashlib.sha256(open('nes.wasm','rb').read()).hexdigest()[:12])
-open('index.html', 'w', encoding='utf-8').write(out)
+open('../v3/index.html', 'w', encoding='utf-8').write(out)   # v4.0: the main page is now see·act·react (build_sar.py); v3 lives at jane/v3/
 print('built index.html', len(out), 'bytes · core', hashlib.sha256(core.encode()).hexdigest()[:12], '· jane', hashlib.sha256(jane.encode()).hexdigest()[:12], '· nav', hashlib.sha256(nav.encode()).hexdigest()[:12])

@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JANE · see · act · react</title>
+<style>
+:root{--bg:#0d0f14;--ink:#e9e4d8;--dim:#8f8a7e;--earth:#c8a25c;--wood:#3fae8c;--metal:#b9c2cc;--fire:#e2643c;--water:#4c7fd6}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 30% 0%,#1b1712,var(--bg) 60%);color:var(--ink);font:14px/1.5 ui-monospace,"JetBrains Mono",Menlo,monospace}
+header{padding:18px 22px 6px}h1{margin:0;font:600 26px Georgia,serif;letter-spacing:.5px}h1 b{color:var(--earth)}.sub{color:var(--dim)}
+.eli{margin:10px 22px;padding:14px 18px;border:2px solid var(--earth);border-radius:10px;background:#1a1610;font:16px/1.55 Georgia,serif}
+.eli b{color:var(--earth);font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:14px;padding:8px 22px}.card{background:#151821;border:1px solid #2a2f3c;border-radius:10px;padding:12px;flex:1 1 300px;min-width:280px}
+.card h3{margin:0 0 6px;font:600 13px ui-monospace;letter-spacing:2px;color:var(--metal)}
+canvas{image-rendering:pixelated;display:block;max-width:100%;border-radius:6px;background:#000}
+.btn{background:#222836;color:var(--ink);border:1px solid #3a4152;border-radius:7px;padding:7px 12px;font:13px ui-monospace;cursor:pointer;margin:2px}
+.btn.go{background:var(--wood);color:#06140f;border:0;font-weight:700}
+#says{white-space:pre-wrap;color:#d6d0c2;font-size:12.5px;min-height:110px}#stat{color:var(--dim);font-size:12.5px}
+.pad{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.pad span{padding:3px 7px;border:1px solid #3a4152;border-radius:5px;font-size:11px;color:var(--dim)}
+.pad span.on{background:var(--fire);color:#160803;border-color:var(--fire)}
+.note{color:var(--dim);font-size:11.5px}#rep{width:100%;height:150px;background:#0b0d12;color:#cfd6e0;border:1px solid #2a2f3c;border-radius:6px;font:11.5px ui-monospace}
+</style></head><body>
+<header><h1>JANE <b>· see · act · react</b></h1><div class="sub">v4.0 · she gets the picture and the buttons. Nothing else.</div></header>
+<div class="eli"><b>Like you're five.</b> Jane can't read the game. She can only <b>look</b> at the TV, <b>press</b> a button, and <b>look again</b>.
+If pressing a button showed her something she has never seen, she remembers "that button, there, was exciting". If it showed her the same old thing, she remembers "boring". Next time she sees that picture, she picks the most exciting button. That's all she does. Nobody told her what a door, a floor or an enemy is. Every 5th press she tries something at random, just in case.</div>
+<div class="row">
+ <div class="card" style="flex:1 1 540px"><h3>THE TV</h3><canvas id="tv" width="256" height="240" style="width:512px;height:480px"></canvas>
+  <div style="margin-top:8px"><label class="btn">▢ LOAD .NES <input id="rom" type="file" accept=".nes" hidden></label><button class="btn go" id="run">▶ RUN</button><button class="btn" id="keep">💾 keep memory</button><button class="btn" id="forget">forget</button><span id="memS" class="note"></span></div>
+  <div class="note">Your cartridge stays in your browser. Nothing is uploaded.</div></div>
+ <div class="card"><h3>SEE · WHAT SHE SEES</h3><canvas id="eye" width="32" height="30" style="width:256px;height:240px"></canvas>
+  <div class="note">The screen as she gets it: 32 × 30 squares, each the commonest colour of an 8×8 tile. Squares that changed since her last look glow orange.</div>
+  <h3 style="margin-top:10px">ACT · HER HAND</h3><div class="pad" id="pad"></div>
+  <h3 style="margin-top:10px">REACT · WHAT SHE SAYS</h3><div id="says">load a cartridge and press RUN</div></div>
+ <div class="card"><h3>WHAT SHE KNOWS</h3><canvas id="chart" width="300" height="140" style="width:300px;height:140px;background:#0b0d12"></canvas>
+  <div class="note">Gold line: different pictures she has seen, over time. When it flattens she has run out of new things here.</div><div id="stat"></div>
+  <h3 style="margin-top:10px">REPORT</h3><button class="btn" id="repGo">📋 make report</button><textarea id="rep" readonly></textarea>
+  <div class="note">Paste the report back to Claude.</div></div>
+</div>
+<div class="row"><div class="card"><h3>HOW IT WORKS (THE RIGOROUS LAYER)</h3><div class="note">Every 8 frames (a beat): SEE the screen as a view (32×30 colours, hashed). ACT: the button with the highest value for this view (untried buttons start at 10, the most a value can be), or 1 time in 5 a random one; held 6 frames, released 2. REACT: look again; reward = 1/√(times this new view has been seen); value(view, button) += 0.3 × (reward + 0.9 × best value of the new view − value). Q-learning with a novelty reward. No copy of the game, no reading the cartridge's memory, no rules about the picture. The old Jane (v3, with all its rules) is kept at <a href="../v3/" style="color:var(--earth)">jane/v3/</a>.</div></div></div>
+<script id="core">/*CORE*/</script>
+<script id="sar">/*SAR*/</script>
+<script>
+const $=id=>document.getElementById(id); let nes=null, J=null, running=false, romBytes=null, raf=0, acc=0, last=0, prevG=null; const hist=[];
+const PAL=NES_PALETTE.map(h=>[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]);
+const tv=$('tv').getContext('2d'), img=tv.createImageData(256,240), eye=$('eye').getContext('2d'), eimg=eye.createImageData(32,30);
+$('pad').innerHTML=SAR_NAMES.map((n,i)=>'<span id="pb'+i+'">'+n+'</span>').join('');
+function draw(){ const f=nes.frame, d=img.data; for(let i=0;i<61440;i++){ const p=PAL[f[i]&63]; d[i*4]=p[0]; d[i*4+1]=p[1]; d[i*4+2]=p[2]; d[i*4+3]=255; } tv.putImageData(img,0,0);
+  const L=J.look(nes.frame), e=eimg.data; for(let i=0;i<960;i++){ const p=PAL[L.g[i]], hot=prevG&&prevG[i]!==L.g[i]; e[i*4]=hot?255:p[0]*.85; e[i*4+1]=hot?140:p[1]*.85; e[i*4+2]=hot?40:p[2]*.85; e[i*4+3]=255; } eye.putImageData(eimg,0,0); prevG=L.g;
+  for(let i=0;i<8;i++) $('pb'+i).className=(i===J.b&&(J.f-1)%J.beat<J.hold)?'on':'';
+  $('says').textContent=J.say(5)||'…'; $('stat').textContent='beats '+J.t+' · pictures seen '+J.seen.size+' · views with values '+J.Q.size+' · last reaction: '+Math.round(J.lastChange*100)+'% changed, novelty '+J.lastNovelty.toFixed(2);
+  if(J.t%10===0&&(!hist.length||hist[hist.length-1][0]!==J.t)){ hist.push([J.t,J.seen.size]); if(hist.length>600) hist.shift(); const c=$('chart').getContext('2d'); c.clearRect(0,0,300,140); const mx=Math.max(1,...hist.map(h=>h[1]));
+    c.strokeStyle='#c8a25c'; c.lineWidth=2; c.beginPath(); hist.forEach((h,i)=>{ const x=i/Math.max(1,hist.length-1)*296+2, y=136-h[1]/mx*130; i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke(); c.fillStyle='#8f8a7e'; c.font='11px monospace'; c.fillText(mx+' pictures',6,14); } }
+function tick(now){ if(!running) return; acc+=Math.min(50,now-last); last=now; let n=0; while(acc>=16.64&&n<4){ acc-=16.64; nes.pads[0]=J.frame(nes); nes.runFrame(); n++; if(J.f%600===0) keep(); } draw(); raf=requestAnimationFrame(tick); }
+function memKey(){ let h=2166136261; for(let i=0;i<romBytes.length;i+=7) h=Math.imul(h^romBytes[i],16777619); return 'sar-'+(h>>>0).toString(36); }
+function idb(){ return new Promise((ok,no)=>{ const r=indexedDB.open('jane-sar',1); r.onupgradeneeded=()=>r.result.createObjectStore('m'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }); }
+async function keep(){ if(!J||!romBytes) return; try{ const db=await idb(), js=JSON.stringify(J.dump()); await new Promise((ok,no)=>{ const t=db.transaction('m','readwrite'); t.objectStore('m').put(js,memKey()); t.oncomplete=ok; t.onerror=()=>no(t.error); }); $('memS').textContent=' kept '+J.Q.size+' views ('+(js.length/1024|0)+' KB)'; }catch(e){ $('memS').textContent=' could not keep: '+e.message; } }
+async function recall(){ try{ const db=await idb(); const js=await new Promise(ok=>{ const r=db.transaction('m').objectStore('m').get(memKey()); r.onsuccess=()=>ok(r.result); r.onerror=()=>ok(null); }); const k=J.load(js?JSON.parse(js):null); $('memS').textContent=k?' remembered '+k+' views from before':' nothing remembered yet for this cartridge'; }catch(e){} }
+$('rom').onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.arrayBuffer().then(b=>{ romBytes=new Uint8Array(b); nes=new NES(romBytes.slice()); nes.apu.synth=false; J=new SeeActReact({seed:(Date.now()>>>0)}); hist.length=0; recall(); for(let i=0;i<2;i++) nes.runFrame(); draw(); $('says').textContent='ready: press RUN'; }); };
+$('run').onclick=()=>{ if(!nes) return; running=!running; $('run').textContent=running?'❚❚ PAUSE':'▶ RUN'; if(running){ last=performance.now(); raf=requestAnimationFrame(tick); } else keep(); };
+$('keep').onclick=keep; $('forget').onclick=async()=>{ if(!J) return; J.seen.clear(); J.Q.clear(); try{ const db=await idb(); db.transaction('m','readwrite').objectStore('m').delete(memKey()); }catch(e){} $('memS').textContent=' forgotten'; };
+$('repGo').onclick=()=>{ if(!J) return; const vals=[...J.Q.values()], tried=vals.reduce((t,v)=>t+v.filter(x=>x<J.q0-1e-6).length,0), cnt=SAR_NAMES.map(()=>0); J.log.forEach(l=>cnt[SAR_NAMES.indexOf(l[1])]++);
+  const top=[...J.seen].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>n).join(', ');
+  $('rep').value=['JANE v4.0 SEE·ACT·REACT REPORT · rom '+romBytes.length+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+J.f+' frames, '+J.t+' beats',
+   'SEE    different pictures seen: '+J.seen.size+' · the 3 most seen were seen '+top+' times',
+   'ACT    last '+J.log.length+' presses: '+SAR_NAMES.map((n,i)=>n+' '+cnt[i]).join(' · '),
+   'REACT  views with values: '+J.Q.size+' · button values she has lowered by experience: '+tried+' of '+vals.length*8,
+   'LAST\n'+J.say(8)].join('\n'); $('rep').select(); try{ navigator.clipboard.writeText($("rep").value).catch(()=>{}); }catch(e){} };
+window.__sar={get J(){return J}, get nes(){return nes}, keep};
+</script></body></html>

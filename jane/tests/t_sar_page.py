@@ -1,0 +1,22 @@
+# t_sar_page (v4.0): the see·act·react page runs a cartridge, shows what she sees and what she says, reports, and remembers after a reload.
+import sys, os, subprocess, tempfile
+from playwright.sync_api import sync_playwright
+page=sys.argv[1]; res=[]
+def chk(n,c): res.append(bool(c)); print(('  LIT  ' if c else '  DEAD ')+n)
+rom=os.path.join(tempfile.gettempdir(),'jane_sar_page.nes')
+subprocess.check_call(['python3',os.path.join(os.path.dirname(__file__),'make_world.py'),rom,'--alive','--intro','--walker'],stdout=subprocess.DEVNULL)
+with sync_playwright() as p:
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':1500,'height':950}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+    def load():
+        pg.goto('file://'+page); pg.set_input_files('#rom',rom); pg.wait_for_function('window.__sar.nes',timeout=20000); pg.wait_for_timeout(800)
+    load(); chk('the plain-language ELI5 is on the page, first thing under the title', 'Like you' in pg.inner_text('.eli') and len(pg.inner_text('.eli'))>300)
+    pg.click('#run'); pg.wait_for_timeout(30000)
+    st=pg.evaluate('[window.__sar.J.t, window.__sar.J.seen.size, window.__sar.J.Q.size]'); print('    beats, pictures, views:',st)
+    chk(f'she sees, acts and reacts: {st[0]} beats, {st[1]} different pictures', st[0]>=100 and st[1]>=5)
+    says=pg.inner_text('#says'); print('    '+says.split('\n')[0]); chk('she says what she did and how it turned out', 'I pressed' in says)
+    pg.click('#repGo'); rep=pg.input_value('#rep'); print('    '+rep.split('\n')[1]); chk('the REPORT has SEE, ACT, REACT', all(k in rep for k in ('SEE ','ACT ','REACT ')))
+    pg.click('#run'); pg.wait_for_timeout(1500); kept=pg.inner_text('#memS'); load(); again=pg.inner_text('#memS'); print('    after reload:',again)
+    chk(f'pause keeps her memory and a reload brings it back ("{kept.strip()}" -> "{again.strip()}")', 'kept' in kept and 'remembered' in again)
+    pg.click('#forget'); pg.wait_for_timeout(800); load(); chk(f'known-bad: after forget, a reload starts blank ("{pg.inner_text("#memS").strip()}")', 'nothing remembered' in pg.inner_text('#memS'))
+    chk('no page errors', not errs); [print('   ',e) for e in errs[:4]]; b.close()
+print(f'  {sum(res)} LIT / {len(res)-sum(res)} DEAD'); sys.exit(0 if all(res) else 1)
