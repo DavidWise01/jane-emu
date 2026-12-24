@@ -14,7 +14,7 @@ const rom=fs.readFileSync(ROM);
 function go(frames,o){ const n=new core.NES(rom); n.apu.synth=false; const J=new SeeActReact(o); const cells=new Set(); let map=-1, lvl=-1;
   for(let f=0;f<frames;f++){ n.pads[0]=J.frame(n); n.runFrame(); if(n.ram[0x10]===2){ if(map<0) map=f; cells.add(n.ram[0]+','+n.ram[1]); } if(lvl<0&&n.ram[8]===1) lvl=f; }
   return {J,cells:cells.size,map,lvl,views:J.seen.size}; }
-const F=40000, L=[1,2,3].map(s=>go(F,{seed:s})), R=[1,2,3].map(s=>go(F,{seed:s,policy:'random'}));
+const F=40000, L=[1,2,3].map(s=>go(F,{seed:s})), R=[1,2,3].map(s=>go(F,{seed:s,policy:'random',cortex:false,smooth:false}));
 const avg=(A,k)=>A.reduce((t,x)=>t+x[k],0)/A.length;
 for(const [nm,A] of [['see-act-react',L],['random buttons',R]]) console.log(`  ${nm.padEnd(15)} cells ${A.map(x=>x.cells).join('/')} · views ${A.map(x=>x.views).join('/')} · reached map at ${A.map(x=>x.map).join('/')} · inside level at ${A.map(x=>x.lvl).join('/')}`);
 console.log('  her last words:\n    '+L[0].J.say(4).replace(/\n/g,'\n    '));

@@ -1286,3 +1286,19 @@ because in a picture she has never seen an untried act is still the most promisi
 DEAD, kept off: (1) a prior (a new picture starts each act at its value everywhere): she settled early, 292/772/292 px vs 1732/1968/1608.
 (2) "no benefit of the doubt" for acts worth under half the top after 20 tries: inert, never triggered.
 t_progress 1/0 (markers: 13% further, still DEAD-kept as "much further"), t_jump 3/0, t_sar_page 8/0, t_sar 2/0.
+
+## v4.4 (2026-12-24) — "she makes a choice and it evaporates": three cortices (appended)
+
+The user's model: {left cortex{ action [ central cortex [ storage ( right cortex ( reaction )) ]] }}.
+- LEFT (action): holds an INTENT, one act kept across looks; drops it only when the right side says it stopped paying, or after 12 looks.
+- CENTRAL (storage): pictures seen, value of each act in each picture, the lab book, and a diary of intents (act, looks kept, earned, why it
+  ended). Saved per cartridge.
+- RIGHT (reaction): after each look, the reward (novelty + progress), the surprise (target minus what storage expected), and the verdict
+  sent left: keep while the reward holds up to 90% of her running average or beats expectation, else drop.
+Flag (concept): real brains do not split action left and reaction right; the nearest real parts are prefrontal cortex + basal ganglia
+(holding and committing to an action), hippocampus (episodes) and dopamine (the surprise). Built with his names, the accepted jobs.
+t_brain 3/0 (scrolling course, 3 seeds): act changes per look 0.38 vs 0.69 with no left cortex (known-bad); intents held 2.4 looks; still
+reaches the end in all 3 runs; every dropped intent in the diary with a reason. Reported, not claimed: pipe cleared at 382/1179/369 vs
+1149/1335/171. Found along the way: kept intents keep the button held, so a kept "A tap" becomes a long press; the older tests' baselines
+(random, taps-only feathering) now name cortex:false explicitly. Maze vs random: 52.3 vs 42.7 cells (still DEAD-kept, "not 1.3×").
+Page: three cortex cards (intent, storage + diary, reward/surprise/verdict); REPORT gains BRAIN. t_sar_page 9/0, t_noise 3/0, t_jump 3/0.

@@ -7,7 +7,7 @@
 const {SeeActReact,SAR_ACTS}=require('../src/sar.js'), {JumpWorld}=require('./jump_world.js');
 const res=[], chk=(m,c)=>{ res.push(!!c); console.log((c?'  LIT  ':'  DEAD ')+m); };
 function go(frames,o){ const w=new JumpWorld(), J=new SeeActReact(o); let over=-1; for(let f=0;f<frames;f++){ w.pads[0]=J.frame(w); w.runFrame(); if(over<0&&w.x>140) over=f; } return {J,over,w}; }
-const F=30000, R=[1,2,3].map(s=>go(F,{seed:s})), T=[1,2,3].map(s=>go(F,{seed:s,acts:SAR_ACTS.filter(a=>a.hold===2||!a.pad)}));
+const F=30000, R=[1,2,3].map(s=>go(F,{seed:s})), T=[1,2,3].map(s=>go(F,{seed:s,acts:SAR_ACTS.filter(a=>a.hold===2||!a.pad),cortex:false,smooth:false}));
 console.log(`  long presses allowed: over the pipe at frame ${R.map(r=>r.over).join(' / ')}`);
 console.log(`  taps only (feathering): over the pipe at frame ${T.map(r=>r.over).join(' / ')}`);
 const row=(J,n)=>J.labRows().find(r=>r.name===n)||{n:0,tall:0};

@@ -16,9 +16,9 @@ canvas{image-rendering:pixelated;display:block;max-width:100%;border-radius:6px;
 .pad span.on{background:var(--fire);color:#160803;border-color:var(--fire)}
 .note{color:var(--dim);font-size:11.5px}#rep{width:100%;height:150px;background:#0b0d12;color:#cfd6e0;border:1px solid #2a2f3c;border-radius:6px;font:11.5px ui-monospace}
 </style></head><body>
-<header><h1>JANE <b>· see · act · react</b></h1><div class="sub">v4.3 · she gets the picture and the buttons, writes down what each button does, and marks how far she has got. Nothing else.</div></header>
+<header><h1>JANE <b>· see · act · react</b></h1><div class="sub">v4.4 · she gets the picture and the buttons, writes down what each button does, and marks how far she has got. Nothing else.</div></header>
 <div class="eli"><b>Like you're five.</b> Jane can't read the game. She can only <b>look</b> at the TV, <b>press</b> a button, and <b>look again</b>.
-If pressing a button showed her something she has never seen, she remembers "that button, there, was exciting". If it showed her the same old thing, she remembers "boring". Next time she sees that picture, she picks the most exciting button. That's all she does. Nobody told her what a door, a floor or an enemy is. Every 5th press she tries something at random, just in case. She also tries each button three ways: a quick tap, a press, and a long hold, and writes down what each one did, like a scientist with a notebook. That's how she finds out that holding jump longer makes her jump higher. And she watches how far the world slides past: when it slides further than ever before, she plants a marker, "I got this far", and pushing past her last marker makes her happy.</div>
+If pressing a button showed her something she has never seen, she remembers "that button, there, was exciting". If it showed her the same old thing, she remembers "boring". Next time she sees that picture, she picks the most exciting button. That's all she does. Nobody told her what a door, a floor or an enemy is. Every 5th press she tries something at random, just in case. She also tries each button three ways: a quick tap, a press, and a long hold, and writes down what each one did, like a scientist with a notebook. That's how she finds out that holding jump longer makes her jump higher. Her brain has three parts. The <b>left</b> side picks something to do and <b>keeps doing it</b> while it's working, so her choices don't just vanish. The <b>middle</b> remembers everything. The <b>right</b> side checks each time: "did that go well? better or worse than I expected?" and tells the left side "keep going" or "stop". And she watches how far the world slides past: when it slides further than ever before, she plants a marker, "I got this far", and pushing past her last marker makes her happy.</div>
 <div class="row">
  <div class="card" style="flex:1 1 540px"><h3>THE TV</h3><canvas id="tv" width="256" height="240" style="width:512px;height:480px"></canvas>
   <div style="margin-top:8px"><label class="btn">▢ LOAD .NES <input id="rom" type="file" accept=".nes" hidden></label><button class="btn go" id="run">▶ RUN</button><button class="btn" id="keep">💾 keep memory</button><button class="btn" id="forget">forget</button><span id="memS" class="note"></span></div>
@@ -31,6 +31,11 @@ If pressing a button showed her something she has never seen, she remembers "tha
   <div class="note">Gold line: different pictures she has seen, over time. When it flattens she has run out of new things here.</div><div id="stat"></div>
   <h3 style="margin-top:10px">REPORT</h3><button class="btn" id="repGo">📋 make report</button><textarea id="rep" readonly></textarea>
   <div class="note">Paste the report back to Claude.</div></div>
+</div>
+<div class="row">
+ <div class="card" style="border-color:#3fae8c"><h3 style="color:#3fae8c">LEFT CORTEX · ACTION</h3><div id="bL" style="font-size:13px">–</div><div class="note">Holds one intent across looks. Drops it only when the right side says it stopped paying, or after 12 looks.</div></div>
+ <div class="card" style="border-color:#c8a25c"><h3 style="color:#c8a25c">CENTRAL CORTEX · STORAGE</h3><div id="bC" style="font-size:13px">–</div><div class="note">What she keeps: pictures seen, what each act is worth in each picture, the lab book, and the diary of intents.</div><div id="diary" class="note" style="white-space:pre-wrap;margin-top:6px"></div></div>
+ <div class="card" style="border-color:#e2643c"><h3 style="color:#e2643c">RIGHT CORTEX · REACTION</h3><div id="bR" style="font-size:13px">–</div><div class="note">After every look: what it got her (newness + progress), the surprise (got minus expected), and the verdict sent to the left side.</div></div>
 </div>
 <div class="row"><div class="card"><h3>HER LAB BOOK · WHAT EACH BUTTON DOES (SHE MEASURED IT)</h3><div class="note">Every act is a button (or two together) and a hold: tap 2 frames, press 8, long 24. After each one she writes down how much of the picture changed and how far the change reached, tall and wide (in squares of 8 px). WAIT is her doing nothing: what the screen does by itself. A long jump shows up as a taller reach than a tap.</div><div id="lab" style="font-size:12px;margin-top:6px"></div></div></div>
 <div class="row"><div class="card"><h3>HOW IT WORKS (THE RIGOROUS LAYER)</h3><div class="note">Every act: SEE the screen as a view (32×30 colours, hashed). ACT: one of 37 acts, a button or pair (RIGHT+A, RIGHT+B, RIGHT+A+B, LEFT+A) held 2, 8 or 24 frames, or WAIT; the one with the highest value for this view (untried acts start at 10, the most a value can be), or 1 time in 5 a random one; then 4 frames released only if the next act presses something different (the same act again keeps the button held). REACT: look again; reward = 1/√(times this new view has been seen); value(view, button) += 0.3 × (reward + 0.9 × best value of the new view − value). Q-learning with a novelty reward, plus a progress reward: she estimates how far the world slid between looks (the shift, −48..48 px, that best lines the old picture up with the new one) and gets progress/16 for every pixel past her furthest mark. That one is told, not found (AMBER). No copy of the game, no reading the cartridge's memory, no rules about the picture. The old Jane (v3, with all its rules) is kept at <a href="../v3/" style="color:var(--earth)">jane/v3/</a>.</div></div></div>
@@ -410,6 +415,18 @@ if(typeof module!=='undefined') module.exports={NES,parseINES,NES_PALETTE,OPS,OP
 //   REACT  look again. How new is what she sees now (1/sqrt(times seen))? Write that back onto the view she was in and the button
 //          she pressed (Q-learning: value = how new it led + 0.9 x the best value of where she landed). Nothing is scripted.
 // What she knows lives in two tables: how many times she has seen each view, and the value of each button in each view.
+// v4.4 the user: "she makes a choice and it evaporates, she should be modeled like a human brain
+//   {left cortex{ action [ central cortex [ storage ( right cortex ( reaction )) ]] }}"
+// Three parts, nested as he wrote them: the ACTION side holds an intent, consulting STORAGE, which is written by REACTION.
+//   LEFT    (action)   holds an INTENT: one act, kept across looks, not re-decided every 8-24 frames. It drops the intent only when the
+//                      right side reports it has stopped paying, or after 12 looks, then picks a new one from storage.
+//   CENTRAL (storage)  what she knows and keeps: pictures seen, the value of each act in each picture, the lab book, and a diary of
+//                      intents (what she meant to do, how long she kept it, what it got her).
+//   RIGHT   (reaction) after every look: the reward (novelty + progress) and the SURPRISE, reward minus what storage expected.
+//                      Writes the value into storage and tells the left side: keep going, or drop it.
+// Flag (concept, not spelling): real brains do not split action left / reaction right. The nearest real parts are the prefrontal cortex
+// and basal ganglia holding and committing to an action, the hippocampus storing episodes, and dopamine signalling the surprise.
+// The three roles are built as he named them; the anatomy is his word, the job of each part is the accepted one.
 const SAR_BTNS=[0x80,0x40,0x20,0x10,0x01,0x02,0x08,0x04], SAR_NAMES=['RIGHT','LEFT','DOWN','UP','A','B','START','SELECT'];
 // v4.1 the user: "why not have her test and record what the buttons do and at what effectiveness ... she is feathering the jump button and not
 // long pressing". An ACT is now a button (or two together) AND how long she holds it: a tap (2 frames), a press (8) or a long press (24).
@@ -425,7 +442,7 @@ class SeeActReact{
     // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
     // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
     this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
-    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
+    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
     this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
     this.log=[]; this.newViews=[]; this.lastNovelty=0; this.lastChange=0; }
   rnd(){ this.rs=(this.rs*1103515245+12345)>>>0; return this.rs/4294967296; }
@@ -456,14 +473,21 @@ class SeeActReact{
         let prog=0; if(this.progress||true){ const st=this.strip(nes.frame); if(this.prevStrip){ const d=this.slide(this.prevStrip,st); this.pos+=d; this.lastShift=d; } this.prevStrip=st;
           if(this.pos>this.best){ prog=(this.pos-this.best)/16; this.best=this.pos; if(!this.marks.length||this.best-this.marks[this.marks.length-1][1]>=64) this.marks.push([this.t,this.best]); } }
         const r=1/Math.sqrt(n)+(this.progress?prog:0), qn=this.q(now.key), best=Math.max(...qn), qs=this.q(this.view);
-        const tgt=r+this.gamma*best; qs[this.b]+=this.alpha*(tgt-qs[this.b]); this.Gn[this.b]++; this.G[this.b]+=(tgt-this.G[this.b])/Math.min(this.Gn[this.b],50); this.lastNovelty=r; this.lastChange=ch/960;
+        const exp=qs[this.b], tgt=r+this.gamma*best;
+        // RIGHT: the surprise (what came minus what storage expected) and the verdict for the left side
+        this.surprise=tgt-exp; this.rAvg+=(r-this.rAvg)*0.05; this.verdict=(r>=this.rAvg*0.9||this.surprise>=0)?'keep':'drop'; if(this.intent) this.intent.got+=r; qs[this.b]+=this.alpha*(tgt-qs[this.b]); this.Gn[this.b]++; this.G[this.b]+=(tgt-this.G[this.b])/Math.min(this.Gn[this.b],50); this.lastNovelty=r; this.lastChange=ch/960;
         // the lab book: running averages per act (span of the change, in squares of 8 px)
         const L=this.lab[this.b], B=this.box, k=1/(++L.n), w=B[1]>=B[0]; L.ch+=(ch/960-L.ch)*k; L.nov+=(r-L.nov)*k;
         L.fwd+=(this.lastShift-L.fwd)*k; L.tall+=((w?B[3]-B[2]+1:0)-L.tall)*k; L.wide+=((w?B[1]-B[0]+1:0)-L.wide)*k;
         this.log.push([this.t,a.name,+(ch/960).toFixed(3),n,+qs[this.b].toFixed(3)]); if(this.log.length>400) this.log.shift(); }
       else { this.seen.set(now.key,(this.seen.get(now.key)||0)+1); this.prevStrip=this.strip(nes.frame); }
       // ACT
-      const prev=this.b; this.view=now.key; this.grid=now.g; this.b=this.choose(now.key); this.t++; this.ph=0; this.box=[99,-1,99,-1];
+      const prev=this.b; this.view=now.key; this.grid=now.g;
+      // LEFT: keep the intent while the right side says it pays; else consult storage for a new one
+      const keep=this.cortex&&prev>=0&&this.intent&&this.intent.looks<12&&this.verdict==='keep';
+      if(keep){ this.b=prev; this.intent.looks++; }
+      else { if(this.intent&&prev>=0){ this.diary.push({act:this.acts[prev].name,looks:this.intent.looks,got:+this.intent.got.toFixed(2),why:this.intent.looks>=12?'held long enough':'stopped paying'}); if(this.diary.length>200) this.diary.shift(); }
+        this.b=this.choose(now.key); this.intent={looks:1,got:0}; } this.t++; this.ph=0; this.box=[99,-1,99,-1];
       // v4.3 the user: "thats just random noise lol". Every act ended with 4 frames of letting go, so even a run of RIGHT, RIGHT, RIGHT was walk-
       // stop-walk-stop: a stutter that reads as noise. Now she lets go only when the next act presses something DIFFERENT; the same act again
       // just keeps the button held. (A held through is not a new jump: she finds that out herself, as 'nothing changed'.)
@@ -487,6 +511,9 @@ function draw(){ const f=nes.frame, d=img.data; for(let i=0;i<61440;i++){ const 
   const L=J.look(nes.frame), e=eimg.data; for(let i=0;i<960;i++){ const p=PAL[L.g[i]], hot=prevG&&prevG[i]!==L.g[i]; e[i*4]=hot?255:p[0]*.85; e[i*4+1]=hot?140:p[1]*.85; e[i*4+2]=hot?40:p[2]*.85; e[i*4+3]=255; } eye.putImageData(eimg,0,0); prevG=L.g;
   const act=J.acts[J.b]; for(let i=0;i<8;i++) $('pb'+i).className=(act&&(act.pad&SAR_BTNS[i])&&J.ph<=act.hold)?'on':''; $('actN').textContent=act?act.name+' ('+act.hold+' frames)':'';
   if(J.t%5===0) drawLab();
+  const it=J.intent; $('bL').innerHTML=it&&act?'intent: <b>'+act.name+'</b><br>kept for '+it.looks+' look'+(it.looks>1?'s':'')+' · earned '+it.got.toFixed(2):'–';
+  $('bC').innerHTML='pictures seen <b>'+J.seen.size+'</b> · pictures with values <b>'+J.Q.size+'</b> · diary <b>'+J.diary.length+'</b> intents'; $('diary').textContent=J.diary.slice(-4).reverse().map(d=>'meant '+d.act+' · '+d.looks+' look'+(d.looks>1?'s':'')+' · got '+d.got+' · '+d.why).join('\n');
+  $('bR').innerHTML='got <b>'+J.lastNovelty.toFixed(2)+'</b> · surprise <b>'+(J.surprise>=0?'+':'')+J.surprise.toFixed(2)+'</b><br>verdict: <b style="color:'+(J.verdict==='keep'?'#3fae8c':'#e2643c')+'">'+J.verdict.toUpperCase()+'</b>';
   $('says').textContent=J.say(5)||'…'; $('stat').textContent='beats '+J.t+' · pictures seen '+J.seen.size+' · views with values '+J.Q.size+' · last reaction: '+Math.round(J.lastChange*100)+'% changed, worth '+J.lastNovelty.toFixed(2)+' · world slid '+J.pos+' px (furthest mark '+J.best+' px, '+J.marks.length+' marks)';
   if(J.t%10===0&&(!hist.length||hist[hist.length-1][0]!==J.t)){ hist.push([J.t,J.seen.size]); if(hist.length>600) hist.shift(); const c=$('chart').getContext('2d'); c.clearRect(0,0,300,140); const mx=Math.max(1,...hist.map(h=>h[1]));
     c.strokeStyle='#c8a25c'; c.lineWidth=2; c.beginPath(); hist.forEach((h,i)=>{ const x=i/Math.max(1,hist.length-1)*296+2, y=136-h[1]/mx*130; i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke(); c.fillStyle='#8f8a7e'; c.font='11px monospace'; c.fillText(mx+' pictures',6,14); } }
@@ -502,10 +529,11 @@ $('run').onclick=()=>{ if(!nes) return; running=!running; $('run').textContent=r
 $('keep').onclick=keep; $('forget').onclick=async()=>{ if(!J) return; J.seen.clear(); J.Q.clear(); try{ const db=await idb(); db.transaction('m','readwrite').objectStore('m').delete(memKey()); }catch(e){} $('memS').textContent=' forgotten'; };
 $('repGo').onclick=()=>{ if(!J) return; const vals=[...J.Q.values()], tried=vals.reduce((t,v)=>t+v.filter(x=>x<J.q0-1e-6).length,0), cnt=SAR_NAMES.map(()=>0); J.log.forEach(l=>SAR_NAMES.forEach((n,i)=>{ if(l[1].split(' ')[0].split('+').includes(n)) cnt[i]++; }));
   const top=[...J.seen].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>n).join(', ');
-  $('rep').value=['JANE v4.3 SEE·ACT·REACT REPORT · rom '+romBytes.length+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+J.f+' frames, '+J.t+' beats',
+  $('rep').value=['JANE v4.4 SEE·ACT·REACT REPORT · rom '+romBytes.length+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+J.f+' frames, '+J.t+' beats',
    'SEE    different pictures seen: '+J.seen.size+' · the 3 most seen were seen '+top+' times',
    'ACT    last '+J.log.length+' presses: '+SAR_NAMES.map((n,i)=>n+' '+cnt[i]).join(' · '),
    'MARKS  the world slid '+J.pos+' px in total (+ = she went forward) · furthest mark '+J.best+' px · '+J.marks.length+' marks, one per 64 px of new ground',
+   'BRAIN  LEFT intent held '+(J.diary.length?(J.diary.reduce((a,d)=>a+d.looks,0)/J.diary.length).toFixed(1):'-')+' looks on average · act changes per look '+(J.switches/Math.max(1,J.t)).toFixed(2)+' · RIGHT last verdict '+J.verdict+', surprise '+J.surprise.toFixed(2)+'\n       diary: '+J.diary.slice(-5).map(d=>d.act+' ×'+d.looks+' ('+d.why+')').join(' · '),
    'REACT  views with values: '+J.Q.size+' · act values she has lowered by experience: '+tried+' of '+vals.length*J.acts.length,
    'LAB    (act: tries · % changed · reach tall × wide in squares)\n'+J.labRows().slice(0,12).map(r=>'       '+r.name.padEnd(16)+String(r.n).padStart(5)+' · '+(r.ch*100).toFixed(1).padStart(5)+'% · '+r.tall.toFixed(1)+' × '+r.wide.toFixed(1)).join('\n'),
    'LAST\n'+J.say(8)].join('\n'); $('rep').select(); try{ navigator.clipboard.writeText($("rep").value).catch(()=>{}); }catch(e){} };

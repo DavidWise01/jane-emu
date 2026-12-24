@@ -7,6 +7,18 @@
 //   REACT  look again. How new is what she sees now (1/sqrt(times seen))? Write that back onto the view she was in and the button
 //          she pressed (Q-learning: value = how new it led + 0.9 x the best value of where she landed). Nothing is scripted.
 // What she knows lives in two tables: how many times she has seen each view, and the value of each button in each view.
+// v4.4 the user: "she makes a choice and it evaporates, she should be modeled like a human brain
+//   {left cortex{ action [ central cortex [ storage ( right cortex ( reaction )) ]] }}"
+// Three parts, nested as he wrote them: the ACTION side holds an intent, consulting STORAGE, which is written by REACTION.
+//   LEFT    (action)   holds an INTENT: one act, kept across looks, not re-decided every 8-24 frames. It drops the intent only when the
+//                      right side reports it has stopped paying, or after 12 looks, then picks a new one from storage.
+//   CENTRAL (storage)  what she knows and keeps: pictures seen, the value of each act in each picture, the lab book, and a diary of
+//                      intents (what she meant to do, how long she kept it, what it got her).
+//   RIGHT   (reaction) after every look: the reward (novelty + progress) and the SURPRISE, reward minus what storage expected.
+//                      Writes the value into storage and tells the left side: keep going, or drop it.
+// Flag (concept, not spelling): real brains do not split action left / reaction right. The nearest real parts are the prefrontal cortex
+// and basal ganglia holding and committing to an action, the hippocampus storing episodes, and dopamine signalling the surprise.
+// The three roles are built as he named them; the anatomy is his word, the job of each part is the accepted one.
 const SAR_BTNS=[0x80,0x40,0x20,0x10,0x01,0x02,0x08,0x04], SAR_NAMES=['RIGHT','LEFT','DOWN','UP','A','B','START','SELECT'];
 // v4.1 the user: "why not have her test and record what the buttons do and at what effectiveness ... she is feathering the jump button and not
 // long pressing". An ACT is now a button (or two together) AND how long she holds it: a tap (2 frames), a press (8) or a long press (24).
@@ -22,7 +34,7 @@ class SeeActReact{
     // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
     // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
     this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
-    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
+    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
     this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
     this.log=[]; this.newViews=[]; this.lastNovelty=0; this.lastChange=0; }
   rnd(){ this.rs=(this.rs*1103515245+12345)>>>0; return this.rs/4294967296; }
@@ -53,14 +65,21 @@ class SeeActReact{
         let prog=0; if(this.progress||true){ const st=this.strip(nes.frame); if(this.prevStrip){ const d=this.slide(this.prevStrip,st); this.pos+=d; this.lastShift=d; } this.prevStrip=st;
           if(this.pos>this.best){ prog=(this.pos-this.best)/16; this.best=this.pos; if(!this.marks.length||this.best-this.marks[this.marks.length-1][1]>=64) this.marks.push([this.t,this.best]); } }
         const r=1/Math.sqrt(n)+(this.progress?prog:0), qn=this.q(now.key), best=Math.max(...qn), qs=this.q(this.view);
-        const tgt=r+this.gamma*best; qs[this.b]+=this.alpha*(tgt-qs[this.b]); this.Gn[this.b]++; this.G[this.b]+=(tgt-this.G[this.b])/Math.min(this.Gn[this.b],50); this.lastNovelty=r; this.lastChange=ch/960;
+        const exp=qs[this.b], tgt=r+this.gamma*best;
+        // RIGHT: the surprise (what came minus what storage expected) and the verdict for the left side
+        this.surprise=tgt-exp; this.rAvg+=(r-this.rAvg)*0.05; this.verdict=(r>=this.rAvg*0.9||this.surprise>=0)?'keep':'drop'; if(this.intent) this.intent.got+=r; qs[this.b]+=this.alpha*(tgt-qs[this.b]); this.Gn[this.b]++; this.G[this.b]+=(tgt-this.G[this.b])/Math.min(this.Gn[this.b],50); this.lastNovelty=r; this.lastChange=ch/960;
         // the lab book: running averages per act (span of the change, in squares of 8 px)
         const L=this.lab[this.b], B=this.box, k=1/(++L.n), w=B[1]>=B[0]; L.ch+=(ch/960-L.ch)*k; L.nov+=(r-L.nov)*k;
         L.fwd+=(this.lastShift-L.fwd)*k; L.tall+=((w?B[3]-B[2]+1:0)-L.tall)*k; L.wide+=((w?B[1]-B[0]+1:0)-L.wide)*k;
         this.log.push([this.t,a.name,+(ch/960).toFixed(3),n,+qs[this.b].toFixed(3)]); if(this.log.length>400) this.log.shift(); }
       else { this.seen.set(now.key,(this.seen.get(now.key)||0)+1); this.prevStrip=this.strip(nes.frame); }
       // ACT
-      const prev=this.b; this.view=now.key; this.grid=now.g; this.b=this.choose(now.key); this.t++; this.ph=0; this.box=[99,-1,99,-1];
+      const prev=this.b; this.view=now.key; this.grid=now.g;
+      // LEFT: keep the intent while the right side says it pays; else consult storage for a new one
+      const keep=this.cortex&&prev>=0&&this.intent&&this.intent.looks<12&&this.verdict==='keep';
+      if(keep){ this.b=prev; this.intent.looks++; }
+      else { if(this.intent&&prev>=0){ this.diary.push({act:this.acts[prev].name,looks:this.intent.looks,got:+this.intent.got.toFixed(2),why:this.intent.looks>=12?'held long enough':'stopped paying'}); if(this.diary.length>200) this.diary.shift(); }
+        this.b=this.choose(now.key); this.intent={looks:1,got:0}; } this.t++; this.ph=0; this.box=[99,-1,99,-1];
       // v4.3 the user: "thats just random noise lol". Every act ended with 4 frames of letting go, so even a run of RIGHT, RIGHT, RIGHT was walk-
       // stop-walk-stop: a stutter that reads as noise. Now she lets go only when the next act presses something DIFFERENT; the same act again
       // just keeps the button held. (A held through is not a new jump: she finds that out herself, as 'nothing changed'.)
