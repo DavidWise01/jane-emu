@@ -1207,3 +1207,20 @@ Fix: memory now goes to **IndexedDB** (room for many megabytes); localStorage is
 experiences. Kept memory is capped at 4000 entries, lessons (any surprise) first.
 Tests: t_split_page 6/0. It fills localStorage to the quota first (the user's failure); keeping still works; known-bad: the v3.26 way
 throws QuotaExceededError on the same store. t_memcap 4/0 (10,000 → 4000 kept, 70 KB, all 500 lessons kept).
+
+## v3.28 (2026-12-24) — the user's small neural net {{ a1,a2,a3 : [[ b1,b2,b3 : (( c1,c2,c3 || )) ]] }} (appended)
+
+Read as a 3 → 3 → 3 net (24 weights), `Net333` in nav.js, placed where the second thought decides:
+- a1 memory here (share of surprises for this button at this exact look) · a2 ground ahead (share of surprises for this button into ground of
+  this colour, anywhere: the part that reaches places she has never been) · a3 certainty in the button
+- b1..b3 tanh · c1 goes as imagined · c2 goes elsewhere · c3 nothing happens (softmax)
+- `||` = the wall where the net meets her hands: c1 ≥ .5 agree; c2+c3 ≥ .5 disagree (the option with the best c1); else uncertain
+- trained online on every real move (never imagined ones), replay of the last 256, a surprise counts 4 times (with 1, rare surprises
+  left c1 on top everywhere). A hard lesson at this exact spot (the table) still stands over the net.
+- saved with her memory (weights + colour lessons). Drawn live on the page: teal = +, red = −, the last decision's c as bars.
+Also fixed: **PAUSE now keeps her memory** (it only saved on THINK stop, which pausing never did; the v3.27 page test had passed by luck of
+the 30-second autosave). Autosave is now every 600 frames.
+t_net 3/0: the net trains on real moves (loss falls). Read off the trained net at a place it has never seen: 96% "as imagined" when the
+ground ahead never surprised her vs 62% when it always did, a 34-point gap; an untrained net (known-bad) 10. DEAD, kept: "it would put
+trouble ground below half" (62%: the direction is learned, not yet the size; it saw only 3 lessons). DEAD, kept: "fewer trap surprises
+than the table alone" (3 vs 2: on this cart both stop going near the trap within a few tries). t_split_page 7/0 (the net is drawn).

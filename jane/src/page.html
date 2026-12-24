@@ -130,7 +130,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
 <main>
  <section>
   <div class="view on" id="v-arcade">
-   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.27</span></div>
+   <div class="h"><span class="crumb">01 <span>/</span> ARCADE</span><span class="big">NES EMULATOR</span><span class="badge">JANE EMU v3.28</span></div>
    <div class="screen" id="screen">
     <div class="empty" id="empty"><svg width="200" height="140" viewBox="0 0 200 140" fill="none" stroke="#1fbf75" stroke-width="2.4" stroke-linecap="round"><path d="M90 22l-6-10M100 18V6M110 22l6-10"/><rect x="8" y="50" width="184" height="70" rx="10"/><path d="M40 70v26M27 83h26" stroke-width="6"/><path d="M78 92h12M98 92h12" stroke-width="4"/><circle cx="142" cy="92" r="8"/><circle cx="166" cy="80" r="8"/></svg>
      <h3>LOAD A <span>.NES</span> CARTRIDGE</h3><p>Drag &amp; drop a .nes file here or use the Load button below.<br>Your cartridge stays in this browser. Then press RUN, START into a fight, and click PATRICIA: Jane takes it from there.</p><label class="btn">▢ Load Cartridge…<input type="file" accept=".nes" hidden class="romin"></label></div>
@@ -198,7 +198,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;b
      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center"><button class="btn" id="thinkGo">🤔 THINK</button><span id="thinkS" style="font:12px 'Courier New',monospace"></span></div>
      <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="repGo">📋 REPORT</button><button class="btn" id="repCopy">copy</button><span class="note">v3.16 · after a run on YOUR game, press REPORT and paste the block back: it measures what she sees there instead of guessing</span></div><pre id="repOut" style="display:none;margin:4px 0 0;font:11px 'Courier New',monospace;white-space:pre-wrap;max-height:22em;overflow:auto;border:1px dashed #64748b;padding:6px"></pre>
      <div style="margin-top:6px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><canvas id="fgC" width="256" height="240" style="width:256px;height:240px;image-rendering:pixelated;background:#000;border:1px solid #33475e;border-radius:4px"></canvas>
-     <div class="note" style="max-width:300px">FIGURE / GROUND (v3.26): the screen pixelated to 32×30 cells (one per tile, its commonest colour), shown grey. <b style="color:#ff4fd8">Magenta</b> = Jane (the cells her own sprites cover). <b style="color:#3ee8ff">Cyan box</b> = the ground around her that her memory is keyed by: places that LOOK alike share experience.<br><span id="fgS">–</span><br><button class="btn" id="memSave">💾 keep memory</button> <button class="btn" id="memForget">forget</button><br><span id="memS"></span></div></div>
+     <div class="note" style="max-width:300px">FIGURE / GROUND (v3.26): the screen pixelated to 32×30 cells (one per tile, its commonest colour), shown grey. <b style="color:#ff4fd8">Magenta</b> = Jane (the cells her own sprites cover). <b style="color:#3ee8ff">Cyan box</b> = the ground around her that her memory is keyed by: places that LOOK alike share experience.<br><span id="fgS">–</span><br><canvas id="netC" width="300" height="150" style="width:300px;height:150px;background:#0b1220;border:1px solid #33475e;border-radius:4px;margin-top:4px"></canvas><br><span class="note">NET 3→3→3 (v3.28): a1 memory here · a2 ground ahead (by colour, anywhere) · a3 certainty → b1..b3 → c1 as imagined · c2 elsewhere · c3 nothing. Lines: teal +, red −, thicker = stronger. Last decision's c shown as bars.</span><br><button class="btn" id="memSave">💾 keep memory</button> <button class="btn" id="memForget">forget</button><br><span id="memS"></span></div></div>
      <canvas id="gradC" width="520" height="126" style="display:block;width:100%;max-width:520px;margin-top:6px;background:#0b1220;border:1px solid #33475e;border-radius:4px"></canvas>
      <pre id="thinkJ" style="margin:4px 0 0;font:12px 'Courier New',monospace;white-space:pre-wrap;max-height:9.5em;overflow:auto"></pre></div>
     <div style="margin-top:12px"><b>REACH · what she can change on screen</b> <span class="note">v3.10 · the real game dimmed underneath; every pixel split in three like a TV: <b style="color:#ff5a4a">R</b> her presses change it (tested in a copy of the game: same moment, no press vs each button) · <b style="color:#4ade80">G</b> where she found her own sprite · <b style="color:#60a5fa">B</b> it changed by itself. White line = her last 4 seconds. Bottom strip: green moving, grey pondering. REACH probes at her pauses</span>
@@ -296,7 +296,7 @@ function setSynth(){ if(nes){ nes.apu.synth=true; nes.apu.rate=actx?actx.sampleR
 $('vol').oninput=()=>{ if(gain) gain.gain.value=$('vol').value/100*.8; };
 /* v3.15: RUN starts THINK (she sees and decides, no reward); ?explorer in the address keeps the old explorer */
 const EXPLORER=/[?&]explorer/.test(location.search);
-$('run').onclick=()=>{ if(!nes) return; running=!running; audioOn(); setSynth(); $('run').textContent=running?'❚❚ PAUSE':'▶ RUN'; $('st1').textContent=running?'RUNNING':'PAUSED'; if(running&&EXPLORER&&!NAV.on&&!NAV.off) navStart(); if(running&&!EXPLORER&&!THINK.on) thinkStart(); };   /* ✦ v2.3: no reward by default: running a cartridge starts the explorer */
+$('run').onclick=()=>{ if(!nes) return; running=!running; audioOn(); setSynth(); $('run').textContent=running?'❚❚ PAUSE':'▶ RUN'; $('st1').textContent=running?'RUNNING':'PAUSED'; if(running&&EXPLORER&&!NAV.on&&!NAV.off) navStart(); if(running&&!EXPLORER&&!THINK.on) thinkStart(); if(!running&&THINK.m) memSave(); /* v3.28: PAUSE keeps her memory (it only kept on THINK stop, and pausing never stopped THINK) */ };   /* ✦ v2.3: no reward by default: running a cartridge starts the explorer */
 $('reset').onclick=()=>{ if(nes){ nes.reset(); restartThinking(); $('st2').textContent='reset'; } };
 $('gear').onclick=()=>$('settings').classList.toggle('on'); $('forget').onclick=()=>{ try{ if(romKey) localStorage.removeItem(romKey); }catch(e){} $('st2').textContent='this room is forgotten; reload the cartridge to start fresh'; }; $('rot').onchange=e=>{ ROTA.on=e.target.checked; ROTA.cur=null; }; $('mode').onchange=e=>{ mode=e.target.value; if(jane) jane.pl=null; };
 $('save').onclick=()=>{ if(nes){ saved=nes.save(); $('st2').textContent='saved at frame '+nes.frames; } }; $('load').onclick=()=>{ if(nes&&saved){ nes.load(saved); restartThinking(); if(jane) jane.pl=null; $('st2').textContent='restored frame '+nes.frames; } };
@@ -709,7 +709,7 @@ function repText(){ const m=THINK.m, F=Math.max(1,REP.f), pct=x=>(100*x).toFixed
   const vr=REP.R.n?REP.R.d/REP.R.n:0, vn=REP.N.n?REP.N.d/REP.N.n:0, moved=REP.cams.size>2&&Math.abs(vr-vn)>0.2;
   const noise=m?m.noise.reduce((s,x)=>s+x,0):0, rate=REP.rooms.size*1000/F, ev=m?m.journal.slice(-6):[];
   const L=[];
-  L.push('JANE REPORT v3.27 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
+  L.push('JANE REPORT v3.28 · rom '+(romBytes?romBytes.length:0)+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+F+' frames watched');
   L.push('SELF    '+(m&&m.her?'found herself (sprite at '+Math.round(m.her.cx)+','+Math.round(m.her.cy)+', '+(m.her.slots?m.her.slots.size:0)+' slots)':'NOT found herself')+(m?' · feet offset '+m.off+' · floor kinds '+JSON.stringify([...m.floorIds])+' · purity '+(m.purity?pct(m.purity):'–'):''));
   L.push('SEEING  scenes she told apart: '+REP.rooms.size+' ('+REP.play.size+' where she moved herself: map or levels · '+(REP.rooms.size-REP.play.size)+' where she could not: title, menus, transitions) · '+rate.toFixed(1)+' new per 1000 frames · background bytes she learned to ignore: '+noise+'/960 ('+pct(noise/960)+') · scene sense: '+(m?m.roomMode||'mask':'–')+(m&&m.roomMode==='made-of'?' (over half the screen animates, so a scene = which tiles it is made of)':''));
   L.push('SCROLL  scroll writes per frame: '+wpf+' · split screen (2+ pairs a frame): '+pct(split)+' · camera values seen: '+REP.cams.size+' · camera px/frame with RIGHT held '+vr.toFixed(2)+', without '+vn.toFixed(2)+' · big backward jumps: '+REP.back+' · nametable flips: '+REP.ntFlip);
@@ -752,9 +752,17 @@ function drawFG(m){ const L=m&&m.fg; const c=$('fgC'); if(!c||!L) return; const 
   const t=document.createElement('canvas'); t.width=32; t.height=30; t.getContext('2d').putImageData(im,0,0); x.imageSmoothingEnabled=false; x.drawImage(t,0,0,256,240);
   if(m.her){ const x0=((Math.round(m.her.cx)>>3)-3)*8, y0=((Math.round(m.her.cy)>>3)-3)*8; x.strokeStyle='#3ee8ff'; x.lineWidth=2; x.strokeRect(x0,y0,64,56); }
   $('fgS').textContent='figure '+L.f.reduce((a,b)=>a+b,0)+' cells · ground '+(960-L.f.reduce((a,b)=>a+b,0))+' · memory '+m.xmem.size+' looks×buttons · second thoughts '+m.verdicts.agree+'/'+m.verdicts.disagree+'/'+m.verdicts.uncertain; }
+function drawNet(m){ const c=$('netC'); if(!c||!m||!m.net) return; const x=c.getContext('2d'), N=m.net; x.clearRect(0,0,300,150);
+  const col=[40,150,260], ys=[30,75,120], P=(L,i)=>[col[L],ys[i]];
+  const edge=(a,b,w)=>{ x.strokeStyle=w>=0?'rgba(62,232,200,.85)':'rgba(255,90,80,.85)'; x.lineWidth=Math.min(6,.5+Math.abs(w)*2); x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); };
+  for(let j=0;j<3;j++) for(let i=0;i<3;i++) edge(P(0,i),P(1,j),N.W1[j*3+i]); for(let k=0;k<3;k++) for(let j=0;j<3;j++) edge(P(1,j),P(2,k),N.W2[k*3+j]);
+  const last=m.log.length?m.log[m.log.length-1]:null, a=last&&last.netIn, out=a?N.fwd(a).p:null;
+  x.font='11px monospace'; for(let L=0;L<3;L++) for(let i=0;i<3;i++){ const [px,py]=P(L,i); x.fillStyle='#e8eef8'; x.beginPath(); x.arc(px,py,9,0,7); x.fill(); x.fillStyle='#0b1220'; x.fillText('abc'[L]+(i+1),px-7,py+4);
+    if(L===0&&a){ x.fillStyle='#9fb3c8'; x.fillText(a[i].toFixed(2),px-38,py+4); } if(L===2&&out){ x.fillStyle='#ffd166'; x.fillRect(px+14,py-5,out[i]*24,10); } }
+  x.fillStyle='#9fb3c8'; x.fillText('trained on '+N.n+' moves · loss '+N.loss.toFixed(3),6,146); x.fillText('||',284,79); }
 function thinkStop(){ if(THINK.m) memSave(); THINK.on=false; NAV.on=!!THINK.wasOn; $('thinkGo').textContent='🤔 THINK'; drawCortex(); }
 function thinkTick(now){ const m=THINK.m; THINK.acc+=Math.min(50,now-THINK.last); THINK.last=now; while(THINK.acc>=16.64){ THINK.acc-=16.64; navReal(m.frame(nes)); }
-  if((THINK.fgN=(THINK.fgN||0)+1)%4===0) drawFG(m); if(THINK.fgN%1800===0) memSave();
+  if((THINK.fgN=(THINK.fgN||0)+1)%4===0){ drawFG(m); drawNet(m); } if(THINK.fgN%600===0) memSave();
   const stamp=m.cortex?.current||m.cortex?.history.at(-1)||m.her;
   if(THINK.stamp!==stamp){ THINK.stamp=stamp;drawCortex(); }
   const L=m.log, cl=L.filter(e=>e.ext), cr=L.filter(e=>!e.ext), mean=a=>a.length?(a.reduce((s,e)=>s+e.hes,0)/a.length/60).toFixed(2):'–';

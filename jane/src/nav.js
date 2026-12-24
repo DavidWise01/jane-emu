@@ -733,6 +733,23 @@ const FG={W:32,H:30,
     for(let y=y0;y<y0+7;y++) for(let x=x0;x<x0+8;x++){ const v=(x<0||y<0||x>=32||y>=30)?99:(f[y*32+x]?77:g[y*32+x]); h^=v; h=Math.imul(h,16777619); }
     return 'g'+(h>>>0).toString(36); },
   look(n,her){ const m=memOf(n), g=FG.pixelate(n.frame), f=FG.figure(m.oam,m.tall,her&&her.slots); return {g,f,key:her?FG.patch(g,f,her.cx,her.cy):null}; } };
+// ---- v3.28 NET333, the user's {{ a1,a2,a3 : [[ b1,b2,b3 : (( c1,c2,c3 || )) ]] }}: a small neural net, 3 inputs -> 3 hidden -> 3 outputs,
+// 24 weights. It replaces the hand-set rules of the second thought ("2 tries, half surprises -> disagree") with rules it learns, and it can
+// judge a place she has NEVER been, from what the ground ahead looks like.
+//   a1  memory here:  share of surprises for this button at this exact look (0.5 if never tried)
+//   a2  ground ahead: share of surprises for this button into ground of THIS COLOUR, anywhere (0.5 if never) -- the part that generalises
+//   a3  certainty:    how sure she is of this button overall (v3.13 certainty, 1..13 -> 0..1)
+//   b1..b3  tanh
+//   c1  it goes as imagined · c2  it goes somewhere else · c3  nothing happens        (softmax)
+//   ||  the wall where the net meets her hands: c1 >= .5 agree; c2+c3 >= .5 disagree (take the option with the best c1); else uncertain
+// Trained online on every real move (never on imagined ones), with a small replay of the last 256 moves.
+class Net333{ constructor(seed=13){ let r=seed>>>0||1; const rnd=()=>((r=(r*1103515245+12345)>>>0)/4294967296-.5); this.W1=Array.from({length:9},()=>rnd()); this.B1=[0,0,0]; this.W2=Array.from({length:9},()=>rnd()); this.B2=[0,0,0]; this.n=0; this.buf=[]; this.loss=0; }
+  fwd(a){ const x=a.map(v=>2*v-1), h=[0,1,2].map(j=>Math.tanh(this.B1[j]+x[0]*this.W1[j*3]+x[1]*this.W1[j*3+1]+x[2]*this.W1[j*3+2]));
+    const z=[0,1,2].map(k=>this.B2[k]+h[0]*this.W2[k*3]+h[1]*this.W2[k*3+1]+h[2]*this.W2[k*3+2]), m=Math.max(...z), e=z.map(v=>Math.exp(v-m)), S=e[0]+e[1]+e[2]; return {x,h,p:e.map(v=>v/S)}; }
+  step(a,t,lr){ const {x,h,p}=this.fwd(a); const dz=p.map((v,k)=>v-(k===t?1:0)); const dh=[0,1,2].map(j=>(dz[0]*this.W2[j]+dz[1]*this.W2[3+j]+dz[2]*this.W2[6+j])*(1-h[j]*h[j]));
+    for(let k=0;k<3;k++){ for(let j=0;j<3;j++) this.W2[k*3+j]-=lr*dz[k]*h[j]; this.B2[k]-=lr*dz[k]; } for(let j=0;j<3;j++){ for(let i=0;i<3;i++) this.W1[j*3+i]-=lr*dh[j]*x[i]; this.B1[j]-=lr*dh[j]; } return -Math.log(Math.max(1e-9,p[t])); }
+  learn(a,t){ this.n++; this.loss=.95*this.loss+.05*this.step(a,t,.2); if(t>0) for(let r=0;r<3;r++) this.step(a,t,.2);   /* a surprise is rare and worth more: 4 steps, not 1 (tested: with 1, 15 surprises in 568 moves left c1 on top everywhere) */ this.buf.push([a,t]); if(this.buf.length>256) this.buf.shift(); for(let r=0;r<4;r++){ this.rs=((this.rs||7)*1103515245+12345)>>>0; const [a2,t2]=this.buf[this.rs%this.buf.length]; this.step(a2,t2,.1); } }
+  dump(){ return {W1:this.W1,B1:this.B1,W2:this.W2,B2:this.B2,n:this.n}; } load(d){ if(d&&d.W1){ Object.assign(this,{W1:d.W1,B1:d.B1,W2:d.W2,B2:d.B2,n:d.n}); } } }
 const MIND_NAMES={128:'RIGHT',64:'LEFT',32:'DOWN',16:'UP',1:'A',2:'B',8:'START',4:'SELECT'};
 // Cortex II, v3.21. This is a small model of Jane's own decisions. It never
 // presses a button itself, reads the cartridge, or runs another simulation.
@@ -1062,7 +1079,7 @@ class SecondCortex {
     this.current=null;
   }
 }
-class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.cortex2=o.cortex2!==false; this.memKey=o.memKey||'look'; this.xmem=new Map(); this.verdicts={agree:0,disagree:0,uncertain:0}; this.observeF=o.observeF||20; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
+class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.room=o.room||(n=>this.ownRoom(n)); this.onEvent=o.onEvent||null; this.oldBlind=!!o.oldBlind; this.cortex2=o.cortex2!==false; this.memKey=o.memKey||'look'; this.net=o.net===false?null:new Net333(); this.cmem=new Map(); this.netWarm=o.netWarm||20; this.xmem=new Map(); this.verdicts={agree:0,disagree:0,uncertain:0}; this.observeF=o.observeF||20; this.oldRoom=!!o.oldRoom; this.noise=new Uint8Array(2048); this.prevV=null; this.btried=new Map(); this.bphase=null; this.bsaid=0; this.Hmax=o.Hmax||64; this.hold=o.hold||4; this.per=o.per||8; this.tie=o.tie??0.15; this.cap=o.cap||120;
     this.flow=o.flow!==false; this.reach=new Reach(); this.her=null; this.phase='idle'; this.plan=null; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0;
     this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy='';
     this.unit=o.unit||0.05; this.steep=o.steep??2; this.sure=new Map(); this.sure0=o.sure0||7;
@@ -1216,11 +1233,24 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
   // memory that outlives the session: plain JSON (the page keeps it per cartridge in the browser)
   // v3.27 the user's browser said "exceeded the quota": memory is capped when kept. Lessons (any surprise) are kept first, then the most-tried
   // successes, up to `max` entries (default 4000, about 100 KB)
-  memDump(max=4000){ let E=[...this.xmem]; if(E.length>max){ E.sort((a,b)=>((b[1].miss>0)-(a[1].miss>0))||(b[1].n-a[1].n)); E=E.slice(0,max); }
+  memDump(max=4000){ return {...this.memDump0(max),net:this.net?this.net.dump():null,col:[...this.cmem].map(([k,e])=>[k,e.n,e.miss])}; }
+  memDump0(max=4000){ let E=[...this.xmem]; if(E.length>max){ E.sort((a,b)=>((b[1].miss>0)-(a[1].miss>0))||(b[1].n-a[1].n)); E=E.slice(0,max); }
     return {v:1,key:this.memKey,x:E.map(([k,e])=>[k,e.n,e.miss])}; }
-  memLoad(d){ if(!d||d.v!==1||d.key!==this.memKey) return 0; for(const [k,n,m] of d.x) this.xmem.set(k,{n,miss:m}); return d.x.length; }
+  memLoad(d){ if(!d||d.v!==1||d.key!==this.memKey) return 0; if(d.net&&this.net) this.net.load(d.net); if(d.col) for(const [k,n,m] of d.col) this.cmem.set(k,{n,miss:m}); for(const [k,n,m] of d.x) this.xmem.set(k,{n,miss:m}); return d.x.length; }
   judge(e){ if(!e||e.n<2) return 'none'; if(((e.last||0)&3)===3) return 'bad';   /* v3.26 the last two tries here both surprised her: bad, whatever older luck says (tested: 8 early hits hid 10 misses in a row) */ const r=e.miss/e.n; return r>=.5?'bad':r>=.25?'mixed':'good'; }
-  reconsider(P){ const c=P.choice, j=this.judge(this.recall(P,c.b)); let v='agree', alt=null;
+  // v3.28: the three numbers the net reads for option o
+  aheadColour(P,o){ const L=this.fg; if(!L||!P.her) return -1; const fx=Math.round(P.her.cx)>>3, fy=(Math.round(P.her.cy+(P.her.h||8)/2)>>3); const d={128:[2,0],64:[-2,0],32:[0,2],16:[0,-2]}[o.b]||[0,0];
+    const x=fx+d[0], y=fy+d[1]; return (x<0||y<0||x>=32||y>=30)?-1:L.g[y*32+x]; }
+  netIn(P,o){ const e=this.recall(P,o.b), cm=this.cmem.get(this.aheadColour(P,o)+':'+o.b); return [e&&e.n?e.miss/e.n:.5, cm&&cm.n?cm.miss/cm.n:.5, this.sureOf(o.b)/13]; }
+  netReconsider(P){ const c=P.choice, ps=new Map(); for(const o of P.out) ps.set(o,this.net.fwd(this.netIn(P,o)).p); const p=ps.get(c); let v, alt=null;
+    if(p[0]>=.5) v='agree'; else if(p[1]+p[2]>=.5){ let best=null; for(const o of P.out) if(o!==c&&ps.get(o)[0]>=.5&&(!best||ps.get(o)[0]>ps.get(best)[0])) best=o; if(best){ v='disagree'; alt=best; } else v='uncertain'; } else v='uncertain';
+    if(v==='uncertain'){ const k=this.ctxKey(P.room0,P.her,'?'); const u=(this.unsureAt||(this.unsureAt=new Map())).get(k)||0; if(u>=2){ let best=c; for(const o of P.out) if(ps.get(o)[0]>ps.get(best)[0]) best=o; v=best===c?'agree':'disagree'; alt=best===c?null:best; this.unsureAt.set(k,0); } else this.unsureAt.set(k,u+1); }
+    this.verdicts[v]++; P.verdict=v; P.primary=c.b; P.netP=p.map(x=>+x.toFixed(2));
+    if(v==='disagree'){ P.choice=alt; this.event('disagree','my net gives '+(MIND_NAMES[c.b]||c.b)+' only '+Math.round(100*p[0])+'% to go as imagined here; '+(MIND_NAMES[alt.b]||alt.b)+' gets '+Math.round(100*ps.get(alt)[0])+'%: I do that'); }
+    else if(v==='uncertain') this.say('at '+this.pos(P.her)+' my net is not sure of '+(MIND_NAMES[c.b]||c.b)+' ('+P.netP.join('/')+'); I stop and watch');
+    return v; }
+  reconsider(P){ if(this.net&&this.net.n>=this.netWarm&&this.judge(this.recall(P,P.choice.b))!=='bad'){   /* a hard lesson HERE still stands (the table); the net speaks where the table has none */ const r=this.netReconsider(P); P.netIn=this.netIn(P,P.choice); return r; } const r0=this.tableReconsider(P); P.netIn=this.fg?this.netIn(P,P.choice):null; return r0; }
+  tableReconsider(P){ const c=P.choice, j=this.judge(this.recall(P,c.b)); let v='agree', alt=null;
     // a veto freezes memory (she never tries it again, so it can never come good): after 4 vetoes at one spot it counts as MIXED: she
     // pauses, watches, and then tests it again (tested: with a trap that springs 40% of the time, 1 miss in 2 tries vetoed it for good)
     const e0=this.recall(P,c.b);
@@ -1239,17 +1269,19 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
     if(v==='disagree'){ P.choice=alt; const e=this.recall(P,c.b); this.event('disagree','my first thought was '+(MIND_NAMES[c.b]||c.b)+', but here it surprised me '+e.miss+' of '+e.n+' times; I do '+(MIND_NAMES[alt.b]||alt.b)+' instead'); }
     else if(v==='uncertain'){ const e=this.recall(P,c.b); this.say('at '+this.pos(P.her)+' I am not sure: '+(MIND_NAMES[c.b]||c.b)+' came out '+(e?e.n-e.miss+' of '+e.n:'badly for every option')+' here; I stop and watch'); }
     return v; }
-  remember(P,c,hit){ const k=this.ctxOf(P,c.b); let e=this.xmem.get(k); if(!e){ e={n:0,miss:0}; this.xmem.set(k,e); } e.n++; if(!hit) e.miss++; e.last=(((e.last||0)<<1)|(hit?0:1))&7; if(e.n>8){ e.n=Math.round(e.n*.75); e.miss=Math.round(e.miss*.75); } }
+  remember(P,c,hit,moved){ if(this.net){ const a=(P.netIn&&P.choice===c)?P.netIn:this.netIn(P,c); this.net.learn(a,hit?0:moved?1:2); }
+    { const ck=this.aheadColour(P,c)+':'+c.b; let e=this.cmem.get(ck); if(!e){ e={n:0,miss:0}; this.cmem.set(ck,e); } e.n++; if(!hit) e.miss++; if(e.n>12){ e.n=Math.round(e.n*.75); e.miss=Math.round(e.miss*.75); } }
+    const k=this.ctxOf(P,c.b); let e=this.xmem.get(k); if(!e){ e={n:0,miss:0}; this.xmem.set(k,e); } e.n++; if(!hit) e.miss++; e.last=(((e.last||0)<<1)|(hit?0:1))&7; if(e.n>8){ e.n=Math.round(e.n*.75); e.miss=Math.round(e.miss*.75); } }
   reflect(real){ const c=this.choice, P=this.cur, T=this.find(real,{...P.her,cx:c.x,cy:c.y}), room=this.room(real); const x=T?T.cx:-1, y=T?T.cy:-1; const key=this.key(room,x,y);
     if(T){ const V=memOf(real).vram; this.footSample(x,y,V); }
     if(P.atGoal&&P.goal){ this.tried.add(P.goal.key); this.event('arrive','at the thing at tile '+P.goal.x+','+P.goal.y+' I pressed '+(MIND_NAMES[c.b]||c.b)+': '+((room!==P.room0||!T)?'the screen changed: it took me somewhere.':'nothing changed; I cross it off.')); if(this.goal&&this.goal.key===P.goal.key) this.goal=null; }
-    const hit=!!T&&Math.abs(x-c.x)+Math.abs(y-c.y)<=4&&room===c.room; this.decisions++; if(hit) this.hits++; else this.surprises++; this.sure.set(c.b,hit?Math.min(13,this.sureOf(c.b)+1):Math.max(1,this.sureOf(c.b)-3)); this.visits.set(key,(this.visits.get(key)||0)+1); if(T) this.setHer(T); this.remember(P,c,hit);
+    const hit=!!T&&Math.abs(x-c.x)+Math.abs(y-c.y)<=4&&room===c.room; this.decisions++; if(hit) this.hits++; else this.surprises++; this.sure.set(c.b,hit?Math.min(13,this.sureOf(c.b)+1):Math.max(1,this.sureOf(c.b)-3)); this.visits.set(key,(this.visits.get(key)||0)+1); const movedSome=!!T&&Math.abs(x-P.her.cx)+Math.abs(y-P.her.cy)>2; if(T) this.setHer(T); this.remember(P,c,hit,movedSome);
     if(!hit&&this.plan&&this.plan.forChoice===c){ this.plan=null; this.pauseWhy='surprise'; }   // the next plan was made for a place she did not reach
     if(P.review&&this.cortex&&P.review===this.cortex.current){
       this.cortex.reflect(P.review,T?key:null,hit,x,y,!!T&&this.visits.get(key)===1);
     }
     const weighed=P.out.map(o=>this.gtext(o)).join(' · ');
-    this.log.push({proposal:P.review?.impulse,advice:P.review?.advice,foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,verdict:P.verdict,look:P.look,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
+    this.log.push({proposal:P.review?.impulse,advice:P.review?.advice,foot:this.foot(c.x,c.y),gotFoot:T?this.foot(x,y):null,d0:P.d0,dEnd:P.dist&&T?P.dist[this.foot(x,y)[1]*32+this.foot(x,y)[0]]:null,prog:P.dist?c.prog:undefined,atGoal:!!P.atGoal,grad:P.out.map(o=>[o.b,o.v,o.w,o.e]),hes:this.pause,why:this.why,think:P.sim,margin:P.margin,hit,b:c.b,verdict:P.verdict,look:P.look,netIn:P.netIn,netP:P.netP,ext:P.ext,dropped:P.dropped.slice(),pred:[c.x,c.y,c.room],got:[x,y,room],H:c.H}); if(this.log.length>2000) this.log.shift();
     this.say('at '+this.pos(P.her)+(this.pause>2?' I stopped '+(this.pause/60).toFixed(1)+' s ('+this.why+') and':'')+' weighed '+weighed+(P.ext?(P.unsure?' (unsure of '+(MIND_NAMES[P.unsureB]||P.unsureB)+': I looked twice as far)':' (shallow: I looked twice as far)'):' (steep)')+'; chose '+(MIND_NAMES[c.b]||c.b)+'; expected '+Math.round(c.x)+','+Math.round(c.y)+(c.door?' through a door':'')+'; got '+(T?Math.round(x)+','+Math.round(y):'lost sight of me')+(hit?' ✓':' ✗ surprise: I stop and look again'));
     this.phase='idle'; } }
-if(typeof module!=='undefined') module.exports={FG,camOf,SecondCortex,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};
+if(typeof module!=='undefined') module.exports={Net333,FG,camOf,SecondCortex,Mind,MIND_NAMES,Motion,REACH_BTNS,Reach,Track1px,Witness,Reason13,T13,REFLEX_IN,N13,ghostRun,feelRun,sceneRays,memOf,memOfState,oamThings,Viewer,Reflex,Robustify,reflexObs,screenShape,ScreenEye,Tracker,Navigator,Trio,navSee,NAV_ACTIONS,NAV_ACTIONS_V23,NAV_SHIFT,TRIO_COUNTDOWN,FEEL};

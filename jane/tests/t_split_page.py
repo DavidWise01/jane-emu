@@ -19,6 +19,8 @@ with sync_playwright() as p:
     px=pg.evaluate("""(()=>{const d=document.getElementById('fgC').getContext('2d').getImageData(0,0,256,240).data; let mag=0,grey=0; for(let i=0;i<d.length;i+=4){ if(d[i]===255&&d[i+1]===79&&d[i+2]===216) mag++; else if(d[i]===d[i+1]&&d[i+1]===d[i+2]&&d[i]>0) grey++; } return [mag,grey];})()""")
     chk(f'FIGURE/GROUND drawn: {px[0]} magenta px (Jane), {px[1]} grey px (ground)', px[0]>=64 and px[1]>=20000)
     print('    '+pg.inner_text('#fgS'))
+    net=pg.evaluate("(()=>{const d=document.getElementById('netC').getContext('2d').getImageData(0,0,300,150).data; let t=0,r=0; for(let i=0;i<d.length;i+=4){ if(d[i]===62&&d[i+1]===232) t++; if(d[i]===255&&d[i+1]===90) r++; } return [t,r,window.__jane.THINK.m.net.n];})()")
+    chk(f'the 3-3-3 net is drawn (teal {net[0]} px, red {net[1]} px) and has trained on {net[2]} moves', net[0]+net[1]>200 and net[2]>=20)
     pg.click('#run'); pg.wait_for_timeout(1500); n1=pg.evaluate('window.__jane.THINK.m.xmem.size'); kept=pg.inner_text('#memS'); print('    '+kept)
     chk(f'with localStorage full, keeping still works: "{kept}"', kept.startswith('kept ') and 'could not' not in kept)
     bad=pg.evaluate("""(()=>{ try{ localStorage.setItem('jane-xmem-test', JSON.stringify(window.__jane.THINK.m.memDump())); localStorage.removeItem('jane-xmem-test'); return 'stored'; }catch(e){ return e.name; } })()""")
