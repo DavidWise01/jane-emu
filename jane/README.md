@@ -1252,3 +1252,13 @@ DEAD, kept: "she covers more of the maze than random buttons" -- 52.7 vs 45.3 ce
 Most beats she spends in two views seen ~2300 times each; why is not measured yet. Measured along the way: 16×15 squares DEAD (her own
 sprite rarely changed a square); starting values at 1 DEAD (nothing could fall); 1 random beat in 20 worse than 1 in 5 (29.5 vs 41.3 cells).
 t_sar_page 7/0 (ELI5 first; she sees, acts, says; REPORT; memory survives a reload; known-bad: forget → blank; no errors).
+
+## v4.1 (2026-12-24) — she tests and records what each button does (appended)
+
+The user: "why not have her test and record what the buttons do and at what effectiveness ... she is feathering the jump button and not
+long pressing". An act is now a button or pair (RIGHT+A, LEFT+A, RIGHT+B, RIGHT+A+B) AND a hold: tap 2 frames, press 8, long 24, plus WAIT
+(doing nothing shows what the screen does by itself): 37 acts. After every act she writes in her LAB BOOK: tries, % of the picture changed,
+and how far the change reached, tall and wide (squares of 8 px), measured from the picture alone. Shown on the page and in the REPORT.
+t_jump 3/0, a tiny jump world (tests/jump_world.js: a pipe only a long press of A clears; tap 17 px, press 33, long 48, pipe 40): she gets
+over in all 3 runs (frames 1283, 963, 213); her own lab book reads A long 7.5 squares tall vs A tap 3.9; known-bad, taps only (feathering):
+never over in 30,000 frames, 3 runs. t_sar 2/0 (maze vs random: 45.0 vs 42.7 cells, still DEAD-kept as "better, not 1.3×"). t_sar_page 8/0.
