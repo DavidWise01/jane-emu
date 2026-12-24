@@ -17,14 +17,24 @@ const SAR_HOLDS=[[2,'tap'],[8,'press'],[24,'long']];
 const SAR_ACTS=[]; for(const [p,n] of SAR_PADS) for(const [h,hn] of SAR_HOLDS) if(p||h===8) SAR_ACTS.push({pad:p,hold:h,name:n+(p?' '+hn:'')});
 class SeeActReact{
   constructor(o={}){ this.beat=o.beat||8; this.hold=o.hold||6; this.alpha=o.alpha||0.3; this.gamma=o.gamma??0.9; this.eps=o.eps??0.2;   /* 1 beat in 5 is a random button: 0.05 tested worse (29.5 vs 41.3 maze cells over 4 seeds) */ this.policy=o.policy||'learn'; this.q0=1/(1-this.gamma);
+    // v4.2 the user: "why not forward progression markers". She measures, from the picture alone, how far the WORLD slid between two looks
+    // (the shift that best lines the old picture up with the new one), keeps a running total, and marks her furthest point. Pushing past
+    // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
+    // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
+    this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
     this.acts=o.acts||SAR_ACTS; this.rest=o.rest||4; this.ph=0;
-    this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
+    this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
     this.log=[]; this.newViews=[]; this.lastNovelty=0; this.lastChange=0; }
   rnd(){ this.rs=(this.rs*1103515245+12345)>>>0; return this.rs/4294967296; }
   // SEE
   look(frame){ const N=this.cells, g=new Uint8Array(960), h=new Uint8Array(64); for(let cy=0;cy<30;cy++) for(let cx=0;cx<32;cx++){ h.fill(0); let best=0,bc=0;
       for(let k=0;k<16;k++){ const c=frame[(cy*8+(k>>2)*2+1)*256+cx*8+(k&3)*2+1]&63; if(++h[c]>best){ best=h[c]; bc=c; } } g[cy*32+cx]=bc; }
     let hs=2166136261; for(let i=0;i<960;i++){ hs^=g[i]; hs=Math.imul(hs,16777619); } return {g,key:(hs>>>0).toString(36)}; }
+  // the world's slide between two looks: rows every 8 px, every 2nd pixel; the shift (-48..48 px) whose overlap disagrees least, if it is a
+  // clear winner over 'no shift'. Positive = the world slid left = she went right/forward.
+  strip(frame){ const S=new Uint8Array(29*128); for(let r=0;r<29;r++) for(let x=0;x<128;x++) S[r*128+x]=frame[(8+r*8)*256+x*2]&63; return S; }
+  slide(A,B){ let best=0,bc=1e9,c0=1e9; for(let s=-24;s<=24;s++){ let bad=0,n=0; for(let r=0;r<29;r++){ const o=r*128; for(let x=Math.max(0,-s);x<Math.min(128,128-s);x++){ n++; if(B[o+x]!==A[o+x+s]) bad++; } } const c=bad/Math.max(1,n); if(s===0) c0=c; if(c<bc){ bc=c; best=s; } }
+    return (best!==0&&bc<0.6*c0)?best*2:0; }
   q(key){ let v=this.Q.get(key); if(!v){ v=new Float32Array(this.acts.length).fill(this.q0); this.Q.set(key,v); } return v; }   // untried buttons look as good as anything can be: 1/(1-0.9) = 10
   // (starting at 1 tested DEAD: with 0.9 x the next best added every beat, no value could ever fall below 1, so nothing was learned)
   choose(key){ const A=this.acts.length; if(this.policy==='random'||this.rnd()<this.eps) return (this.rnd()*A)|0; const v=this.q(key); let b=0; for(let i=1;i<A;i++) if(v[i]>v[b]) b=i; return b; }
@@ -37,13 +47,15 @@ class SeeActReact{
       if(this.view){ // REACT to the last act
         const n=(this.seen.get(now.key)||0)+1; this.seen.set(now.key,n); if(n===1) this.newViews.push(this.t);
         let ch=0; for(let i=0;i<960;i++) if(now.g[i]!==this.grid[i]) ch++;
-        const r=1/Math.sqrt(n), qn=this.q(now.key), best=Math.max(...qn), qs=this.q(this.view);
+        let prog=0; if(this.progress||true){ const st=this.strip(nes.frame); if(this.prevStrip){ const d=this.slide(this.prevStrip,st); this.pos+=d; this.lastShift=d; } this.prevStrip=st;
+          if(this.pos>this.best){ prog=(this.pos-this.best)/16; this.best=this.pos; if(!this.marks.length||this.best-this.marks[this.marks.length-1][1]>=64) this.marks.push([this.t,this.best]); } }
+        const r=1/Math.sqrt(n)+(this.progress?prog:0), qn=this.q(now.key), best=Math.max(...qn), qs=this.q(this.view);
         qs[this.b]+=this.alpha*(r+this.gamma*best-qs[this.b]); this.lastNovelty=r; this.lastChange=ch/960;
         // the lab book: running averages per act (span of the change, in squares of 8 px)
         const L=this.lab[this.b], B=this.box, k=1/(++L.n), w=B[1]>=B[0]; L.ch+=(ch/960-L.ch)*k; L.nov+=(r-L.nov)*k;
-        L.tall+=((w?B[3]-B[2]+1:0)-L.tall)*k; L.wide+=((w?B[1]-B[0]+1:0)-L.wide)*k;
+        L.fwd+=(this.lastShift-L.fwd)*k; L.tall+=((w?B[3]-B[2]+1:0)-L.tall)*k; L.wide+=((w?B[1]-B[0]+1:0)-L.wide)*k;
         this.log.push([this.t,a.name,+(ch/960).toFixed(3),n,+qs[this.b].toFixed(3)]); if(this.log.length>400) this.log.shift(); }
-      else this.seen.set(now.key,(this.seen.get(now.key)||0)+1);
+      else { this.seen.set(now.key,(this.seen.get(now.key)||0)+1); this.prevStrip=this.strip(nes.frame); }
       // ACT
       this.view=now.key; this.grid=now.g; this.b=this.choose(now.key); this.t++; this.ph=0; this.box=[99,-1,99,-1]; }
     const act=this.acts[this.b], pad=this.ph<act.hold?act.pad:0; this.ph++; return pad; }
@@ -51,7 +63,7 @@ class SeeActReact{
   labRows(){ return this.acts.map((a,i)=>({name:a.name,...this.lab[i]})).filter(r=>r.n>0).sort((x,y)=>y.ch-x.ch); }
   // REACT, said in words: the last few beats
   say(k=6){ return this.log.slice(-k).map(([t,b,ch,n,q])=>'act '+t+': I did '+b+'; '+Math.round(ch*100)+'% of what I see changed; '+(n===1?'I have never seen this before':'seen this '+n+' times')+'; that act here is now worth '+q.toFixed(2)).join('\n'); }
-  dump(){ return {v:4,acts:this.acts.length,lab:this.lab,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
-  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
+  dump(){ return {v:4,acts:this.acts.length,lab:this.lab,best:this.best,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
+  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
 }
 if(typeof module!=='undefined') module.exports={SeeActReact,SAR_BTNS,SAR_NAMES,SAR_ACTS};

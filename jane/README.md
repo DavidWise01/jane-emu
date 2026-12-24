@@ -1262,3 +1262,15 @@ and how far the change reached, tall and wide (squares of 8 px), measured from t
 t_jump 3/0, a tiny jump world (tests/jump_world.js: a pipe only a long press of A clears; tap 17 px, press 33, long 48, pipe 40): she gets
 over in all 3 runs (frames 1283, 963, 213); her own lab book reads A long 7.5 squares tall vs A tap 3.9; known-bad, taps only (feathering):
 never over in 30,000 frames, 3 runs. t_sar 2/0 (maze vs random: 45.0 vs 42.7 cells, still DEAD-kept as "better, not 1.3×"). t_sar_page 8/0.
+
+## v4.2 (2026-12-24) — forward progression markers (appended)
+
+The user: "why not forward progression markers". From the picture alone she estimates how far the WORLD slid between two looks (rows every
+8 px, every 2nd pixel; the shift −48..48 px that best lines the old picture up with the new one, if clearly better than no shift), keeps a
+running total, and plants a marker every 64 px of new ground. Going past her own furthest mark earns progress/16 per pixel on top of
+novelty. AMBER: this is the one thing told to her rather than found: that ground beyond her mark is worth going to. Lab book gains
+"world slid" per act; REPORT gains MARKS.
+t_progress 1/0 (tests/jump_world.js ScrollWorld: 2000 px, 7 pipes, camera follows her): her total matches the real camera within 1 px at
+every look. DEAD, kept: "with markers she gets much further": 1769 vs 1606 px in 4000 frames, 10% further, 2 of 3 seeds; on this course
+novelty alone already pulls her forward (each step right scrolls in a picture she has never seen). Markers should matter where the ground
+repeats and looks the same. t_jump 3/0, t_sar 2/0, t_sar_page 8/0.
