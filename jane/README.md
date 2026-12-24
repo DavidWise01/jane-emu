@@ -1274,3 +1274,15 @@ t_progress 1/0 (tests/jump_world.js ScrollWorld: 2000 px, 7 pipes, camera follow
 every look. DEAD, kept: "with markers she gets much further": 1769 vs 1606 px in 4000 frames, 10% further, 2 of 3 seeds; on this course
 novelty alone already pulls her forward (each step right scrolls in a picture she has never seen). Markers should matter where the ground
 repeats and looks the same. t_jump 3/0, t_sar 2/0, t_sar_page 8/0.
+
+## v4.3 (2026-12-24) — "thats just random noise lol" (appended)
+
+He was right about what it looked like. Every act ended with 4 frames of letting go, so even RIGHT, RIGHT, RIGHT was walk-stop-walk-stop.
+Now she lets go only when the next act presses something different; the same act again keeps the button held (holding A through is not a
+new jump: she finds that out as "nothing changed").
+t_noise 3/0 (scrolling course, 3 seeds): she reaches the end (1990 px) in all 3 runs in 4000 frames; random reaches 531-660; she lets go
+5.2 times per 100 frames vs 9.3 before; START/SELECT are 4.3% of her acts vs 16.6% for random. Still true: she changes act 7 times in 10,
+because in a picture she has never seen an untried act is still the most promising one.
+DEAD, kept off: (1) a prior (a new picture starts each act at its value everywhere): she settled early, 292/772/292 px vs 1732/1968/1608.
+(2) "no benefit of the doubt" for acts worth under half the top after 20 tries: inert, never triggered.
+t_progress 1/0 (markers: 13% further, still DEAD-kept as "much further"), t_jump 3/0, t_sar_page 8/0, t_sar 2/0.

@@ -22,7 +22,7 @@ class SeeActReact{
     // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
     // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
     this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
-    this.acts=o.acts||SAR_ACTS; this.rest=o.rest||4; this.ph=0;
+    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
     this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
     this.log=[]; this.newViews=[]; this.lastNovelty=0; this.lastChange=0; }
   rnd(){ this.rs=(this.rs*1103515245+12345)>>>0; return this.rs/4294967296; }
@@ -35,14 +35,17 @@ class SeeActReact{
   strip(frame){ const S=new Uint8Array(29*128); for(let r=0;r<29;r++) for(let x=0;x<128;x++) S[r*128+x]=frame[(8+r*8)*256+x*2]&63; return S; }
   slide(A,B){ let best=0,bc=1e9,c0=1e9; for(let s=-24;s<=24;s++){ let bad=0,n=0; for(let r=0;r<29;r++){ const o=r*128; for(let x=Math.max(0,-s);x<Math.min(128,128-s);x++){ n++; if(B[o+x]!==A[o+x+s]) bad++; } } const c=bad/Math.max(1,n); if(s===0) c0=c; if(c<bc){ bc=c; best=s; } }
     return (best!==0&&bc<0.6*c0)?best*2:0; }
-  q(key){ let v=this.Q.get(key); if(!v){ v=new Float32Array(this.acts.length).fill(this.q0); this.Q.set(key,v); } return v; }   // untried buttons look as good as anything can be: 1/(1-0.9) = 10
+  // v4.3 the user: "thats just random noise lol". It was: with 37 acts and a picture that is new almost every look, every new picture started
+  // all 37 acts at 10, so she tried them all, one by one, in every new picture -- indistinguishable from mashing. Now a new picture starts each
+  // act at what that act has been worth EVERYWHERE so far (G, her experience in general); only acts never tried anywhere start at 10.
+  q(key){ let v=this.Q.get(key); if(!v){ v=Float32Array.from(this.G.map((g,i)=>this.prior&&this.Gn[i]?g:(this.doubt&&this.Gn[i]>=20&&g<this.q0/2)?g:this.q0));   /* v4.3: an act tried 20+ times anywhere and worth less than half the top everywhere gets no benefit of the doubt in a new picture */ this.Q.set(key,v); } return v; }   // untried buttons look as good as anything can be: 1/(1-0.9) = 10
   // (starting at 1 tested DEAD: with 0.9 x the next best added every beat, no value could ever fall below 1, so nothing was learned)
   choose(key){ const A=this.acts.length; if(this.policy==='random'||this.rnd()<this.eps) return (this.rnd()*A)|0; const v=this.q(key); let b=0; for(let i=1;i<A;i++) if(v[i]>v[b]) b=i; return b; }
   // one frame: returns the pad byte to press
   frame(nes){ this.f++;
     if(this.view&&this.ph>0){ // during an act: watch how far the change reaches from where it started (her lab measurement)
       if(this.ph%2===0){ const g=this.look(nes.frame).g, B=this.box; for(let i=0;i<960;i++) if(g[i]!==this.grid[i]){ const x=i&31, y=i>>5; if(x<B[0]) B[0]=x; if(x>B[1]) B[1]=x; if(y<B[2]) B[2]=y; if(y>B[3]) B[3]=y; } } }
-    const a=this.b>=0?this.acts[this.b]:null, len=a?a.hold+this.rest:0;
+    const a=this.b>=0?this.acts[this.b]:null, len=a?a.hold+(this.smooth?0:this.rest):0;
     if(!a||this.ph>=len){ const now=this.look(nes.frame);
       if(this.view){ // REACT to the last act
         const n=(this.seen.get(now.key)||0)+1; this.seen.set(now.key,n); if(n===1) this.newViews.push(this.t);
@@ -50,20 +53,24 @@ class SeeActReact{
         let prog=0; if(this.progress||true){ const st=this.strip(nes.frame); if(this.prevStrip){ const d=this.slide(this.prevStrip,st); this.pos+=d; this.lastShift=d; } this.prevStrip=st;
           if(this.pos>this.best){ prog=(this.pos-this.best)/16; this.best=this.pos; if(!this.marks.length||this.best-this.marks[this.marks.length-1][1]>=64) this.marks.push([this.t,this.best]); } }
         const r=1/Math.sqrt(n)+(this.progress?prog:0), qn=this.q(now.key), best=Math.max(...qn), qs=this.q(this.view);
-        qs[this.b]+=this.alpha*(r+this.gamma*best-qs[this.b]); this.lastNovelty=r; this.lastChange=ch/960;
+        const tgt=r+this.gamma*best; qs[this.b]+=this.alpha*(tgt-qs[this.b]); this.Gn[this.b]++; this.G[this.b]+=(tgt-this.G[this.b])/Math.min(this.Gn[this.b],50); this.lastNovelty=r; this.lastChange=ch/960;
         // the lab book: running averages per act (span of the change, in squares of 8 px)
         const L=this.lab[this.b], B=this.box, k=1/(++L.n), w=B[1]>=B[0]; L.ch+=(ch/960-L.ch)*k; L.nov+=(r-L.nov)*k;
         L.fwd+=(this.lastShift-L.fwd)*k; L.tall+=((w?B[3]-B[2]+1:0)-L.tall)*k; L.wide+=((w?B[1]-B[0]+1:0)-L.wide)*k;
         this.log.push([this.t,a.name,+(ch/960).toFixed(3),n,+qs[this.b].toFixed(3)]); if(this.log.length>400) this.log.shift(); }
       else { this.seen.set(now.key,(this.seen.get(now.key)||0)+1); this.prevStrip=this.strip(nes.frame); }
       // ACT
-      this.view=now.key; this.grid=now.g; this.b=this.choose(now.key); this.t++; this.ph=0; this.box=[99,-1,99,-1]; }
-    const act=this.acts[this.b], pad=this.ph<act.hold?act.pad:0; this.ph++; return pad; }
+      const prev=this.b; this.view=now.key; this.grid=now.g; this.b=this.choose(now.key); this.t++; this.ph=0; this.box=[99,-1,99,-1];
+      // v4.3 the user: "thats just random noise lol". Every act ended with 4 frames of letting go, so even a run of RIGHT, RIGHT, RIGHT was walk-
+      // stop-walk-stop: a stutter that reads as noise. Now she lets go only when the next act presses something DIFFERENT; the same act again
+      // just keeps the button held. (A held through is not a new jump: she finds that out herself, as 'nothing changed'.)
+      this.lead=(this.smooth&&prev>=0&&this.acts[prev].pad!==this.acts[this.b].pad)?this.rest:0; this.switches+=(prev>=0&&prev!==this.b)?1:0; }
+    const act=this.acts[this.b]; let pad; if(this.lead>0){ this.lead--; pad=0; } else { pad=this.ph<act.hold?act.pad:0; this.ph++; } return pad; }
   // her lab book as rows: act, tries, % of the picture changed, how tall and how wide the change reached (squares), novelty
   labRows(){ return this.acts.map((a,i)=>({name:a.name,...this.lab[i]})).filter(r=>r.n>0).sort((x,y)=>y.ch-x.ch); }
   // REACT, said in words: the last few beats
   say(k=6){ return this.log.slice(-k).map(([t,b,ch,n,q])=>'act '+t+': I did '+b+'; '+Math.round(ch*100)+'% of what I see changed; '+(n===1?'I have never seen this before':'seen this '+n+' times')+'; that act here is now worth '+q.toFixed(2)).join('\n'); }
-  dump(){ return {v:4,acts:this.acts.length,lab:this.lab,best:this.best,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
-  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
+  dump(){ return {v:4,acts:this.acts.length,lab:this.lab,best:this.best,G:this.G,Gn:this.Gn,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
+  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; if(d.G&&d.G.length===this.G.length){ this.G=d.G; this.Gn=d.Gn; } if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
 }
 if(typeof module!=='undefined') module.exports={SeeActReact,SAR_BTNS,SAR_NAMES,SAR_ACTS};
