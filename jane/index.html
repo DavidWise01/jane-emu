@@ -16,9 +16,9 @@ canvas{image-rendering:pixelated;display:block;max-width:100%;border-radius:6px;
 .pad span.on{background:var(--fire);color:#160803;border-color:var(--fire)}
 .note{color:var(--dim);font-size:11.5px}#rep{width:100%;height:150px;background:#0b0d12;color:#cfd6e0;border:1px solid #2a2f3c;border-radius:6px;font:11.5px ui-monospace}
 </style></head><body>
-<header><h1>JANE <b>· see · act · react</b></h1><div class="sub">v4.4 · she gets the picture and the buttons, writes down what each button does, and marks how far she has got. Nothing else.</div></header>
+<header><h1>JANE <b>· see · act · react</b></h1><div class="sub">v4.5 · she gets the picture and the buttons, writes down what each button does, and marks how far she has got. Nothing else.</div></header>
 <div class="eli"><b>Like you're five.</b> Jane can't read the game. She can only <b>look</b> at the TV, <b>press</b> a button, and <b>look again</b>.
-If pressing a button showed her something she has never seen, she remembers "that button, there, was exciting". If it showed her the same old thing, she remembers "boring". Next time she sees that picture, she picks the most exciting button. That's all she does. Nobody told her what a door, a floor or an enemy is. Every 5th press she tries something at random, just in case. She also tries each button three ways: a quick tap, a press, and a long hold, and writes down what each one did, like a scientist with a notebook. That's how she finds out that holding jump longer makes her jump higher. Her brain has three parts. The <b>left</b> side picks something to do and <b>keeps doing it</b> while it's working, so her choices don't just vanish. The <b>middle</b> remembers everything. The <b>right</b> side checks each time: "did that go well? better or worse than I expected?" and tells the left side "keep going" or "stop". And she watches how far the world slides past: when it slides further than ever before, she plants a marker, "I got this far", and pushing past her last marker makes her happy.</div>
+If pressing a button showed her something she has never seen, she remembers "that button, there, was exciting". If it showed her the same old thing, she remembers "boring". Next time she sees that picture, she picks the most exciting button. That's all she does. Nobody told her what a door, a floor or an enemy is. Every 5th press she tries something at random, just in case. She also tries each button three ways: a quick tap, a press, and a long hold, and writes down what each one did, like a scientist with a notebook. That's how she finds out that holding jump longer makes her jump higher. Her brain has three parts. The <b>left</b> side picks something to do and <b>keeps doing it</b> while it's working, so her choices don't just vanish. The <b>middle</b> remembers everything, every single thing that ever happened to her, and never throws anything away. The <b>right</b> side checks each time: "did that go well? better or worse than I expected?" and tells the left side "keep going" or "stop". And she watches how far the world slides past: when it slides further than ever before, she plants a marker, "I got this far", and pushing past her last marker makes her happy.</div>
 <div class="row">
  <div class="card" style="flex:1 1 540px"><h3>THE TV</h3><canvas id="tv" width="256" height="240" style="width:512px;height:480px"></canvas>
   <div style="margin-top:8px"><label class="btn">▢ LOAD .NES <input id="rom" type="file" accept=".nes" hidden></label><button class="btn go" id="run">▶ RUN</button><button class="btn" id="keep">💾 keep memory</button><button class="btn" id="forget">forget</button><span id="memS" class="note"></span></div>
@@ -427,6 +427,22 @@ if(typeof module!=='undefined') module.exports={NES,parseINES,NES_PALETTE,OPS,OP
 // Flag (concept, not spelling): real brains do not split action left / reaction right. The nearest real parts are the prefrontal cortex
 // and basal ganglia holding and committing to an action, the hippocampus storing episodes, and dopamine signalling the surprise.
 // The three roles are built as he named them; the anatomy is his word, the job of each part is the accepted one.
+// v4.5 the user: "the central cortex should remember all data at all times". Before, storage forgot: her words kept the last 400 acts,
+// the diary the last 200 intents, the lab book only running averages, and it was saved every 600 frames or on pause. Now CENTRAL keeps
+// EVERYTHING she lives through, append-only, never trimmed: one record per act (11 numbers) and every distinct picture she has ever seen
+// (its full 32x30 grid, once). The page saves the new part every 60 acts and when the tab closes, so nothing waits to be lost.
+//   record fields: act number, frame, picture id (before), picture id (after), act, % changed, times seen (after), reward, surprise,
+//                  world slide (px), verdict (1 keep / 0 drop)
+const REC=11, CHUNK=4096;
+class Central{ constructor(){ this.chunks=[]; this.n=0; this.ids=new Map(); this.grids=[]; this.saved={rec:0,grids:0}; }
+  id(key,g){ let i=this.ids.get(key); if(i===undefined){ i=this.grids.length; this.ids.set(key,i); this.grids.push(Uint8Array.from(g)); } return i; }
+  add(v){ const c=this.n/CHUNK|0, o=(this.n%CHUNK)*REC; if(!this.chunks[c]) this.chunks[c]=new Float32Array(CHUNK*REC); this.chunks[c].set(v,o); this.n++; }
+  get(i){ const c=this.chunks[i/CHUNK|0], o=(i%CHUNK)*REC; return Array.from(c.subarray(o,o+REC)); }
+  rows(from=0,to=this.n){ const R=[]; for(let i=from;i<to;i++) R.push(this.get(i)); return R; }
+  // what to write now: the chunks touched since the last save, and the new pictures
+  pending(){ const c0=this.saved.rec/CHUNK|0, c1=Math.max(c0,(this.n-1)/CHUNK|0); const ch=[]; for(let c=c0;c<=c1&&this.chunks[c];c++) ch.push([c,this.chunks[c]]); return {chunks:ch,n:this.n,grids:this.grids.slice(this.saved.grids).map((g,j)=>[this.saved.grids+j,g])}; }
+  markSaved(p){ this.saved={rec:p.n,grids:this.saved.grids+p.grids.length}; }
+  restore(n,chunks,grids,keys){ this.n=n; for(const [c,a] of chunks) this.chunks[c]=a; for(const [i,g] of grids) this.grids[i]=g; keys.forEach((k,i)=>this.ids.set(k,i)); this.saved={rec:n,grids:this.grids.length}; } }
 const SAR_BTNS=[0x80,0x40,0x20,0x10,0x01,0x02,0x08,0x04], SAR_NAMES=['RIGHT','LEFT','DOWN','UP','A','B','START','SELECT'];
 // v4.1 the user: "why not have her test and record what the buttons do and at what effectiveness ... she is feathering the jump button and not
 // long pressing". An ACT is now a button (or two together) AND how long she holds it: a tap (2 frames), a press (8) or a long press (24).
@@ -442,7 +458,7 @@ class SeeActReact{
     // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
     // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
     this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
-    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
+    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
     this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
     this.log=[]; this.newViews=[]; this.lastNovelty=0; this.lastChange=0; }
   rnd(){ this.rs=(this.rs*1103515245+12345)>>>0; return this.rs/4294967296; }
@@ -479,14 +495,16 @@ class SeeActReact{
         // the lab book: running averages per act (span of the change, in squares of 8 px)
         const L=this.lab[this.b], B=this.box, k=1/(++L.n), w=B[1]>=B[0]; L.ch+=(ch/960-L.ch)*k; L.nov+=(r-L.nov)*k;
         L.fwd+=(this.lastShift-L.fwd)*k; L.tall+=((w?B[3]-B[2]+1:0)-L.tall)*k; L.wide+=((w?B[1]-B[0]+1:0)-L.wide)*k;
-        this.log.push([this.t,a.name,+(ch/960).toFixed(3),n,+qs[this.b].toFixed(3)]); if(this.log.length>400) this.log.shift(); }
+        this.log.push([this.t,a.name,+(ch/960).toFixed(3),n,+qs[this.b].toFixed(3)]); if(this.log.length>400) this.log.shift();   // her spoken words (display only)
+        // CENTRAL: the full record, never trimmed
+        const C=this.central; C.add([this.t,this.f,C.id(this.view,this.grid),C.id(now.key,now.g),this.b,ch/960,n,r,this.surprise,this.lastShift,this.verdict==='keep'?1:0]); }
       else { this.seen.set(now.key,(this.seen.get(now.key)||0)+1); this.prevStrip=this.strip(nes.frame); }
       // ACT
       const prev=this.b; this.view=now.key; this.grid=now.g;
       // LEFT: keep the intent while the right side says it pays; else consult storage for a new one
       const keep=this.cortex&&prev>=0&&this.intent&&this.intent.looks<12&&this.verdict==='keep';
       if(keep){ this.b=prev; this.intent.looks++; }
-      else { if(this.intent&&prev>=0){ this.diary.push({act:this.acts[prev].name,looks:this.intent.looks,got:+this.intent.got.toFixed(2),why:this.intent.looks>=12?'held long enough':'stopped paying'}); if(this.diary.length>200) this.diary.shift(); }
+      else { if(this.intent&&prev>=0){ this.diary.push({act:this.acts[prev].name,looks:this.intent.looks,got:+this.intent.got.toFixed(2),why:this.intent.looks>=12?'held long enough':'stopped paying'}); }
         this.b=this.choose(now.key); this.intent={looks:1,got:0}; } this.t++; this.ph=0; this.box=[99,-1,99,-1];
       // v4.3 the user: "thats just random noise lol". Every act ended with 4 frames of letting go, so even a run of RIGHT, RIGHT, RIGHT was walk-
       // stop-walk-stop: a stutter that reads as noise. Now she lets go only when the next act presses something DIFFERENT; the same act again
@@ -497,10 +515,11 @@ class SeeActReact{
   labRows(){ return this.acts.map((a,i)=>({name:a.name,...this.lab[i]})).filter(r=>r.n>0).sort((x,y)=>y.ch-x.ch); }
   // REACT, said in words: the last few beats
   say(k=6){ return this.log.slice(-k).map(([t,b,ch,n,q])=>'act '+t+': I did '+b+'; '+Math.round(ch*100)+'% of what I see changed; '+(n===1?'I have never seen this before':'seen this '+n+' times')+'; that act here is now worth '+q.toFixed(2)).join('\n'); }
-  dump(){ return {v:4,acts:this.acts.length,lab:this.lab,best:this.best,G:this.G,Gn:this.Gn,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
-  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; if(d.G&&d.G.length===this.G.length){ this.G=d.G; this.Gn=d.Gn; } if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
+  keys(){ const K=[]; for(const [k,i] of this.central.ids) K[i]=k; return K; }
+  dump(){ return {v:4,diary:this.diary,ckeys:this.keys(),acts:this.acts.length,lab:this.lab,best:this.best,G:this.G,Gn:this.Gn,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
+  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; this.ckeys=d.ckeys||[]; if(d.diary) this.diary=d.diary; if(d.G&&d.G.length===this.G.length){ this.G=d.G; this.Gn=d.Gn; } if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
 }
-if(typeof module!=='undefined') module.exports={SeeActReact,SAR_BTNS,SAR_NAMES,SAR_ACTS};
+if(typeof module!=='undefined') module.exports={Central,REC,CHUNK,SeeActReact,SAR_BTNS,SAR_NAMES,SAR_ACTS};
 </script>
 <script>
 const $=id=>document.getElementById(id); let nes=null, J=null, running=false, romBytes=null, raf=0, acc=0, last=0, prevG=null; const hist=[];
@@ -512,27 +531,37 @@ function draw(){ const f=nes.frame, d=img.data; for(let i=0;i<61440;i++){ const 
   const act=J.acts[J.b]; for(let i=0;i<8;i++) $('pb'+i).className=(act&&(act.pad&SAR_BTNS[i])&&J.ph<=act.hold)?'on':''; $('actN').textContent=act?act.name+' ('+act.hold+' frames)':'';
   if(J.t%5===0) drawLab();
   const it=J.intent; $('bL').innerHTML=it&&act?'intent: <b>'+act.name+'</b><br>kept for '+it.looks+' look'+(it.looks>1?'s':'')+' · earned '+it.got.toFixed(2):'–';
-  $('bC').innerHTML='pictures seen <b>'+J.seen.size+'</b> · pictures with values <b>'+J.Q.size+'</b> · diary <b>'+J.diary.length+'</b> intents'; $('diary').textContent=J.diary.slice(-4).reverse().map(d=>'meant '+d.act+' · '+d.looks+' look'+(d.looks>1?'s':'')+' · got '+d.got+' · '+d.why).join('\n');
+  $('bC').innerHTML='every act recorded: <b>'+J.central.n+'</b> · every picture kept: <b>'+J.central.grids.length+'</b> · diary <b>'+J.diary.length+'</b> intents · saved through act '+J.central.saved.rec; $('diary').textContent=J.diary.slice(-4).reverse().map(d=>'meant '+d.act+' · '+d.looks+' look'+(d.looks>1?'s':'')+' · got '+d.got+' · '+d.why).join('\n');
   $('bR').innerHTML='got <b>'+J.lastNovelty.toFixed(2)+'</b> · surprise <b>'+(J.surprise>=0?'+':'')+J.surprise.toFixed(2)+'</b><br>verdict: <b style="color:'+(J.verdict==='keep'?'#3fae8c':'#e2643c')+'">'+J.verdict.toUpperCase()+'</b>';
   $('says').textContent=J.say(5)||'…'; $('stat').textContent='beats '+J.t+' · pictures seen '+J.seen.size+' · views with values '+J.Q.size+' · last reaction: '+Math.round(J.lastChange*100)+'% changed, worth '+J.lastNovelty.toFixed(2)+' · world slid '+J.pos+' px (furthest mark '+J.best+' px, '+J.marks.length+' marks)';
   if(J.t%10===0&&(!hist.length||hist[hist.length-1][0]!==J.t)){ hist.push([J.t,J.seen.size]); if(hist.length>600) hist.shift(); const c=$('chart').getContext('2d'); c.clearRect(0,0,300,140); const mx=Math.max(1,...hist.map(h=>h[1]));
     c.strokeStyle='#c8a25c'; c.lineWidth=2; c.beginPath(); hist.forEach((h,i)=>{ const x=i/Math.max(1,hist.length-1)*296+2, y=136-h[1]/mx*130; i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke(); c.fillStyle='#8f8a7e'; c.font='11px monospace'; c.fillText(mx+' pictures',6,14); } }
 function drawLab(){ const R=J.labRows(); if(!R.length) return; const mt=Math.max(1,...R.map(r=>r.tall)), mw=Math.max(1,...R.map(r=>r.wide));
   $('lab').innerHTML='<table style="border-collapse:collapse;width:100%"><tr style="color:#8f8a7e"><td>act</td><td>tries</td><td>changed</td><td>reach tall</td><td>reach wide</td><td>world slid</td><td>new?</td></tr>'+R.slice(0,20).map(r=>'<tr><td>'+r.name+'</td><td>'+r.n+'</td><td>'+(r.ch*100).toFixed(1)+'%</td><td><span style="display:inline-block;width:'+(r.tall/mt*80|0)+'px;height:8px;background:#e2643c"></span> '+r.tall.toFixed(1)+'</td><td><span style="display:inline-block;width:'+(r.wide/mw*80|0)+'px;height:8px;background:#4c7fd6"></span> '+r.wide.toFixed(1)+'</td><td>'+(r.fwd||0).toFixed(1)+' px</td><td>'+r.nov.toFixed(2)+'</td></tr>').join('')+'</table>'; }
-function tick(now){ if(!running) return; acc+=Math.min(50,now-last); last=now; let n=0; while(acc>=16.64&&n<4){ acc-=16.64; nes.pads[0]=J.frame(nes); nes.runFrame(); n++; if(J.f%600===0) keep(); } draw(); raf=requestAnimationFrame(tick); }
+function tick(now){ if(!running) return; acc+=Math.min(50,now-last); last=now; let n=0; while(acc>=16.64&&n<4){ acc-=16.64; const t0=J.t; nes.pads[0]=J.frame(nes); nes.runFrame(); n++; if(J.t!==t0&&J.t%60===0) saveRecords(); if(J.f%600===0) keep(); } draw(); raf=requestAnimationFrame(tick); }
+addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ saveRecords(); keep(); } }); addEventListener('pagehide',()=>{ saveRecords(); keep(); });
 function memKey(){ let h=2166136261; for(let i=0;i<romBytes.length;i+=7) h=Math.imul(h^romBytes[i],16777619); return 'sar-'+(h>>>0).toString(36); }
-function idb(){ return new Promise((ok,no)=>{ const r=indexedDB.open('jane-sar',1); r.onupgradeneeded=()=>r.result.createObjectStore('m'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }); }
-async function keep(){ if(!J||!romBytes) return; try{ const db=await idb(), js=JSON.stringify(J.dump()); await new Promise((ok,no)=>{ const t=db.transaction('m','readwrite'); t.objectStore('m').put(js,memKey()); t.oncomplete=ok; t.onerror=()=>no(t.error); }); $('memS').textContent=' kept '+J.Q.size+' views ('+(js.length/1024|0)+' KB)'; }catch(e){ $('memS').textContent=' could not keep: '+e.message; } }
-async function recall(){ try{ const db=await idb(); const js=await new Promise(ok=>{ const r=db.transaction('m').objectStore('m').get(memKey()); r.onsuccess=()=>ok(r.result); r.onerror=()=>ok(null); }); const k=J.load(js?JSON.parse(js):null); $('memS').textContent=k?' remembered '+k+' views from before':' nothing remembered yet for this cartridge'; }catch(e){} }
+// v4.5 central cortex: everything kept. 'm' = what she knows (values, pictures seen, lab), 'rec' = every act's record in chunks of 4096,
+// 'grid' = every distinct picture's full 32x30 grid. The new records go out every 60 acts and when the tab hides or closes.
+function idb(){ return new Promise((ok,no)=>{ const r=indexedDB.open('jane-sar',2); r.onupgradeneeded=()=>{ const db=r.result; for(const n of ['m','rec','grid']) if(!db.objectStoreNames.contains(n)) db.createObjectStore(n); }; r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }); }
+async function saveRecords(){ if(!J||!romBytes) return; const p=J.central.pending(); if(p.n===J.central.saved.rec&&!p.grids.length) return; const k=memKey(), db=await idb();
+  await new Promise((ok,no)=>{ const t=db.transaction(['rec','grid','m'],'readwrite'); for(const [c,a] of p.chunks) t.objectStore('rec').put(a,k+':'+c); for(const [i,g] of p.grids) t.objectStore('grid').put(g,k+':'+i); t.objectStore('m').put(JSON.stringify({n:p.n,grids:J.central.grids.length,keys:J.keys()}),k+':central'); t.oncomplete=ok; t.onerror=()=>no(t.error); });
+  J.central.markSaved(p); }
+async function loadRecords(){ const k=memKey(), db=await idb(); const head=await new Promise(ok=>{ const r=db.transaction('m').objectStore('m').get(k+':central'); r.onsuccess=()=>ok(r.result?JSON.parse(r.result):null); r.onerror=()=>ok(null); }); if(!head) return 0;
+  const nc=Math.ceil(head.n/4096), chunks=[], grids=[]; await new Promise(ok=>{ const t=db.transaction(['rec','grid']); for(let c=0;c<nc;c++){ const r=t.objectStore('rec').get(k+':'+c); r.onsuccess=()=>{ if(r.result) chunks.push([c,r.result]); }; } for(let i=0;i<head.grids;i++){ const r=t.objectStore('grid').get(k+':'+i); r.onsuccess=()=>{ if(r.result) grids.push([i,r.result]); }; } t.oncomplete=ok; t.onerror=ok; });
+  J.central.restore(head.n,chunks,grids,head.keys); return head.n; }
+async function keep(){ if(!J||!romBytes) return; try{ await saveRecords(); const db=await idb(), js=JSON.stringify(J.dump()); await new Promise((ok,no)=>{ const t=db.transaction('m','readwrite'); t.objectStore('m').put(js,memKey()); t.oncomplete=ok; t.onerror=()=>no(t.error); }); $('memS').textContent=' kept '+J.Q.size+' views ('+(js.length/1024|0)+' KB)'; }catch(e){ $('memS').textContent=' could not keep: '+e.message; } }
+async function recall(){ try{ const db=await idb(); const js=await new Promise(ok=>{ const r=db.transaction('m').objectStore('m').get(memKey()); r.onsuccess=()=>ok(r.result); r.onerror=()=>ok(null); }); const k=J.load(js?JSON.parse(js):null); const nr=k?await loadRecords():0; $('memS').textContent=k?' remembered '+k+' views and every one of '+nr+' acts from before':' nothing remembered yet for this cartridge'; }catch(e){} }
 $('rom').onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.arrayBuffer().then(b=>{ romBytes=new Uint8Array(b); nes=new NES(romBytes.slice()); nes.apu.synth=false; J=new SeeActReact({seed:(Date.now()>>>0)}); hist.length=0; recall(); for(let i=0;i<2;i++) nes.runFrame(); draw(); $('says').textContent='ready: press RUN'; }); };
 $('run').onclick=()=>{ if(!nes) return; running=!running; $('run').textContent=running?'❚❚ PAUSE':'▶ RUN'; if(running){ last=performance.now(); raf=requestAnimationFrame(tick); } else keep(); };
-$('keep').onclick=keep; $('forget').onclick=async()=>{ if(!J) return; J.seen.clear(); J.Q.clear(); try{ const db=await idb(); db.transaction('m','readwrite').objectStore('m').delete(memKey()); }catch(e){} $('memS').textContent=' forgotten'; };
+$('keep').onclick=keep; $('forget').onclick=async()=>{ if(!J) return; J.seen.clear(); J.Q.clear(); J.central=new Central(); J.diary.length=0; try{ const db=await idb(), k=memKey(); const t=db.transaction(['m','rec','grid'],'readwrite'); for(const n of ['m','rec','grid']){ const st=t.objectStore(n); st.delete(IDBKeyRange.bound(k,k+'\uffff')); } await new Promise(ok=>{ t.oncomplete=ok; t.onerror=ok; }); }catch(e){} $('memS').textContent=' forgotten'; };
 $('repGo').onclick=()=>{ if(!J) return; const vals=[...J.Q.values()], tried=vals.reduce((t,v)=>t+v.filter(x=>x<J.q0-1e-6).length,0), cnt=SAR_NAMES.map(()=>0); J.log.forEach(l=>SAR_NAMES.forEach((n,i)=>{ if(l[1].split(' ')[0].split('+').includes(n)) cnt[i]++; }));
   const top=[...J.seen].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>n).join(', ');
-  $('rep').value=['JANE v4.4 SEE·ACT·REACT REPORT · rom '+romBytes.length+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+J.f+' frames, '+J.t+' beats',
+  $('rep').value=['JANE v4.5 SEE·ACT·REACT REPORT · rom '+romBytes.length+' bytes · mapper '+(nes.cart&&nes.cart.mapper!=null?nes.cart.mapper:'?')+' · '+J.f+' frames, '+J.t+' beats',
    'SEE    different pictures seen: '+J.seen.size+' · the 3 most seen were seen '+top+' times',
    'ACT    last '+J.log.length+' presses: '+SAR_NAMES.map((n,i)=>n+' '+cnt[i]).join(' · '),
    'MARKS  the world slid '+J.pos+' px in total (+ = she went forward) · furthest mark '+J.best+' px · '+J.marks.length+' marks, one per 64 px of new ground',
+   'CENTRAL every act recorded: '+J.central.n+' (saved through '+J.central.saved.rec+') · every picture kept: '+J.central.grids.length+' (full 32×30 grids) · diary '+J.diary.length+' intents, none dropped',
    'BRAIN  LEFT intent held '+(J.diary.length?(J.diary.reduce((a,d)=>a+d.looks,0)/J.diary.length).toFixed(1):'-')+' looks on average · act changes per look '+(J.switches/Math.max(1,J.t)).toFixed(2)+' · RIGHT last verdict '+J.verdict+', surprise '+J.surprise.toFixed(2)+'\n       diary: '+J.diary.slice(-5).map(d=>d.act+' ×'+d.looks+' ('+d.why+')').join(' · '),
    'REACT  views with values: '+J.Q.size+' · act values she has lowered by experience: '+tried+' of '+vals.length*J.acts.length,
    'LAB    (act: tries · % changed · reach tall × wide in squares)\n'+J.labRows().slice(0,12).map(r=>'       '+r.name.padEnd(16)+String(r.n).padStart(5)+' · '+(r.ch*100).toFixed(1).padStart(5)+'% · '+r.tall.toFixed(1)+' × '+r.wide.toFixed(1)).join('\n'),

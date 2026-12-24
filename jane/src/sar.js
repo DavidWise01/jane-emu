@@ -19,6 +19,22 @@
 // Flag (concept, not spelling): real brains do not split action left / reaction right. The nearest real parts are the prefrontal cortex
 // and basal ganglia holding and committing to an action, the hippocampus storing episodes, and dopamine signalling the surprise.
 // The three roles are built as he named them; the anatomy is his word, the job of each part is the accepted one.
+// v4.5 the user: "the central cortex should remember all data at all times". Before, storage forgot: her words kept the last 400 acts,
+// the diary the last 200 intents, the lab book only running averages, and it was saved every 600 frames or on pause. Now CENTRAL keeps
+// EVERYTHING she lives through, append-only, never trimmed: one record per act (11 numbers) and every distinct picture she has ever seen
+// (its full 32x30 grid, once). The page saves the new part every 60 acts and when the tab closes, so nothing waits to be lost.
+//   record fields: act number, frame, picture id (before), picture id (after), act, % changed, times seen (after), reward, surprise,
+//                  world slide (px), verdict (1 keep / 0 drop)
+const REC=11, CHUNK=4096;
+class Central{ constructor(){ this.chunks=[]; this.n=0; this.ids=new Map(); this.grids=[]; this.saved={rec:0,grids:0}; }
+  id(key,g){ let i=this.ids.get(key); if(i===undefined){ i=this.grids.length; this.ids.set(key,i); this.grids.push(Uint8Array.from(g)); } return i; }
+  add(v){ const c=this.n/CHUNK|0, o=(this.n%CHUNK)*REC; if(!this.chunks[c]) this.chunks[c]=new Float32Array(CHUNK*REC); this.chunks[c].set(v,o); this.n++; }
+  get(i){ const c=this.chunks[i/CHUNK|0], o=(i%CHUNK)*REC; return Array.from(c.subarray(o,o+REC)); }
+  rows(from=0,to=this.n){ const R=[]; for(let i=from;i<to;i++) R.push(this.get(i)); return R; }
+  // what to write now: the chunks touched since the last save, and the new pictures
+  pending(){ const c0=this.saved.rec/CHUNK|0, c1=Math.max(c0,(this.n-1)/CHUNK|0); const ch=[]; for(let c=c0;c<=c1&&this.chunks[c];c++) ch.push([c,this.chunks[c]]); return {chunks:ch,n:this.n,grids:this.grids.slice(this.saved.grids).map((g,j)=>[this.saved.grids+j,g])}; }
+  markSaved(p){ this.saved={rec:p.n,grids:this.saved.grids+p.grids.length}; }
+  restore(n,chunks,grids,keys){ this.n=n; for(const [c,a] of chunks) this.chunks[c]=a; for(const [i,g] of grids) this.grids[i]=g; keys.forEach((k,i)=>this.ids.set(k,i)); this.saved={rec:n,grids:this.grids.length}; } }
 const SAR_BTNS=[0x80,0x40,0x20,0x10,0x01,0x02,0x08,0x04], SAR_NAMES=['RIGHT','LEFT','DOWN','UP','A','B','START','SELECT'];
 // v4.1 the user: "why not have her test and record what the buttons do and at what effectiveness ... she is feathering the jump button and not
 // long pressing". An ACT is now a button (or two together) AND how long she holds it: a tap (2 frames), a press (8) or a long press (24).
@@ -34,7 +50,7 @@ class SeeActReact{
     // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
     // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
     this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
-    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
+    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
     this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
     this.log=[]; this.newViews=[]; this.lastNovelty=0; this.lastChange=0; }
   rnd(){ this.rs=(this.rs*1103515245+12345)>>>0; return this.rs/4294967296; }
@@ -71,14 +87,16 @@ class SeeActReact{
         // the lab book: running averages per act (span of the change, in squares of 8 px)
         const L=this.lab[this.b], B=this.box, k=1/(++L.n), w=B[1]>=B[0]; L.ch+=(ch/960-L.ch)*k; L.nov+=(r-L.nov)*k;
         L.fwd+=(this.lastShift-L.fwd)*k; L.tall+=((w?B[3]-B[2]+1:0)-L.tall)*k; L.wide+=((w?B[1]-B[0]+1:0)-L.wide)*k;
-        this.log.push([this.t,a.name,+(ch/960).toFixed(3),n,+qs[this.b].toFixed(3)]); if(this.log.length>400) this.log.shift(); }
+        this.log.push([this.t,a.name,+(ch/960).toFixed(3),n,+qs[this.b].toFixed(3)]); if(this.log.length>400) this.log.shift();   // her spoken words (display only)
+        // CENTRAL: the full record, never trimmed
+        const C=this.central; C.add([this.t,this.f,C.id(this.view,this.grid),C.id(now.key,now.g),this.b,ch/960,n,r,this.surprise,this.lastShift,this.verdict==='keep'?1:0]); }
       else { this.seen.set(now.key,(this.seen.get(now.key)||0)+1); this.prevStrip=this.strip(nes.frame); }
       // ACT
       const prev=this.b; this.view=now.key; this.grid=now.g;
       // LEFT: keep the intent while the right side says it pays; else consult storage for a new one
       const keep=this.cortex&&prev>=0&&this.intent&&this.intent.looks<12&&this.verdict==='keep';
       if(keep){ this.b=prev; this.intent.looks++; }
-      else { if(this.intent&&prev>=0){ this.diary.push({act:this.acts[prev].name,looks:this.intent.looks,got:+this.intent.got.toFixed(2),why:this.intent.looks>=12?'held long enough':'stopped paying'}); if(this.diary.length>200) this.diary.shift(); }
+      else { if(this.intent&&prev>=0){ this.diary.push({act:this.acts[prev].name,looks:this.intent.looks,got:+this.intent.got.toFixed(2),why:this.intent.looks>=12?'held long enough':'stopped paying'}); }
         this.b=this.choose(now.key); this.intent={looks:1,got:0}; } this.t++; this.ph=0; this.box=[99,-1,99,-1];
       // v4.3 the user: "thats just random noise lol". Every act ended with 4 frames of letting go, so even a run of RIGHT, RIGHT, RIGHT was walk-
       // stop-walk-stop: a stutter that reads as noise. Now she lets go only when the next act presses something DIFFERENT; the same act again
@@ -89,7 +107,8 @@ class SeeActReact{
   labRows(){ return this.acts.map((a,i)=>({name:a.name,...this.lab[i]})).filter(r=>r.n>0).sort((x,y)=>y.ch-x.ch); }
   // REACT, said in words: the last few beats
   say(k=6){ return this.log.slice(-k).map(([t,b,ch,n,q])=>'act '+t+': I did '+b+'; '+Math.round(ch*100)+'% of what I see changed; '+(n===1?'I have never seen this before':'seen this '+n+' times')+'; that act here is now worth '+q.toFixed(2)).join('\n'); }
-  dump(){ return {v:4,acts:this.acts.length,lab:this.lab,best:this.best,G:this.G,Gn:this.Gn,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
-  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; if(d.G&&d.G.length===this.G.length){ this.G=d.G; this.Gn=d.Gn; } if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
+  keys(){ const K=[]; for(const [k,i] of this.central.ids) K[i]=k; return K; }
+  dump(){ return {v:4,diary:this.diary,ckeys:this.keys(),acts:this.acts.length,lab:this.lab,best:this.best,G:this.G,Gn:this.Gn,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
+  load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; this.ckeys=d.ckeys||[]; if(d.diary) this.diary=d.diary; if(d.G&&d.G.length===this.G.length){ this.G=d.G; this.Gn=d.Gn; } if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
 }
-if(typeof module!=='undefined') module.exports={SeeActReact,SAR_BTNS,SAR_NAMES,SAR_ACTS};
+if(typeof module!=='undefined') module.exports={Central,REC,CHUNK,SeeActReact,SAR_BTNS,SAR_NAMES,SAR_ACTS};

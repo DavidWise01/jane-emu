@@ -1302,3 +1302,15 @@ reaches the end in all 3 runs; every dropped intent in the diary with a reason. 
 1149/1335/171. Found along the way: kept intents keep the button held, so a kept "A tap" becomes a long press; the older tests' baselines
 (random, taps-only feathering) now name cortex:false explicitly. Maze vs random: 52.3 vs 42.7 cells (still DEAD-kept, "not 1.3×").
 Page: three cortex cards (intent, storage + diary, reward/surprise/verdict); REPORT gains BRAIN. t_sar_page 9/0, t_noise 3/0, t_jump 3/0.
+
+## v4.5 (2026-12-24) — "the central cortex should remember all data at all times" (appended)
+
+Before, storage forgot: her words kept the last 400 acts, the diary the last 200 intents, the lab book only running averages, and it saved
+every 600 frames or on pause. Now CENTRAL (`Central` in sar.js) keeps everything, append-only, never trimmed: one record per act (act #,
+frame, picture before, picture after, act, % changed, times seen, reward, surprise, world slide, verdict) and every distinct picture's full
+32×30 grid, once. The diary has no cap and is saved too. The page writes the new records every 60 acts and when the tab hides or closes
+(IndexedDB stores 'rec' in chunks of 4096 acts and 'grid'); a reload brings all of it back. Size: ~44 bytes per act + 960 bytes per new
+picture (30,000 frames of the scroll course: 140 KB of records, 362 KB of pictures).
+t_central 3/0: 3255 records for 3255 acts, 0 gaps; 386 pictures kept = 386 seen; diary 1652 intents (known-bad, v4.4 kept 400 words and
+200 intents). t_central_page 3/0: tab closed without pausing at 105 acts, 80 came back (at most 60 may be lost, the last batch); paused and
+reloaded, all 152 acts and 12 pictures back, the last record identical. t_sar_page 9/0, t_brain 3/0.

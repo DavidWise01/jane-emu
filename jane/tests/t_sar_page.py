@@ -16,7 +16,7 @@ with sync_playwright() as p:
     says=pg.inner_text('#says'); print('    '+says.split('\n')[0]); chk('she says what she did and how it turned out', 'I did' in says)
     lab=pg.inner_text('#lab'); chk(f'her lab book is on the page ({lab.count(chr(10))} rows)', 'reach tall' in lab and lab.count(chr(10))>=3)
     bl,bc,br=pg.inner_text('#bL'),pg.inner_text('#bC'),pg.inner_text('#bR'); print('    LEFT',bl.replace(chr(10),' '),'| RIGHT',br.replace(chr(10),' '))
-    chk('the three cortices are on the page: LEFT holds an intent, CENTRAL stores, RIGHT gives a verdict', 'intent' in bl and 'pictures seen' in bc and 'verdict' in br)
+    chk('the three cortices are on the page: LEFT holds an intent, CENTRAL stores, RIGHT gives a verdict', 'intent' in bl and 'every act recorded' in bc and 'verdict' in br)
     pg.click('#repGo'); rep=pg.input_value('#rep'); print('    '+rep.split('\n')[1]); chk("the REPORT has SEE, ACT, MARKS, REACT and LAB", all(k in rep for k in ("SEE ","ACT ","MARKS ","BRAIN ","REACT ","LAB ")))
     pg.click('#run'); pg.wait_for_timeout(1500); kept=pg.inner_text('#memS'); load(); again=pg.inner_text('#memS'); print('    after reload:',again)
     chk(f'pause keeps her memory and a reload brings it back ("{kept.strip()}" -> "{again.strip()}")', 'kept' in kept and 'remembered' in again)
