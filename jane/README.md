@@ -1341,3 +1341,17 @@ All three are learned from the picture and her own acts, nothing told:
 t_dots 4/0 (tests/jump_world.js PatrolRing: a crowd, a clock and a patroller walking on its own; 3 seeds): orange on her in 96%, 93%, 93%
 of looks; green mostly the patroller (67%, 74%, 66%), on her 4/28/15 of ~1600; blue all in the crowd/clock rows; known-bad, never
 blinking: no orange dot in 899 looks. Page: dots drawn on her eye with a legend; REPORT gains DOTS. All tests green.
+
+## v4.8 (2026-12-24) — "the big castle that isnt moving is labeled as jane" (appended)
+
+His SMB3 map screenshot: orange on the castle, "her colours: 33,48". Yes, the sprite overlays the world: on the screen Mario is just
+pixels drawn over the map, and she only ever gets the pixels. v4.7 asked which colours CHANGE when she acts; a map character animates in
+place even when nobody presses anything, so his own colours changed during her blinks too and scored low, while the background colours he
+uncovers as he walks scored high; and the "biggest patch" of those was the castle.
+Now she asks which colours MOVE: per colour, the centre of its pixels on her 64×60 eye, and how far it travels per 8 frames (acts last 2-24
+frames; per-look distance gave a never-stopping walker agency). Travels when she acts, stays put when she blinks = hers, however much it
+flickers. Candidates must cover under 10% of the screen (a character is small: assumed, AMBER). Her place = the patch of her colours nearest
+where she last was.
+t_dots 6/0. New, tests/jump_world.js MapWorld (an idle-animating character, a big static castle, a walker): orange on her 96%, 96%, 89%;
+on the castle while she was elsewhere 3, 0, 7 of 899; her colours learned [6,22] (both of hers). Known-bad, the v4.7 way: 0%, 0%, 1%.
+The ring still passes: 82%, 93%, 94%. All tests green.

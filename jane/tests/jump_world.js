@@ -48,3 +48,12 @@ class PatrolRing extends BusyRing{ constructor(){ super(); this.ex=20; this.ed=1
   runFrame(){ this.ex+=this.ed; if(this.ex<20||this.ex>220) this.ed=-this.ed; super.runFrame(); }
   decor(){ BusyWorld.prototype.decor.call(this); if(this.ex===undefined) return; const f=this.frame; for(let y=120;y<136;y++) for(let x=0;x<16;x++){ const X=Math.round(this.ex)+x; if(X>=0&&X<256) f[y*256+X]=6; } } }
 module.exports.PatrolRing=PatrolRing;
+// The SMB3-map case the user caught: Jane ANIMATES IN PLACE even when idle (16x16, two poses swapping colours 22/6 every 8 frames, like
+// a map Mario), a BIG STATIC CASTLE (64x56, colours 26/48), and a patroller (colour 39). The walk is 4-way on a flat board, no gravity.
+class MapWorld{ constructor(){ this.frame=new Uint32Array(61440); this.pads=[0,0]; this.x=40; this.y=150; this.tick=0; this.ex=20; this.ed=1; this.draw(); }
+  runFrame(){ const p=this.pads[0], v=1.5; if(p&0x80) this.x=Math.min(232,this.x+v); if(p&0x40) this.x=Math.max(8,this.x-v); if(p&0x20) this.y=Math.min(216,this.y+v); if(p&0x10) this.y=Math.max(24,this.y-v);
+    this.ex+=this.ed; if(this.ex<20||this.ex>220) this.ed=-this.ed; this.tick++; this.draw(); }
+  draw(){ const f=this.frame; f.fill(40); for(let y=60;y<116;y++) for(let x=150;x<214;x++) f[y*256+x]=((x>>3)+(y>>3))%3?26:48;
+    for(let y=200;y<208;y++) for(let x=0;x<16;x++) f[y*256+Math.round(this.ex)+x]=39;
+    const pose=(this.tick>>3)&1, px=Math.round(this.x), py=Math.round(this.y); for(let y=0;y<16;y++) for(let x=0;x<16;x++){ const top=y<8; f[(py+y)*256+px+x]=(top!==!!pose)?22:6; } } }
+module.exports.MapWorld=MapWorld;

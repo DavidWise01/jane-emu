@@ -50,7 +50,7 @@ class SeeActReact{
     // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
     // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
     this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
-    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.restCh=new Float32Array(960); this.restN=0; this.actCh=new Float32Array(960); this.actN=0; this.janeAt=null; this.tracks=[]; this.tid=0; this.ca=new Float32Array(64); this.cw=new Float32Array(64); this.cActs=0; this.cWaits=0; this.janeColours=[]; this.restT=o.restT||0.4; this.blink=o.blink??40; this.mask=o.mask!==false; this.WAIT=this.acts.findIndex(a=>!a.pad); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
+    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.restCh=new Float32Array(960); this.restN=0; this.actCh=new Float32Array(960); this.actN=0; this.janeAt=null; this.tracks=[]; this.tid=0; this.ma=new Float32Array(64); this.mw=new Float32Array(64); this.maN=new Int32Array(64); this.mwN=new Int32Array(64); this.prevCentres=null; this.janeBy=o.janeBy||'motion'; this.ca=new Float32Array(64); this.cw=new Float32Array(64); this.cActs=0; this.cWaits=0; this.janeColours=[]; this.restT=o.restT||0.4; this.blink=o.blink??40; this.mask=o.mask!==false; this.WAIT=this.acts.findIndex(a=>!a.pad); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
     this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
     this.log=[]; this.newViews=[]; this.lastNovelty=0; this.lastChange=0; }
   rnd(){ this.rs=(this.rs*1103515245+12345)>>>0; return this.rs/4294967296; }
@@ -84,17 +84,29 @@ class SeeActReact{
       if(waited){ t.waits++; t.mw+=t.moved?1:0; } else { t.acts++; t.ma+=t.moved?1:0; } }
     G.forEach((q,k)=>{ if(!used.has(k)) T.push({x:q.x,y:q.y,vx:0,vy:0,n:q.n,moved:true,miss:0,acts:waited?0:1,ma:waited?0:1,waits:waited?1:0,mw:waited?1:0,id:this.tid++}); });
     this.tracks=T.filter(t=>t.miss<40).slice(-40); }
+  // v4.8 the user: "does the sprite overlay the world lol so you cant tell what character jane is, notice the big castle that isnt moving
+  // is labeled as jane". Two faults in v4.7: (1) it asked which colours CHANGE when she acts; a map character animates in place even when
+  // she does nothing, so her own colours changed in her blinks too and scored LOW, while background colours (uncovered as she walks) scored
+  // high; (2) the 'biggest patch' of those colours was the castle. Now she asks which colours MOVE: for each colour, where its pixels are
+  // on her fine 64x60 eye (the centre of that colour), and how far that centre shifts per look, minus the world's own slide. A colour that
+  // travels when she acts and stays put when she blinks is hers, however much it flickers in place. Only colours covering under 10% of the
+  // screen are candidates (a character is small; that much is assumed, AMBER). Her place = the patch of her colours nearest where she was.
+  centres(fg){ const n=new Int32Array(64), sx=new Float32Array(64), sy=new Float32Array(64); for(let i=0;i<3840;i++){ const c=fg[i]; n[c]++; sx[c]+=i&63; sy[c]+=i>>6; }
+    const out=new Array(64).fill(null); for(let c=0;c<64;c++) if(n[c]>0&&n[c]<384) out[c]={x:sx[c]/n[c]*4+2,y:sy[c]/n[c]*4+2,n:n[c]}; return out; }
+  learnMotion(cNow,cPrev,waited,slide,dt){ for(let c=0;c<64;c++){ const a=cNow[c], b=cPrev[c]; if(!a||!b) continue; const d=Math.hypot(a.x-b.x+slide,a.y-b.y)/dt*8;   /* px per 8 frames: acts last 2-24 frames, blinks 8; per-look distance gave a walker that never stops agency (tested) */
+      if(waited){ this.mwN[c]++; this.mw[c]+=(d-this.mw[c])/Math.min(this.mwN[c],30); } else { this.maN[c]++; this.ma[c]+=(d-this.ma[c])/Math.min(this.maN[c],60); } } }
+  motionAgency(c){ return (this.maN[c]>=10&&this.mwN[c]>=4)?this.ma[c]-this.mw[c]:0; }
   colourAgency(c){ return (this.ca[c]+0.5)/(this.cActs+1)-(this.cw[c]+0.5)/(this.cWaits+1); }
   learnColours(g,prev,waited){ const ready=this.restN>=8, S=new Set(); for(let i=0;i<960;i++) if(g[i]!==prev[i]&&!(ready&&this.restCh[i]>this.restT)){ S.add(g[i]); S.add(prev[i]); }
     if(waited){ this.cWaits++; for(const c of S) this.cw[c]++; } else { this.cActs++; for(const c of S) this.ca[c]++; } }
   agency(t){ return (t.ma+0.5)/(t.acts+1)-(t.mw+0.5)/(t.waits+1); }
   objects(){ const T=this.tracks, g=this.grid; let J=null;
-    if(g&&this.cWaits>=8){ let top=0; for(let c=0;c<64;c++) top=Math.max(top,this.colourAgency(c)); const mine=new Uint8Array(64); for(let c=0;c<64;c++) mine[c]=(top>0.1&&this.colourAgency(c)>=0.6*top)?1:0;   /* her colours: the most agency, and any within 60% of it (a fixed 0.3 was DEAD: her colour scored 0.18, she keeps falling through some blinks) */ this.janeColours=[...mine.keys()].filter(c=>mine[c]);
-      const cls=new Int8Array(960); for(let i=0;i<960;i++) cls[i]=mine[g[i]]&&!(this.restCh[i]>this.restT)?1:0;
-      const seen=new Uint8Array(960); let best=null; for(let i=0;i<960;i++){ if(!cls[i]||seen[i]) continue; const st=[i]; seen[i]=1; let n=0,sx=0,sy=0;
-        while(st.length){ const j=st.pop(); n++; sx+=j&31; sy+=j>>5; for(const d of [-1,1,-32,32,-33,-31,31,33]){ const k=j+d; if(k<0||k>=960||seen[k]||!cls[k]) continue; if(Math.abs((k&31)-(j&31))>1) continue; seen[k]=1; st.push(k); } }
-        if(n<400&&(!best||n>best.n)) best={n,x:sx/n*8+4,y:sy/n*8+4}; }
-      if(best) J=best; }
+    const fg=this.fineNow; if(fg){ const ag=c=>this.janeBy==='change'?this.colourAgency(c):this.motionAgency(c), floor=this.janeBy==='change'?0.1:0.5; let top=0; for(let c=0;c<64;c++) top=Math.max(top,ag(c)); const mine=new Uint8Array(64);
+      for(let c=0;c<64;c++) mine[c]=(top>floor&&ag(c)>=0.6*top)?1:0;   /* janeBy:'change' = the v4.7 way, kept only as the known-bad */ this.janeColours=[...mine.keys()].filter(c=>mine[c]);
+      const seen=new Uint8Array(3840), blobs=[]; for(let i=0;i<3840;i++){ if(!mine[fg[i]]||seen[i]) continue; const st=[i]; seen[i]=1; let n=0,sx=0,sy=0;
+        while(st.length){ const j=st.pop(); n++; sx+=j&63; sy+=j>>6; for(const d of [-1,1,-64,64]){ const k=j+d; if(k<0||k>=3840||seen[k]||!mine[fg[k]]) continue; if(Math.abs((k&63)-(j&63))>1) continue; seen[k]=1; st.push(k); } }
+        blobs.push({n,x:sx/n*4+2,y:sy/n*4+2}); }
+      if(blobs.length){ const P=this.janeAt; blobs.sort((a,b)=>P?Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y):b.n-a.n); J=blobs[0]; } }
     if(J) this.janeAt=J; const P=this.janeAt, rel=q=>P?{...q,dx:Math.round(q.x-P.x),dy:Math.round(q.y-P.y)}:q;
     const act=this.grid?this.groupsOf(this.grid,this.grid,3).filter(q=>q.n>=2).map(rel):[];
     return {jane:P, moving:T.filter(t=>t.moved&&t.miss===0&&!(P&&Math.hypot(t.x-P.x,t.y-P.y)<16)).map(t=>rel({x:t.x,y:t.y,n:t.n})), active:act}; }
@@ -120,6 +132,7 @@ class SeeActReact{
         const n=(this.seen.get(now.key)||0)+1; this.seen.set(now.key,n); if(n===1) this.newViews.push(this.t);
         let ch=0; for(let i=0;i<960;i++) if(now.g[i]!==this.grid[i]) ch++;
         this.track(now.g,this.grid,this.b===this.WAIT); this.learnColours(now.g,this.grid,this.b===this.WAIT);
+        { const fg=this.lookFine(nes.frame), C=this.centres(fg), dt=Math.max(1,this.f-(this.lastLookF||0)); if(this.prevCentres) this.learnMotion(C,this.prevCentres,this.b===this.WAIT,0,dt); this.prevCentres=C; this.fineNow=fg; this.lastLookF=this.f; }
         if(this.b!==this.WAIT){ this.actN++; const k=1/Math.min(this.actN,50); for(let i=0;i<960;i++) this.actCh[i]+=((now.g[i]!==this.grid[i]?1:0)-this.actCh[i])*k; }
         if(this.mask&&this.b===this.WAIT){ this.restN++; const k=1/Math.min(this.restN,20); for(let i=0;i<960;i++) this.restCh[i]+=((now.g[i]!==this.grid[i]?1:0)-this.restCh[i])*k; }
         let prog=0; if(this.progress||true){ const st=this.strip(nes.frame); if(this.prevStrip){ const d=this.slide(this.prevStrip,st); this.pos+=d; this.lastShift=d; } this.prevStrip=st;
