@@ -1083,7 +1083,7 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
     this.flow=o.flow!==false; this.reach=new Reach(); this.her=null; this.phase='idle'; this.plan=null; this.visits=new Map(); this.journal=[]; this.log=[]; this.f=0; this.wait=0;
     this.decisions=0; this.hits=0; this.surprises=0; this.idleSaid=0; this.pauseF=0; this.pauseWhy='';
     this.unit=o.unit||0.05; this.steep=o.steep??2; this.sure=new Map(); this.sure0=o.sure0||7;
-    this.goals=o.goals!==false; this.rare=o.rare??6; this.calib=new Map(); this.samples=0; this.off=[0,0]; this.floorIds=new Set(); this.tried=new Set(); this.goal=null; this.goalSaid=null; this.goalLog=[]; }
+    this.goals=o.goals!==false; this.slowLook=!!o.slowLook; this.fadeWatch=o.fadeWatch!==false;   /* v3.29: the slow look is OFF by default (DEAD: it found nothing; the fade was the real cause) */ this.bored=0; this.slowFound=[]; this.rare=o.rare??6; this.calib=new Map(); this.samples=0; this.off=[0,0]; this.floorIds=new Set(); this.tried=new Set(); this.goal=null; this.goalSaid=null; this.goalLog=[]; }
   // ---- v3.14 GOALS (the user: "jane should decide what to do. not push random buttons, how does jane see the game, just rewards based").
   // She has no reward. What she SEES is the background tiles. She learns:
   //   FEET    where her feet are on the tile grid: the sprite-to-tile offset that puts her positions on the most consistent kind of tile
@@ -1160,12 +1160,23 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
   // settles (not a fixed 40 frames), so a step leaves no dead time.
   startPlan(state,her,room0,mem0){ this.plan={state,her,room0,mem0,stage:'see',done:false,t0:this.f,sim:0,F:8}; this.reach.start(this.sim,state,8); }
   advance(k){ const P=this.plan; if(!P||P.done) return; const sim=this.sim;
+    if(P.stage==='see2'){ P.sim+=k; if(!this.reach.tick(k)) return; const add=[...this.reach.byBtn].filter(([b,n])=>n>0).map(([b])=>b);
+      if(add.length){ this.slowFound.push({f:this.f,b:add}); this.event('slow','a button I had written off answers after all, only slowly: '+add.map(b=>MIND_NAMES[b]||b).join(' ')); }
+      P.q=[...P.cand.map(b=>({b,f:0,Hmax:this.Hmax,moved:false,still:0})),...add.map(b=>({b,f:0,Hmax:96,fixed:true,moved:false,still:0,slow:true}))]; P.out=[]; P.ext=false; P.stage='think'; return; }
     if(P.stage==='see'){ P.sim+=k; if(!this.reach.tick(k)) return; const w=this.reach.who(P.mem0); if(w) P.her=this.asHer(w);
       P.cand=[...this.reach.byBtn].filter(([b,n])=>n>0).map(([b])=>b); P.dropped=[...this.reach.byBtn].filter(([b,n])=>n===0).map(([b])=>b);
       // every button dead? look LONGER before calling it an obstacle (tested: at one moment nothing moved her within 8 frames, but RIGHT
       // and DOWN did within 24: the game takes a beat before it listens; 6/160 'dropped' buttons were wrong)
       if(!P.cand.length&&P.F<72){ P.F*=3; P.longer=true; this.reach.start(this.sim,P.state,P.F); return; }
       if(!P.cand.length||!P.her){ P.none=true; P.done=true; return; }
+      // v3.29 the user: "jane moved left and right at the second map screen only". The 8-frame look drops every button that answers SLOWER
+      // than 8 frames (a level that opens after a fade, a path that needs a beat), and she only looked longer when EVERY button was dead.
+      // Now: when she is PACING (6 moves in a row onto places she has stood 3+ times), she gives the 'dead' buttons a long look, 72 frames.
+      // pacing starts a SURVEY: for her next 40 moves, every place she has not long-looked at yet gets the long look (a slow door is a door at ONE
+      // place: tested, long looks only where she paced never stood on the level panel)
+      if(this.slowLook&&this.bored>=6){ this.survey=40; this.bored=0; }
+      const here=this.key(P.room0,P.her.cx,P.her.cy); this.slowTested=this.slowTested||new Set();
+      if(this.slowLook&&this.survey>0&&P.dropped.length&&!P.slow&&!this.slowTested.has(here)){ this.slowTested.add(here); P.slow=true; P.stage='see2'; this.reach.start(this.sim,P.state,72,P.dropped); this.say('at '+this.pos(P.her)+' I keep going over the same ground; I try the buttons that seemed dead ('+P.dropped.map(b=>MIND_NAMES[b]||b).join(' ')+'), for longer'); return; }
       if(this.goals&&this.samples>=20&&P.mem0.vram){ const V=P.mem0.vram, ft=this.foot(P.her.cx,P.her.cy), fi=ft[1]*32+ft[0];
         if(this.goal&&(this.goal.room!==P.room0||this.tried.has(this.goal.key))) this.goal=null;
         if(!this.goal){ let best=null; for(const L of this.landmarks(V)){ const k=this.goalKey(P.room0,L); if(this.tried.has(k)) continue; const d=this.distTo(L.cells,V); if(d[fi]>=0&&(!best||d[fi]<best.d0)) best={...L,key:k,room:P.room0,d0:d[fi]}; }
@@ -1176,10 +1187,14 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
             if(act.length){ P.cand=act; P.fixed=true; } else { this.tried.add(this.goal.key); this.say('I am at the thing at tile '+this.goal.x+','+this.goal.y+'; neither A nor B changes anything here; I cross it off.'); this.goal=null; P.goal=null; P.dist=null; P.atGoal=false; } } } }
       P.q=P.cand.map(b=>P.fixed?({b,f:0,Hmax:90,fixed:true,moved:false,still:0}):({b,f:0,Hmax:this.Hmax,moved:false,still:0})); P.out=[]; P.ext=false; P.stage='think'; return; }
     while(k-->0&&P.q.length){ const it=P.q[0]; if(it.f===0){ sim.load(P.state); it.ref={...P.her}; } sim.pads[0]=it.f<this.hold?it.b:0; sim.runFrame(); it.f++; P.sim++;
-      let end=it.f>=it.Hmax; if(it.f>this.hold){ const T=this.find(sim,it.ref); if(T){ const mv=Math.abs(T.cx-it.ref.cx)+Math.abs(T.cy-it.ref.cy)>=1; it.ref={...it.ref,cx:T.cx,cy:T.cy}; if(mv){ it.moved=true; it.still=0; } else it.still++; } else it.still++;
-        if(!it.fixed&&it.Hmax===this.Hmax&&it.moved&&it.still>=4) end=true; if(!it.fixed&&!it.moved&&it.still>=24&&it.Hmax===this.Hmax) end=true; }
-      if(end){ const T=this.find(sim,it.ref), room=this.room(sim); const x=T?T.cx:P.her.cx, y=T?T.cy:P.her.cy; const m=memOf(sim);
-        const o={b:it.b,H:it.f,x,y,room,door:room!==P.room0,moved:Math.abs(x-P.her.cx)+Math.abs(y-P.her.cy),key:this.key(room,x,y),end:sim.save(),mem:{oam:Uint8Array.from(m.oam),tall:m.tall,vram:Uint8Array.from(m.vram)},T};
+      let end=it.f>=it.Hmax; if(it.f>this.hold){ const T=(sim.mask&0x18||!this.fadeWatch)?this.find(sim,it.ref):null;   /* rendering off (a black screen): she is not seen, whatever OAM still holds */ if(T){ const mv=Math.abs(T.cx-it.ref.cx)+Math.abs(T.cy-it.ref.cy)>=1; it.ref={...it.ref,cx:T.cx,cy:T.cy}; if(mv){ it.moved=true; it.still=0; } else it.still++; it.gone=0; } else { it.still++; it.gone=(it.gone||0)+1; }
+        if(!it.fixed&&it.Hmax===this.Hmax&&it.moved&&it.still>=4) end=true; if(!it.fixed&&!it.moved&&it.still>=24&&(it.Hmax===this.Hmax||!this.fadeWatch)&&!it.gone) end=true;
+        // v3.29 the user: "jane moved left and right at the second map screen only". When she VANISHES (a fade, a black screen) her imagination
+        // used to stop after 24 frames of 'she is not moving', so A on a level panel read 'nothing happens' (tested: the panel's 48-frame
+        // blackout, imagined 28 frames). Now, while she is gone, she keeps watching, up to 96 frames, to see what the fade opens onto.
+        if(this.fadeWatch&&it.gone&&it.Hmax<96&&!it.fixed) it.Hmax=96; if(it.gone>=72) end=true; }
+      if(end){ const T=(sim.mask&0x18||!this.fadeWatch)?this.find(sim,it.ref):null, room=this.room(sim); const x=T?T.cx:P.her.cx, y=T?T.cy:P.her.cy; const m=memOf(sim);
+        const o={b:it.b,H:it.f,x,y,room,door:room!==P.room0||(!T&&!!it.gone),gone:!T,moved:Math.abs(x-P.her.cx)+Math.abs(y-P.her.cy),key:this.key(room,x,y),end:sim.save(),mem:{oam:Uint8Array.from(m.oam),tall:m.tall,vram:Uint8Array.from(m.vram)},T};
         if(P.dist&&!o.door){ const ft=this.foot(x,y), d=P.dist[ft[1]*32+ft[0]]; o.prog=d<0?-2:P.d0-d; } // a DECISION leads: with a goal, progress counts 0.4 a tile and novelty only a third (fixed: with novelty at full weight a fresh sideways step
         // beat a step towards the goal, and only 125/234 of her goal moves made progress)
         o.s=(P.dist?0.3*this.score(o)+0.4*(o.prog||0):this.score(o))+(P.atGoal&&o.door?1:0);
@@ -1275,7 +1290,7 @@ class Mind{ constructor(o={}){ this.cortex=o.cortex||null; this.sim=o.sim; this.
   reflect(real){ const c=this.choice, P=this.cur, T=this.find(real,{...P.her,cx:c.x,cy:c.y}), room=this.room(real); const x=T?T.cx:-1, y=T?T.cy:-1; const key=this.key(room,x,y);
     if(T){ const V=memOf(real).vram; this.footSample(x,y,V); }
     if(P.atGoal&&P.goal){ this.tried.add(P.goal.key); this.event('arrive','at the thing at tile '+P.goal.x+','+P.goal.y+' I pressed '+(MIND_NAMES[c.b]||c.b)+': '+((room!==P.room0||!T)?'the screen changed: it took me somewhere.':'nothing changed; I cross it off.')); if(this.goal&&this.goal.key===P.goal.key) this.goal=null; }
-    const hit=!!T&&Math.abs(x-c.x)+Math.abs(y-c.y)<=4&&room===c.room; this.decisions++; if(hit) this.hits++; else this.surprises++; this.sure.set(c.b,hit?Math.min(13,this.sureOf(c.b)+1):Math.max(1,this.sureOf(c.b)-3)); this.visits.set(key,(this.visits.get(key)||0)+1); const movedSome=!!T&&Math.abs(x-P.her.cx)+Math.abs(y-P.her.cy)>2; if(T) this.setHer(T); this.remember(P,c,hit,movedSome);
+    const hit=!!T&&Math.abs(x-c.x)+Math.abs(y-c.y)<=4&&room===c.room; this.decisions++; if(hit) this.hits++; else this.surprises++; this.sure.set(c.b,hit?Math.min(13,this.sureOf(c.b)+1):Math.max(1,this.sureOf(c.b)-3)); this.visits.set(key,(this.visits.get(key)||0)+1); this.bored=(this.visits.get(key)>=3)?this.bored+1:0; if(this.survey>0) this.survey--; const movedSome=!!T&&Math.abs(x-P.her.cx)+Math.abs(y-P.her.cy)>2; if(T) this.setHer(T); this.remember(P,c,hit,movedSome);
     if(!hit&&this.plan&&this.plan.forChoice===c){ this.plan=null; this.pauseWhy='surprise'; }   // the next plan was made for a place she did not reach
     if(P.review&&this.cortex&&P.review===this.cortex.current){
       this.cortex.reflect(P.review,T?key:null,hit,x,y,!!T&&this.visits.get(key)===1);

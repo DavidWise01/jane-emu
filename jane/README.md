@@ -1224,3 +1224,16 @@ t_net 3/0: the net trains on real moves (loss falls). Read off the trained net a
 ground ahead never surprised her vs 62% when it always did, a 34-point gap; an untrained net (known-bad) 10. DEAD, kept: "it would put
 trouble ground below half" (62%: the direction is learned, not yet the size; it saw only 3 lessons). DEAD, kept: "fewer trap surprises
 than the table alone" (3 vs 2: on this cart both stop going near the trap within a few tries). t_split_page 7/0 (the net is drawn).
+
+## v3.29 (2026-12-24) — "jane moved left and right at the second map screen only" (appended)
+
+Found on a test cartridge (AMBER for his game: a map where a level node opens after a fade has the same shape). When A on a level panel
+starts a fade or black screen, her imagination of A stopped 24 frames after "she is not moving" -- inside the black screen. A read as
+"nothing happens" at the same spot, so only LEFT/RIGHT (new ground) ever scored, and once those were worn out she paced.
+Fix: while the screen is dark (rendering off: she is not seen, whatever OAM still holds), she keeps imagining up to 96 frames, and a press
+after which she vanished counts as a door.
+t_slow 3/0 (goals off, so the landmark rule cannot press A for her): A imagined 96 frames and read as a door, she gets into the level at
+frame 1268; known-bad, the old imagination (fadeWatch:false): A imagined 28 frames, "no door", never in within 20,000 frames.
+DEAD, kept: "a long look at buttons that seemed dead, when she paces" (fired 68 times, found nothing: A was never dead, only imagined for
+too short a time). Its code stays, off by default (slowLook:true turns it on).
+Also: REPORT's 'camera MOVES with her' rule is now a ratio (RIGHT-held speed > 2x the rest and >= 0.1 px/frame apart); the fixed 0.2 gap failed at 0.25 vs 0.05 once she spent time in levels. t_report_page 4/0. Full regression green.
