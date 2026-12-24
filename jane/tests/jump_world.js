@@ -57,3 +57,9 @@ class MapWorld{ constructor(){ this.frame=new Uint32Array(61440); this.pads=[0,0
     for(let y=200;y<208;y++) for(let x=0;x<16;x++) f[y*256+Math.round(this.ex)+x]=39;
     const pose=(this.tick>>3)&1, px=Math.round(this.x), py=Math.round(this.y); for(let y=0;y<16;y++) for(let x=0;x<16;x++){ const top=y<8; f[(py+y)*256+px+x]=(top!==!!pose)?22:6; } } }
 module.exports.MapWorld=MapWorld;
+// The scrolling course with PLAIN ground and no clouds, 12 identical pipes of 40 px every 160 px: the situation at every pipe looks exactly
+// the same from where she stands, so anything she learns at one pipe could carry to the next. Truth: this.x, this.pipes.
+class RepeatWorld extends ScrollWorld{ constructor(){ super(); this.pipes=[]; for(let i=0;i<12;i++) this.pipes.push([200+i*160,40]); this.draw(); }
+  draw(){ if(!this.pipes) return; const f=this.frame, c=this.cam; for(let y=0;y<240;y++) for(let sx=0;sx<256;sx++){ const wx=sx+c; let col=33; if(y>=200) col=23; else if(this.pipes.some(([px,h])=>wx>=px&&wx<px+16&&y>=200-h)) col=26; f[y*256+sx]=col; }
+    const px=Math.round(this.x-c), py=Math.round(this.y); for(let y=py;y<py+16;y++) if(y>=0&&y<240) for(let x=px;x<px+8;x++) if(x>=0&&x<256) f[y*256+x]=22; } }
+module.exports.RepeatWorld=RepeatWorld;

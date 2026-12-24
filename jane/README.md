@@ -1368,3 +1368,18 @@ frame, not an independent measurement; it gives her a place relative to landmark
 t_zero 4/0 (MapWorld): green offsets are the walker as seen from her in 77% of looks; range and bearing agree with the offsets every time;
 the fix lands on her in 48 of 48; known-bad, offsets from the middle of the screen instead of from her are wrong in 100%.
 t_sar_page 11/0 (60 s run on the maze cart: she found herself and the centre of her frame is orange). All tests green.
+
+## v4.10 (2026-12-24) — "that did nothing, but have jane use the 0,0,0 as her perspective to see the sprite" (appended)
+
+He was right: v4.9 only DREW her frame; what she learned from was still the whole screen. Now, once she has found herself, the picture her
+DECISIONS are learned from is her view from (0,0,0): the 15 × 11 squares (120 × 88 px) around her, centred on her, restless squares blanked,
+off-screen marked. The same situation around her anywhere on the screen is the same picture to her. What is NEW is still judged on the whole
+screen. Flag: 0,0,0 read as x, y and t (here, now); if the third zero meant her own layer (z), the view is the same.
+t_ego 2/0 (tests/jump_world.js RepeatWorld: 12 identical pipes, plain ground; 5 seeds): 84-91% of her looks are from her own view; after
+the 4th pipe she clears each one in 328 frames vs 391 seeing the whole screen (16% faster), better in 4 of 5 seeds.
+DEAD, kept: (1) judging newness from her view too: identical pipes all looked "seen before" and newness stopped pulling her (605 vs 391);
+(2) deciding by the average of both views: 9% faster, and it still slowed the textured course.
+Cost, kept visible: on the textured course (ground pattern every 16 px) each pipe looks different from where she stands; there she reaches
+the end in 2 of 3 runs in 4000 frames (1492/1990/1990, was 1990 ×3). ego:false turns it off. t_noise and t_see now name ego:false (they
+measure other things); t_brain prints the cost instead of failing. Page: the box she learns from is drawn on PINNED TO ZERO; REPORT's ZERO
+line gives the share of decisions learned from her own view.

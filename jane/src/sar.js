@@ -50,7 +50,7 @@ class SeeActReact{
     // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
     // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
     this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
-    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.restCh=new Float32Array(960); this.restN=0; this.actCh=new Float32Array(960); this.actN=0; this.janeAt=null; this.tracks=[]; this.tid=0; this.ma=new Float32Array(64); this.mw=new Float32Array(64); this.maN=new Int32Array(64); this.mwN=new Int32Array(64); this.prevCentres=null; this.janeBy=o.janeBy||'motion'; this.ca=new Float32Array(64); this.cw=new Float32Array(64); this.cActs=0; this.cWaits=0; this.janeColours=[]; this.restT=o.restT||0.4; this.blink=o.blink??40; this.mask=o.mask!==false; this.WAIT=this.acts.findIndex(a=>!a.pad); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
+    this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.restCh=new Float32Array(960); this.restN=0; this.actCh=new Float32Array(960); this.actN=0; this.janeAt=null; this.tracks=[]; this.tid=0; this.ma=new Float32Array(64); this.mw=new Float32Array(64); this.maN=new Int32Array(64); this.mwN=new Int32Array(64); this.prevCentres=null; this.janeBy=o.janeBy||'motion'; this.ego=o.ego!==false; this.egoLooks=0; this.ca=new Float32Array(64); this.cw=new Float32Array(64); this.cActs=0; this.cWaits=0; this.janeColours=[]; this.restT=o.restT||0.4; this.blink=o.blink??40; this.mask=o.mask!==false; this.WAIT=this.acts.findIndex(a=>!a.pad); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
     this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
     this.log=[]; this.newViews=[]; this.lastNovelty=0; this.lastChange=0; }
   rnd(){ this.rs=(this.rs*1103515245+12345)>>>0; return this.rs/4294967296; }
@@ -125,6 +125,9 @@ class SeeActReact{
     // the point from which A is seen at bearing ta and B at bearing tb: intersect the two lines back from the landmarks
     const dax=Math.cos(ta), day=Math.sin(ta), dbx=Math.cos(tb), dby=Math.sin(tb), den=dax*dby-day*dbx; if(Math.abs(den)<1e-3) return null;
     const t=((A.x-B.x)*dby-(A.y-B.y)*dbx)/den; return {x:A.x-t*dax, y:A.y-t*day, A, B, degA:Math.round((-ta*180/Math.PI+360)%360), degB:Math.round((-tb*180/Math.PI+360)%360)}; }
+  egoKey(g,P){ const cx=Math.round(P.x)>>3, cy=Math.round(P.y)>>3, ready=this.restN>=8; let h=2166136261;
+    for(let y=cy-5;y<=cy+5;y++) for(let x=cx-7;x<=cx+7;x++){ const v=(x<0||y<0||x>=32||y>=30)?99:(ready&&this.restCh[y*32+x]>this.restT)?255:g[y*32+x]; h^=v; h=Math.imul(h,16777619); }
+    return 'e'+(h>>>0).toString(36); }
   restlessCount(){ if(this.restN<8) return 0; let n=0; for(let i=0;i<960;i++) if(this.restCh[i]>this.restT) n++; return n; }
   // the world's slide between two looks: rows every 8 px, every 2nd pixel; the shift (-48..48 px) whose overlap disagrees least, if it is a
   // clear winner over 'no shift'. Positive = the world slid left = she went right/forward.
@@ -143,16 +146,27 @@ class SeeActReact{
       if(this.ph%2===0){ const g=this.look(nes.frame).g, B=this.box; for(let i=0;i<960;i++) if(g[i]!==this.grid[i]){ const x=i&31, y=i>>5; if(x<B[0]) B[0]=x; if(x>B[1]) B[1]=x; if(y<B[2]) B[2]=y; if(y>B[3]) B[3]=y; } } }
     const a=this.b>=0?this.acts[this.b]:null, len=a?a.hold+(this.smooth?0:this.rest):0;
     if(!a||this.ph>=len){ const now=this.look(nes.frame);
+      // v4.10 the user: "that did nothing, but have jane use the 0,0,0 as her perspective to see the sprite". Right: v4.9 only DREW her frame;
+      // what she remembers and learns still used the whole screen. Now, once she knows where she is, the picture she learns from IS her view
+      // from (0,0,0) -- here, now: the 15 x 11 squares (120 x 88 px) around her, centred on her, restless squares blanked, off-screen marked.
+      // The same situation around her anywhere on the screen is the same picture to her, so what she learned at one pipe carries to the next.
+      // What is NEW is still judged on the whole screen (where am I in the world); WHAT TO DO is judged from her (0,0,0). Using her view for
+      // newness too was DEAD: identical pipes all looked 'seen before', newness stopped pulling her on (605 vs 391 frames per pipe, 5 seeds).
+      // Also tried, DEAD: deciding by the AVERAGE of her view and the whole screen (9% faster instead of 16%, and it still slowed the textured course).
+      // Cost, kept visible: on a textured course (ground pattern every 16 px) the same pipe looks different from her each time; there she is
+      // slower (reached 1492/1990/1990 px in 4000 frames, was 1990 x3). ego:false turns it off.
+      // Flag: 0,0,0 read as x, y and t = here, now (the third zero could also mean her own layer, z; the view is the same either way).
+      { const fg=this.lookFine(nes.frame), C=this.centres(fg), dt=Math.max(1,this.f-(this.lastLookF||0)); if(this.prevCentres&&this.view) this.learnMotion(C,this.prevCentres,this.b===this.WAIT,0,dt); this.prevCentres=C; this.fineNow=fg; this.lastLookF=this.f;
+        if(this.ego){ const O=this.objects(); if(O.jane&&this.cWaits+this.mwN.reduce((a,b)=>Math.max(a,b),0)>=8){ const k=this.egoKey(now.g,O.jane); if(k){ now.qkey=k; this.egoLooks++; } } } }
       if(this.view){ // REACT to the last act
         const n=(this.seen.get(now.key)||0)+1; this.seen.set(now.key,n); if(n===1) this.newViews.push(this.t);
         let ch=0; for(let i=0;i<960;i++) if(now.g[i]!==this.grid[i]) ch++;
         this.track(now.g,this.grid,this.b===this.WAIT); this.learnColours(now.g,this.grid,this.b===this.WAIT);
-        { const fg=this.lookFine(nes.frame), C=this.centres(fg), dt=Math.max(1,this.f-(this.lastLookF||0)); if(this.prevCentres) this.learnMotion(C,this.prevCentres,this.b===this.WAIT,0,dt); this.prevCentres=C; this.fineNow=fg; this.lastLookF=this.f; }
         if(this.b!==this.WAIT){ this.actN++; const k=1/Math.min(this.actN,50); for(let i=0;i<960;i++) this.actCh[i]+=((now.g[i]!==this.grid[i]?1:0)-this.actCh[i])*k; }
         if(this.mask&&this.b===this.WAIT){ this.restN++; const k=1/Math.min(this.restN,20); for(let i=0;i<960;i++) this.restCh[i]+=((now.g[i]!==this.grid[i]?1:0)-this.restCh[i])*k; }
         let prog=0; if(this.progress||true){ const st=this.strip(nes.frame); if(this.prevStrip){ const d=this.slide(this.prevStrip,st); this.pos+=d; this.lastShift=d; } this.prevStrip=st;
           if(this.pos>this.best){ prog=(this.pos-this.best)/16; this.best=this.pos; if(!this.marks.length||this.best-this.marks[this.marks.length-1][1]>=64) this.marks.push([this.t,this.best]); } }
-        const r=1/Math.sqrt(n)+(this.progress?prog:0), qn=this.q(now.key), best=Math.max(...qn), qs=this.q(this.view);
+        const r=1/Math.sqrt(n)+(this.progress?prog:0), qn=this.q(now.qkey||now.key), best=Math.max(...qn), qs=this.q(this.qview||this.view);
         const exp=qs[this.b], tgt=r+this.gamma*best;
         // RIGHT: the surprise (what came minus what storage expected) and the verdict for the left side
         this.surprise=tgt-exp; this.rAvg+=(r-this.rAvg)*0.05; this.verdict=(r>=this.rAvg*0.9||this.surprise>=0)?'keep':'drop'; if(this.intent) this.intent.got+=r; qs[this.b]+=this.alpha*(tgt-qs[this.b]); this.Gn[this.b]++; this.G[this.b]+=(tgt-this.G[this.b])/Math.min(this.Gn[this.b],50); this.lastNovelty=r; this.lastChange=ch/960;
@@ -164,13 +178,13 @@ class SeeActReact{
         const C=this.central; C.add([this.t,this.f,C.id(this.view,this.grid),C.id(now.key,now.g),this.b,ch/960,n,r,this.surprise,this.lastShift,this.verdict==='keep'?1:0]); }
       else { this.seen.set(now.key,(this.seen.get(now.key)||0)+1); this.prevStrip=this.strip(nes.frame); }
       // ACT
-      const prev=this.b; this.view=now.key; this.grid=now.g;
+      const prev=this.b; this.view=now.key; this.qview=now.qkey||now.key; this.grid=now.g;
       // LEFT: keep the intent while the right side says it pays; else consult storage for a new one
       const blinkNow=this.mask&&this.blink&&this.WAIT>=0&&this.t>0&&this.t%this.blink===0;   // a blink: one WAIT every 40 acts, to watch what moves by itself
       const keep=!blinkNow&&this.cortex&&prev>=0&&this.intent&&this.intent.looks<12&&this.verdict==='keep';
       if(keep){ this.b=prev; this.intent.looks++; }
       else { if(this.intent&&prev>=0){ this.diary.push({act:this.acts[prev].name,looks:this.intent.looks,got:+this.intent.got.toFixed(2),why:this.intent.looks>=12?'held long enough':'stopped paying'}); }
-        this.b=blinkNow?this.WAIT:this.choose(now.key); this.intent={looks:1,got:0}; } this.t++; this.ph=0; this.box=[99,-1,99,-1];
+        this.b=blinkNow?this.WAIT:this.choose(now.qkey||now.key); this.intent={looks:1,got:0}; } this.t++; this.ph=0; this.box=[99,-1,99,-1];
       // v4.3 the user: "thats just random noise lol". Every act ended with 4 frames of letting go, so even a run of RIGHT, RIGHT, RIGHT was walk-
       // stop-walk-stop: a stutter that reads as noise. Now she lets go only when the next act presses something DIFFERENT; the same act again
       // just keeps the button held. (A held through is not a new jump: she finds that out herself, as 'nothing changed'.)
