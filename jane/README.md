@@ -1445,3 +1445,20 @@ record twice gives the same. t_sar_page 12/0 (the card grades, the strip is draw
 DEAD, kept: (1) grading per act made random buttons look faster (their acts are longer); (2) windows after a finished course graded her for
 standing still; (3) on PathMap (never slides) the grade could not tell Jane (B,B,B) from random buttons (B,B,A). SELF does not separate
 them either (random buttons also move the sprite the way they push): it grades perception, not play.
+
+## v4.14 (2026-12-25) — "scrap the grading, not what i meant lol, i meant like a under study who watches and adds to the pool" (appended)
+
+The grader (v4.13) is scrapped: code removed, tombstone in graveyard/grading-v4.13.md with t_grade.js beside it. In its place, the
+UNDERSTUDY (class Understudy in sar.js): it WATCHES every act she makes (her view, the act, the picture that came, any new ground) into a
+notebook of up to 20000 moments, and after each act it STUDIES 16 old moments drawn at random, working each out again with what is true
+now (how often she has seen that picture since, so stale excitement fades), and writes the answer into the POOL, the same table of values
+she chooses from, at her own learning rate. Flag: this is experience replay (Dyna, DQN). understudy:false turns it off.
+t_understudy 2/0 (RepeatWorld, 5 seeds, 12000 frames, digging off): 250 frames per pipe after the 4th with the understudy vs 324 alone
+(23% faster, better in 4 of 5); known-bad, studying a shuffled notebook: 358, no better than alone.
+AMBER, kept: on the textured scrolling course (4000 frames, 5 seeds) no clear effect (furthest 1641 px on average vs 1774 alone; 1/5 vs 2/5
+finished), within the spread and slightly the wrong way. Studying 4 moments per act instead of 16: 321, no better than alone.
+Page: THE UNDERSTUDY card (watched, notebook, studied, pool size, ELI5); the REPORT has an UNDER line.
+Regression run (all tests): pass, except t_discover, still 1/1 as since v4.12 (4/5 finish). With the understudy on, four tests that
+measure seeing and button noise (t_zero, t_see, t_follow, t_noise) are measured with understudy:false, because it changes where she goes:
+with it t_zero's walk reached no spot with two landmarks, t_follow's dot was on her 75/71/86% (threshold 75), and t_noise's run 3 stopped
+at 1492 px (the textured-course cost above). t_progress now prints its markers claim as DEAD-kept: 1975 vs 1663 px, 2 of 3 seeds.

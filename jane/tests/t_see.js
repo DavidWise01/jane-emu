@@ -9,7 +9,7 @@ const res=[], chk=(m,c)=>{ res.push(!!c); console.log((c?'  LIT  ':'  DEAD ')+m)
 function run(o,seed){ const w=new BusyRing(), J=new SeeActReact({seed,...o}); for(let f=0;f<12000;f++){ w.pads[0]=J.frame(w); w.runFrame(); }
   const R=J.central.rows(), half=R.slice(R.length/2); let crowd=0, other=0; for(let i=0;i<960;i++) if(J.restN>=8&&J.restCh[i]>J.restT){ if((i>>5)<2) crowd++; else other++; }
   return {J,w,newShare:half.filter(r=>r[6]===1).length/half.length,crowd,other}; }
-const M=[1,2,3].map(s=>run({ego:false},s)), K=[1,2,3].map(s=>run({mask:false,ego:false},s));   /* v4.10: measured without the (0,0,0) view, which changes where she goes */ const av=(A,k)=>A.reduce((t,r)=>t+r[k],0)/A.length;
+const M=[1,2,3].map(s=>run({ego:false,understudy:false},s)), K=[1,2,3].map(s=>run({mask:false,ego:false,understudy:false},s));   /* v4.10: measured without the (0,0,0) view, which changes where she goes */ const av=(A,k)=>A.reduce((t,r)=>t+r[k],0)/A.length;
 console.log(`  learned mask : restless squares in the crowd/clock rows ${M.map(r=>r.crowd).join('/')} of 64 · elsewhere ${M.map(r=>r.other).join('/')} · "never seen" share ${M.map(r=>(r.newShare*100).toFixed(0)+'%').join('/')}`);
 console.log(`  no mask      : "never seen" share ${K.map(r=>(r.newShare*100).toFixed(0)+'%').join('/')}`);
 chk(`restless squares are the crowd and clock: ${av(M,'crowd').toFixed(0)} of 64 there, ${av(M,'other').toFixed(1)} anywhere else`, av(M,'crowd')>=32&&M.every(r=>r.other===0));

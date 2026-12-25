@@ -21,10 +21,9 @@ with sync_playwright() as p:
     ego=pg.evaluate("(()=>{ const O=window.__sar.J.objects(); const d=document.getElementById('ego').getContext('2d').getImageData(190,178,4,4).data; return [!!O.jane, d[0],d[1],d[2]]; })()")
     print('    ego centre', ego, '|', pg.inner_text('#egoS').split(chr(10))[0])
     chk('PINNED TO ZERO: once she is found, the middle of her frame is orange (her, at 0,0); before that it says she is waiting', (ego[0] and ego[1]>200 and 100<ego[2]<180) or (not ego[0]))
-    # v4.13: the performance monitor -- grade now, the card shows an overall letter, the strip is drawn, and the REPORT has a GRADE line
-    pg.click('#grGo'); card=pg.inner_text('#grCard'); strip=pg.evaluate("(()=>{ const d=document.getElementById('grT').getContext('2d').getImageData(0,0,900,46).data; let n=0; for(let i=0;i<d.length;i+=4) if(d[i]+d[i+1]+d[i+2]>200) n++; return n; })()")
-    print('    '+card.split('\n')[0]); chk("the performance card grades her (a letter overall) and draws the start-to-end strip", any(card.startswith(g) for g in 'ABCDF') and strip>500)
-    pg.click('#repGo'); rep=pg.input_value('#rep'); print('    '+rep.split('\n')[1]); chk("the REPORT has SEE, ACT, MARKS, REACT and LAB", all(k in rep for k in ("GRADE ","ZERO ","DOTS ","SEE ","ACT ","MARKS ","BRAIN ","REACT ","LAB ")))
+    # v4.14: the understudy card shows it watching and studying
+    pg.wait_for_timeout(1200); us=pg.inner_text('#usS'); print('    '+us); chk("the understudy card shows it watched and studied", 'watched' in us and 'studied' in us and not us.startswith('watched 0 '))
+    pg.click('#repGo'); rep=pg.input_value('#rep'); print('    '+rep.split('\n')[1]); chk("the REPORT has SEE, ACT, MARKS, REACT and LAB", all(k in rep for k in ("UNDER ","ZERO ","DOTS ","SEE ","ACT ","MARKS ","BRAIN ","REACT ","LAB ")))
     pg.click('#run'); pg.wait_for_timeout(1500); kept=pg.inner_text('#memS'); load(); again=pg.inner_text('#memS'); print('    after reload:',again)
     chk(f'pause keeps her memory and a reload brings it back ("{kept.strip()}" -> "{again.strip()}")', 'kept' in kept and 'remembered' in again)
     pg.click('#forget'); pg.wait_for_timeout(800); load(); chk(f'known-bad: after forget, a reload starts blank ("{pg.inner_text("#memS").strip()}")', 'nothing remembered' in pg.inner_text('#memS'))

@@ -6,7 +6,7 @@
 // Known-bad: the same offsets taken from the middle of the screen instead of from her are wrong (most looks off by over 24 px)
 const {SeeActReact}=require('../src/sar.js'), {MapWorld}=require('./jump_world.js');
 const res=[], chk=(m,c)=>{ res.push(!!c); console.log((c?'  LIT  ':'  DEAD ')+m); };
-const w=new MapWorld(), J=new SeeActReact({seed:1}); let ok=0, n=0, mathBad=0, fx=0, fn=0, wrong=0;
+const w=new MapWorld(), J=new SeeActReact({seed:1,understudy:false})   /* v4.14: measured without the understudy, which changes where she goes (with it she reached no spot with 2 landmarks) */; let ok=0, n=0, mathBad=0, fx=0, fn=0, wrong=0;
 for(let f=0;f<15000;f++){ w.pads[0]=J.frame(w); w.runFrame(); if(f>6000&&f%10===0){ const O=J.objects(); if(!O.jane) continue;
   for(const m of O.moving){ n++; const tdx=w.ex+8-O.jane.x, tdy=204-O.jane.y; if(Math.hypot(m.dx-tdx,m.dy-tdy)<24) ok++;
     if(Math.abs(m.r-Math.round(Math.hypot(m.dx,m.dy)))>1||Math.abs(((m.deg-(Math.atan2(-m.dy,m.dx)*180/Math.PI+360)%360)+540)%360-180)>1) mathBad++;

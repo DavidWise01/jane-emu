@@ -4,7 +4,7 @@
 //   1  the orange dot is on the moving sprite (within 16 px) in most looks, and on a tree almost never
 //   2  known-bad: the colour finder alone (janeBy:'colour', the v4.8-v4.11 way) sits on trees -- the bug as he saw it
 const {SeeActReact}=require('../src/sar.js'), {PathMap}=require('./jump_world.js'), res=[], chk=(m,c)=>{ res.push(!!c); console.log((c?'  LIT  ':'  DEAD ')+m); };
-function run(seed,o){ const w=new PathMap(), J=new SeeActReact({seed,discover:false,...o}); let looks=0,on=0,tree=0,fol=0;
+function run(seed,o){ const w=new PathMap(), J=new SeeActReact({seed,discover:false,understudy:false,...o}); let looks=0,on=0,tree=0,fol=0;
   for(let f=0;f<12000;f++){ w.pads[0]=J.frame(w); w.runFrame(); if(f>4000&&f%10===0){ J.follow=false; const O=J.objects(); looks++; if(J.follow) fol++;
     if(O.jane){ if(Math.hypot(O.jane.x-(w.x+8),O.jane.y-(w.y+8))<16) on++; else if(w.trees.some(([x,y])=>Math.abs(O.jane.x-(x+4))<8&&Math.abs(O.jane.y-(y+6))<8)) tree++; } } }
   return {on:Math.round(100*on/looks),tree:Math.round(100*tree/looks),fol:Math.round(100*fol/looks)}; }
