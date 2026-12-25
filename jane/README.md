@@ -1399,3 +1399,11 @@ DEAD, kept: on the plain textured course digging rescued the stuck run but searc
 Cost, kept visible: about 60,000 frames played unseen in the drawer per 6000-frame run (10 to 1). On the page a dig is capped at 2400
 frames and the sound is muted while she digs. The test worlds got save()/load(). `discover:false` turns it off.
 Page: REPORT has a DIG line (digs, found, frames in the drawer, the last chain found); HOW IT WORKS explains it.
+
+## v4.11.1 (2026-12-25) — "the screen is yellow and not white lol" (appended)
+
+He was right. Since v4.0 the page's TV table parsed the console's colours a second time: core.js already gives [r,g,b] numbers, and the page
+read them again as hex text. White (252,252,252) came out as yellow (255,255,0), and every colour lost its blue (blue was always 0).
+Display only: Jane learns from colour numbers, never from these screen colours, so nothing she learned is affected. The eye panel had the
+same fault and is fixed by the same line. tests/t_tv_colours.js 2/0 checks the built page's table against the console's, entry by entry,
+with the old line as the known-bad that must fail. No test had looked at the TV's colours before; a person caught it.
