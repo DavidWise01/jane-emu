@@ -1407,3 +1407,25 @@ read them again as hex text. White (252,252,252) came out as yellow (255,255,0),
 Display only: Jane learns from colour numbers, never from these screen colours, so nothing she learned is affected. The eye panel had the
 same fault and is fixed by the same line. tests/t_tv_colours.js 2/0 checks the built page's table against the console's, entry by entry,
 with the old line as the known-bad that must fail. No test had looked at the TV's colours before; a person caught it.
+
+## v4.12 (2026-12-25) — "you have jane labeled as a tree by world 2 lol, why not the moving sprite" (appended)
+
+He was right: on the SMB3 map her dot sat on a tree. The colour finder (v4.8) looks for colours whose centre travels when she acts; on that
+map her colours are also the trees' colours, so the colour's centre barely moves when she does. Now there is a second finder, the FOLLOWER
+(contingency detection, the way a baby finds which thing its own kick moves): wherever the picture changes after she pushes a direction, a
+16 × 16 px picture of the spot is followed look to look (searched up to 48 px away, matched by shape and colour, so a sprite that swaps
+colours in place keeps its match). A spot scores +1 when it moves the way she pushed, -1 when it moves sideways without a sideways push,
+the wrong way, or while she blinks; up/down is judged only when she pushed up/down (jumps and falls). Both finders are judged by that same
+test every look, and the orange dot goes with the one that has been moving her way more; the follower must lead by 2.
+tests/jump_world.js PathMap is the map in miniature (shared colours, flashing panels, a wanderer, one path node per push).
+t_follow 2/0: dot on her 89/90/86%, on a tree 0/0/0%; known-bad colour finder alone: on her 0/14/0%, on a tree 51/36/55% (the bug as seen).
+DEAD, kept: (1) matching same-colour patches look to look: her patches got matched to the trees' (trees 30-59%); (2) using the follower
+alone: on the ring it locked onto a pipe edge and onto the patroller, which moves right while she mostly pushes right (fixed by judging
+sideways moves on every look, not only on pushes); (3) a one-look-stale colour place made the judge pick wrong (fixed by order).
+t_dots' never-blinking known-bad now names the colour finder (the follower needs no blinks). Page: REPORT has a SELF line.
+(4) the follower judged moves against the SCREEN, so on a scrolling course (the camera following her) she stood still while the pipes moved,
+and the ego view (v4.10) lost its centre: 526 vs 391 frames per pipe. Fixed: moves are judged against the world (the slide she already
+measures is added back); t_ego 2/0 again (324 vs 391).
+Regression, kept visible: t_discover is now 1/1. With the follower, explore + dig finished 4/5 runs on StairWorld (was 5/5; seed 5 cleared
+2 of 3 walls in 6000 frames), still ahead of explore only (2/5) and random digging (3/5); the search check still holds (first wall 1101 vs
+1676). The follower moves the centre of her own view (v4.10), which changes what she learns. Not yet diagnosed. All other tests pass.

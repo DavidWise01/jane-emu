@@ -49,7 +49,7 @@ class SeeActReact{
     // (the shift that best lines the old picture up with the new one), keeps a running total, and marks her furthest point. Pushing past
     // her own furthest mark is rewarded on top of novelty: progress/16 per pixel beyond it (a tile of new ground = 1, the most novelty gives).
     // AMBER: this is the one thing in her told rather than found: that ground beyond her mark is worth going to.
-    this.discover=o.discover!==false; this.plan=[]; this.stallLooks=o.stallLooks||40; this.lastGainT=0; this.searchCool=0; this.digs=[]; this.digFrames=0; this.digMode=o.digMode||'search'; this.digBudget=o.digBudget||8000;
+    this.cP=null; this.cConf=0; this.rival=null; this.rivalN=0; this.prevBlobs=null; this.cCols=null; this.discover=o.discover!==false; this.plan=[]; this.stallLooks=o.stallLooks||40; this.lastGainT=0; this.searchCool=0; this.digs=[]; this.digFrames=0; this.digMode=o.digMode||'search'; this.digBudget=o.digBudget||8000;
     this.progress=o.progress!==false; this.pos=0; this.best=0; this.marks=[]; this.prevStrip=null; this.lastShift=0;
     this.acts=o.acts||SAR_ACTS; this.smooth=o.smooth!==false; this.cortex=o.cortex!==false; this.central=new Central(); this.restCh=new Float32Array(960); this.restN=0; this.actCh=new Float32Array(960); this.actN=0; this.janeAt=null; this.tracks=[]; this.tid=0; this.ma=new Float32Array(64); this.mw=new Float32Array(64); this.maN=new Int32Array(64); this.mwN=new Int32Array(64); this.prevCentres=null; this.janeBy=o.janeBy||'motion'; this.ego=o.ego!==false; this.egoLooks=0; this.ca=new Float32Array(64); this.cw=new Float32Array(64); this.cActs=0; this.cWaits=0; this.janeColours=[]; this.restT=o.restT||0.4; this.blink=o.blink??40; this.mask=o.mask!==false; this.WAIT=this.acts.findIndex(a=>!a.pad); this.intent=null; this.verdict='drop'; this.surprise=0; this.rAvg=0.5; this.diary=[]; this.lead=0; this.switches=0; this.prior=!!o.prior; this.doubt=!!o.doubt;   /* DEAD, kept off: inert (no act fell below half the top, 20 tries in, on any test world) */   /* DEAD, kept off: the prior made her settle early (scroll course: 292/772/292 px vs 1732/1968/1608 without) */ this.G=new Array(this.acts.length).fill(0); this.Gn=new Array(this.acts.length).fill(0); this.rest=o.rest||4; this.ph=0;
     this.seen=new Map(); this.Q=new Map(); this.lab=this.acts.map(()=>({n:0,ch:0,nov:0,tall:0,wide:0,fwd:0})); this.f=0; this.t=0; this.b=-1; this.view=null; this.grid=null; this.rs=(o.seed||13)>>>0;
@@ -96,18 +96,67 @@ class SeeActReact{
     const out=new Array(64).fill(null); for(let c=0;c<64;c++) if(n[c]>0&&n[c]<384) out[c]={x:sx[c]/n[c]*4+2,y:sy[c]/n[c]*4+2,n:n[c]}; return out; }
   learnMotion(cNow,cPrev,waited,slide,dt){ for(let c=0;c<64;c++){ const a=cNow[c], b=cPrev[c]; if(!a||!b) continue; const d=Math.hypot(a.x-b.x+slide,a.y-b.y)/dt*8;   /* px per 8 frames: acts last 2-24 frames, blinks 8; per-look distance gave a walker that never stops agency (tested) */
       if(waited){ this.mwN[c]++; this.mw[c]+=(d-this.mw[c])/Math.min(this.mwN[c],30); } else { this.maN[c]++; this.ma[c]+=(d-this.ma[c])/Math.min(this.maN[c],60); } } }
+  // v4.12 the user, on the SMB3 map: "you have jane labeled as a tree by world 2 lol, why not the moving sprite". The colour-centroid way
+  // (v4.8-v4.11) failed there: her colours are also the trees' colours, so a colour's centre barely moved when she did, and the dot stuck on
+  // a tree. Now she finds herself the way a baby does with a mobile tied to its foot: the thing that MOVES THE WAY SHE PUSHED. Wherever the
+  // picture changed after she pushed a direction, a candidate is born: a little picture (16 x 16 px) of that spot. Each look every
+  // candidate is followed (where did its little picture go, up to 48 px away?). One that went 4 px or more the way she pushed (within
+  // about 35 degrees) scores; things that sit still or flash in place score nothing, and moving while she blinks costs. Each moving thing keeps a score: +1 when it moved the way she pushed, -1 when it moved while she blinked or
+  // the wrong way. A thing that stops keeps its score (map Mario standing still). Her dot goes on the best-scored thing once it reaches 3. Flag (concept): this is CONTINGENCY detection.
+  // janeBy:'colour' = the v4.8 way, kept as the known-bad.
+  // (first try, DEAD: matching same-colour patches look to look. On the miniature map the patches of her sprite got matched to patches of
+  // the trees she walked over, and her dot landed on trees 30-59% of the time. Kept in the README; replaced by following a whole picture.)
+  sub(fr){ const S=this.subBuf||(this.subBuf=new Uint8Array(15360)); for(let y=0;y<120;y++) for(let x=0;x<128;x++) S[y*128+x]=fr[(2*y)*256+2*x]; return S.slice(); }
+  tplAt(S,x,y){ const T=new Uint8Array(64), X=(x>>1)-4, Y=(y>>1)-4; for(let j=0;j<8;j++) for(let i=0;i<8;i++){ const u=Math.max(0,Math.min(127,X+i)), v=Math.max(0,Math.min(119,Y+j)); T[j*8+i]=S[v*128+u]; } return T; }
+  contingent(fr,pad,waited,sh=0){   // sh: how far the whole world slid left this look (a scrolling course): moves are judged against the world, not the screen
+ const S=this.sub(fr), P=this.prevSub; this.prevSub=S; if(!P) return;
+    const dx=(pad&0x80?1:0)-(pad&0x40?1:0), dy=(pad&0x20?1:0)-(pad&0x10?1:0), dl=Math.hypot(dx,dy), H=this.hyp||(this.hyp=[]);
+    const cnt=new Uint32Array(64); for(let i=0;i<15360;i++) cnt[S[i]&63]++; let bg=0; for(let c=1;c<64;c++) if(cnt[c]>cnt[bg]) bg=c;   // the ground: the commonest colour
+    // a little picture matches by SHAPE (ground or not ground) and by exact colour, 2 points a pixel at most: a sprite that swaps its colours
+    // in place (an idle animation) keeps its shape
+    // 1. follow every candidate: where did its little picture (16 x 16 px) go? searched up to 48 px away
+    for(const q of H){ const X0=(q.x>>1)-4, Y0=(q.y>>1)-4; let best=-1, bx=X0, by=Y0;
+      for(let oy=-24;oy<=24;oy++){ const Y=Y0+oy; if(Y<0||Y>112) continue; for(let ox=-24;ox<=24;ox++){ const X=X0+ox; if(X<0||X>120) continue; let m=0;
+          for(let j=0;j<8;j++){ const r=(Y+j)*128+X, t=j*8; for(let i=0;i<8;i++){ const a=S[r+i], b=q.tpl[t+i]; if(a===b) m+=2; else if((a!==bg)===(b!==q.bg)) m++; } }
+          if(m>best||(m===best&&Math.abs(ox)+Math.abs(oy)<Math.abs(bx-X0)+Math.abs(by-Y0))){ best=m; bx=X; by=Y; } } }
+      if(best<88){ q.s-=1; q.lost=(q.lost||0)+1; continue; } q.lost=0;
+      const vx=(bx-X0)*2+sh, vy=(by-Y0)*2;
+      // sideways is judged every look: moving sideways when she did not push sideways, or the other way, is not her. Up and down is judged
+      // only when she pushed up or down (a jump, a fall, gravity move her with no push). While she blinks, any move is not her.
+      let vote=0; if(waited){ if(Math.hypot(vx,vy)>=4) vote=-1; }
+      else { if(Math.abs(vx)>=4) vote+=dx&&Math.sign(vx)===dx?1:-1; if(dy&&Math.abs(vy)>=4) vote+=Math.sign(vy)===dy?1:-1; }
+      q.x=bx*2+8; q.y=by*2+8; q.s=Math.max(-5,Math.min(30,q.s+vote)); if(best>=116){ q.tpl=this.tplAt(S,q.x,q.y); q.bg=bg; } }
+    for(let i=H.length-1;i>=0;i--) if(H[i].lost>3||H[i].s<=-5) H.splice(i,1);
+    for(let i=0;i<H.length;i++) for(let k=H.length-1;k>i;k--) if(Math.hypot(H[i].x-H[k].x,H[i].y-H[k].y)<8){ H[i].s=Math.max(H[i].s,H[k].s); H.splice(k,1); }
+    // 2. new candidates: where the picture changed after a push that had a direction (and not in squares that change by themselves)
+    if(!waited&&dl){ const ch=new Uint8Array(15360), ready=this.restN>=8; for(let i=0;i<15360;i++){ if(S[i]===P[i]) continue; const x=i&127, y=i>>7; if(ready&&this.restCh[(y>>2)*32+(x>>2)]>this.restT) continue; ch[i]=1; }
+      const seen=new Uint8Array(15360); for(let i=0;i<15360;i++){ if(!ch[i]||seen[i]) continue; const st=[i]; seen[i]=1; let n=0,sx=0,sy=0;
+        while(st.length){ const j=st.pop(); n++; sx+=j&127; sy+=j>>7; for(const d of [-1,1,-128,128,-129,-127,127,129]){ const k=j+d; if(k<0||k>=15360||seen[k]||!ch[k]) continue; if(Math.abs((k&127)-(j&127))>1) continue; seen[k]=1; st.push(k); } }
+        if(n<8||n>800) continue; const x=sx/n*2+1, y=sy/n*2+1; if(H.some(q=>Math.hypot(q.x-x,q.y-y)<16)) continue; H.push({x,y,s:0,tpl:this.tplAt(S,x,y),bg}); } }
+    H.sort((p,q)=>q.s-p.s); H.length=Math.min(H.length,12); const top=H[0]; this.cP=top&&top.s>=3?top:null; this.cConf=top?top.s:0; }
   motionAgency(c){ return (this.maN[c]>=10&&this.mwN[c]>=4)?this.ma[c]-this.mw[c]:0; }
   colourAgency(c){ return (this.ca[c]+0.5)/(this.cActs+1)-(this.cw[c]+0.5)/(this.cWaits+1); }
   learnColours(g,prev,waited){ const ready=this.restN>=8, S=new Set(); for(let i=0;i<960;i++) if(g[i]!==prev[i]&&!(ready&&this.restCh[i]>this.restT)){ S.add(g[i]); S.add(prev[i]); }
     if(waited){ this.cWaits++; for(const c of S) this.cw[c]++; } else { this.cActs++; for(const c of S) this.ca[c]++; } }
   agency(t){ return (t.ma+0.5)/(t.acts+1)-(t.mw+0.5)/(t.waits+1); }
-  objects(){ const T=this.tracks, g=this.grid; let J=null;
+  // v4.12: two finders, each judged by the same test. The colour finder (v4.8) and the follower (contingency, above) each put forward
+  // a place; every look, each place is scored the way the follower scores a thing (did it move the way she pushed?). The dot goes with the
+  // finder whose place has been moving her way more. On the miniature map the colour finder sits on a tree that never moves; on the
+  // ring with a patroller the follower can lock onto the wrong thing and the colour finder is right. janeBy:'colour' = colour finder only.
+  colourJane(){ let J=null;
     const fg=this.fineNow; if(fg){ const ag=c=>this.janeBy==='change'?this.colourAgency(c):this.motionAgency(c), floor=this.janeBy==='change'?0.1:0.5; let top=0; for(let c=0;c<64;c++) top=Math.max(top,ag(c)); const mine=new Uint8Array(64);
       for(let c=0;c<64;c++) mine[c]=(top>floor&&ag(c)>=0.6*top)?1:0;   /* janeBy:'change' = the v4.7 way, kept only as the known-bad */ this.janeColours=[...mine.keys()].filter(c=>mine[c]);
       const seen=new Uint8Array(3840), blobs=[]; for(let i=0;i<3840;i++){ if(!mine[fg[i]]||seen[i]) continue; const st=[i]; seen[i]=1; let n=0,sx=0,sy=0;
         while(st.length){ const j=st.pop(); n++; sx+=j&63; sy+=j>>6; for(const d of [-1,1,-64,64]){ const k=j+d; if(k<0||k>=3840||seen[k]||!mine[fg[k]]) continue; if(Math.abs((k&63)-(j&63))>1) continue; seen[k]=1; st.push(k); } }
         blobs.push({n,x:sx/n*4+2,y:sy/n*4+2}); }
-      if(blobs.length){ const P=this.janeAt; blobs.sort((a,b)=>P?Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y):b.n-a.n); J=blobs[0]; } }
+      if(blobs.length){ const P=this.janeAtC; blobs.sort((a,b)=>P?Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y):b.n-a.n); J=blobs[0]; } }
+    if(J) this.janeAtC=J; return J; }
+  judgeFinders(pad,waited,sh=0){ const dx=(pad&0x80?1:0)-(pad&0x40?1:0), dy=(pad&0x20?1:0)-(pad&0x10?1:0), A=this.colourJane(), B=this.cP?{x:this.cP.x,y:this.cP.y}:null, F=this.fs||(this.fs={c:0,f:0,pc:null,pf:null});
+    const vote=(q,p)=>{ if(!q||!p) return 0; const vx=q.x-p.x+sh, vy=q.y-p.y; if(waited) return Math.hypot(vx,vy)>=4?-1:0; let v=0; if(Math.abs(vx)>=4) v+=dx&&Math.sign(vx)===dx?1:-1; if(dy&&Math.abs(vy)>=4) v+=Math.sign(vy)===dy?1:-1; return v; };
+    F.c=F.c*0.98+vote(A,F.pc); F.f=F.f*0.98+vote(B,F.pf); F.pc=A&&{x:A.x,y:A.y}; F.pf=B; }
+  objects(){ const T=this.tracks, g=this.grid; let J=null;
+    if(this.janeBy==='colour'||this.janeBy==='change'||!this.fs||!this.cP||this.fs.f<=this.fs.c+2){   /* the follower must lead by a margin: the colour finder keeps ties */ J=this.janeBy==='colour'||this.janeBy==='change'?this.colourJane():this.janeAtC||null; }
+    else { J={n:16,x:this.cP.x,y:this.cP.y}; this.follow=true; }
     // v4.9 the user: "now triangulate the orange as pinned to zero". Jane is the ORIGIN (0,0) of her world: every other thing is given from
     // her, as an offset (dx right, dy down, px) and as RANGE and BEARING (how far, and which way: 0 deg = straight right, 90 = straight up).
     // Flag (concept): triangulating means fixing a point from its angles to two known points; what pins her to zero is a self-centred
@@ -185,7 +234,7 @@ class SeeActReact{
       // Cost, kept visible: on a textured course (ground pattern every 16 px) the same pipe looks different from her each time; there she is
       // slower (reached 1492/1990/1990 px in 4000 frames, was 1990 x3). ego:false turns it off.
       // Flag: 0,0,0 read as x, y and t = here, now (the third zero could also mean her own layer, z; the view is the same either way).
-      { const fg=this.lookFine(nes.frame), C=this.centres(fg), dt=Math.max(1,this.f-(this.lastLookF||0)); if(this.prevCentres&&this.view) this.learnMotion(C,this.prevCentres,this.b===this.WAIT,0,dt); this.prevCentres=C; this.fineNow=fg; this.lastLookF=this.f;
+      { const fg=this.lookFine(nes.frame), C=this.centres(fg), dt=Math.max(1,this.f-(this.lastLookF||0)); if(this.prevCentres&&this.view) this.learnMotion(C,this.prevCentres,this.b===this.WAIT,0,dt); this.prevCentres=C; this.fineNow=fg; if(this.view){ const sh=this.prevStrip?this.slide(this.prevStrip,this.strip(nes.frame)):0; this.contingent(nes.frame,this.acts[this.b].pad,this.b===this.WAIT,sh); this.judgeFinders(this.acts[this.b].pad,this.b===this.WAIT,sh); } this.lastLookF=this.f;
         if(this.ego){ const O=this.objects(); if(O.jane&&this.cWaits+this.mwN.reduce((a,b)=>Math.max(a,b),0)>=8){ const k=this.egoKey(now.g,O.jane); if(k){ now.qkey=k; this.egoLooks++; } } } }
       if(this.view){ // REACT to the last act
         const n=(this.seen.get(now.key)||0)+1; this.seen.set(now.key,n); if(n===1) this.newViews.push(this.t);

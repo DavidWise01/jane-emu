@@ -12,13 +12,13 @@ function run(seed,o={}){ const w=new PatrolRing(), J=new SeeActReact({seed,...o}
     if(O.jane){ s.jane++; if(Math.hypot(O.jane.x-(w.x+4),O.jane.y-(w.y+8))<16) s.janeOn++; }
     for(const m of O.moving){ s.green++; if(Math.hypot(m.x-(w.ex+8),m.y-128)<24) s.greenPat++; if(Math.hypot(m.x-(w.x+4),m.y-(w.y+8))<12) s.greenJane++; }
     for(const a of O.active){ s.blue++; if(a.y<24) s.blueTop++; } } } return {J,s}; }
-const R=[1,2,3].map(s=>run(s)), K=run(1,{blink:0});
+const R=[1,2,3].map(s=>run(s)), K=run(1,{blink:0,janeBy:'colour'});   /* v4.12: the COLOUR finder never blinking; the follower needs no blinks */
 R.forEach((r,i)=>{ const s=r.s; console.log(`  seed ${i+1}: orange on her ${s.janeOn}/${s.looks} · green ${s.green} (patroller ${s.greenPat}, on her ${s.greenJane}) · blue ${s.blue} (crowd/clock ${s.blueTop}) · her colours [${r.J.janeColours}]`); });
 console.log(`  no blinks: orange found in ${K.s.jane}/${K.s.looks} looks`);
 chk(`orange is on Jane in ${R.map(r=>Math.round(100*r.s.janeOn/r.s.looks)+'%').join(', ')} of looks`, R.every(r=>r.s.janeOn>=0.8*r.s.looks));
 chk(`green is mostly the patroller (${R.map(r=>Math.round(100*r.s.greenPat/r.s.green)+'%').join(', ')}) and almost never her (${R.map(r=>r.s.greenJane).join(', ')} of ${R.map(r=>r.s.green).join(', ')})`, R.every(r=>r.s.greenPat>0.5*r.s.green&&r.s.greenJane<0.05*r.s.green));
 chk(`blue is the crowd and clock: ${R.map(r=>r.s.blueTop+'/'+r.s.blue).join(', ')}`, R.every(r=>r.s.blueTop===r.s.blue&&r.s.blue>0));
-chk(`known-bad: never blinking, she cannot single out her colour: orange in ${K.s.jane} of ${K.s.looks} looks`, K.s.jane===0);
+chk(`known-bad: never blinking, the colour finder cannot single out her colour: orange in ${K.s.jane} of ${K.s.looks} looks`, K.s.jane===0);
 // v4.8, the user's SMB3 map: "the big castle that isnt moving is labeled as jane". MapWorld: Jane animates in place even when idle, a big
 // static castle, a walker. Truth: her box (w.x..+16, w.y..+16), the castle (x 150..214, y 60..116).
 function runMap(seed,o={}){ const w=new MapWorld(), J=new SeeActReact({seed,...o}); const s={looks:0,on:0,castle:0,found:0};

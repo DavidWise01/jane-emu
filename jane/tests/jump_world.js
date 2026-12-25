@@ -72,3 +72,20 @@ for(const C of [JumpWorld,MapWorld]){ C.prototype.save=function(){ const o={}; f
 class StairWorld extends ScrollWorld{ constructor(){ super(); this.pipes=[]; for(let i=0;i<3;i++) this.pipes.push([400+i*520,24],[416+i*520,56]); this.draw(); } }
 StairWorld.prototype.save=JumpWorld.prototype.save; StairWorld.prototype.load=JumpWorld.prototype.load;
 module.exports.StairWorld=StairWorld;
+// v4.12, the user's SMB3 map screenshot: "you have jane labeled as a tree by world 2 lol, why not the moving sprite". PathMap is that map
+// in miniature: a peach ground (54, most of the screen), 40 small trees that wear HER colours (12 dark and 54 peach), 6 level panels that
+// flash between 22 and 6 by themselves, a wanderer (39) that roams on its own. She is a 16 x 16 sprite in 12 / 54 / 22 (red), standing on
+// a path grid (nodes every 32 px): a direction press slides her one node over 16 frames, only where a path goes, and otherwise nothing at
+// all happens. Truth: this.x, this.y (her top-left).
+class PathMap{ constructor(){ this.frame=new Uint32Array(61440); this.pads=[0,0]; this.x=48; this.y=48; this.tx=48; this.ty=48; this.tick=0; this.wx=200; this.wy=180;
+    let s=7; const r=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff; this.trees=[]; for(let i=0;i<40;i++) this.trees.push([8+((r()*232)|0),24+((r()*200)|0)]);
+    this.panels=[[112,48],[176,48],[176,112],[48,176],[176,176],[112,176]]; this.draw(); }
+  open(x,y,dx,dy){ const nx=x+dx*32, ny=y+dy*32; if(nx<48||nx>176||ny<48||ny>176) return false; return dy===0?(y/32)%2===1||x===48||nx===48:(x/32)%2===1||x===176; }
+  runFrame(){ const p=this.pads[0]; if(this.x===this.tx&&this.y===this.ty){ const d=p&0x80?[1,0]:p&0x40?[-1,0]:p&0x20?[0,1]:p&0x10?[0,-1]:null; if(d&&this.open(this.x,this.y,d[0],d[1])){ this.tx=this.x+d[0]*32; this.ty=this.y+d[1]*32; } }
+    this.x+=Math.sign(this.tx-this.x)*2; this.y+=Math.sign(this.ty-this.y)*2; this.tick++;
+    if(this.tick%24===0){ const a=(this.tick*7919)%4; this.wx=Math.max(8,Math.min(232,this.wx+[16,-16,0,0][a])); this.wy=Math.max(24,Math.min(216,this.wy+[0,0,16,-16][a])); } this.draw(); }
+  draw(){ const f=this.frame; f.fill(54); for(const [x,y] of this.trees) for(let j=0;j<12;j++) for(let i=0;i<8;i++) f[(y+j)*256+x+i]=(j<8&&i>1&&i<6)||j>=8?12:54;
+    const fl=(this.tick>>4)&1; for(const [x,y] of this.panels) for(let j=0;j<16;j++) for(let i=0;i<16;i++) f[(y+j)*256+x+i]=((i>3&&i<12&&j>3&&j<12)!==!!fl)?22:6;
+    for(let j=0;j<12;j++) for(let i=0;i<12;i++) f[(this.wy+j)*256+this.wx+i]=39;
+    const px=this.x, py=this.y; for(let j=0;j<16;j++) for(let i=0;i<16;i++) f[(py+j)*256+px+i]=j<5?22:(i<3||i>12)?12:j<10?54:22; } }
+PathMap.prototype.save=JumpWorld.prototype.save; PathMap.prototype.load=JumpWorld.prototype.load; module.exports.PathMap=PathMap;
