@@ -1429,3 +1429,19 @@ measures is added back); t_ego 2/0 again (324 vs 391).
 Regression, kept visible: t_discover is now 1/1. With the follower, explore + dig finished 4/5 runs on StairWorld (was 5/5; seed 5 cleared
 2 of 3 walls in 6000 frames), still ahead of explore only (2/5) and random digging (3/5); the search check still holds (first wall 1101 vs
 1676). The follower moves the centre of her own view (v4.10), which changes what she learns. Not yet diagnosed. All other tests pass.
+
+## v4.13 (2026-12-25) — "add to jane a performance monitor that goes from start to end and grades" (appended)
+
+gradeRun() in sar.js reads the central cortex's full record (every act since the first) from START to END (now, or when "end run & grade"
+is pressed), in windows of 1000 frames, and grades A-F: PROGRESS (new ground per 1000 frames, up to her last new ground, so standing at the
+end of a finished course is not held against her; not graded where the world never slides), CONTROL (share of acts that changed the screen,
+not START/SELECT), SELF (share of acts where a finder had her and its place had been moving the way she pushed). Shown, not graded:
+DISCOVERY (new pictures per 1000 frames) and the TREND. Cut points are constructed (AMBER), set against random buttons on the test courses.
+Page: a PERFORMANCE card (grade now, end run & grade, a coloured start-to-end strip, the report card, an ELI5), re-graded every 15 s while
+she runs; the REPORT has a GRADE line. SELF marks are kept by record number; records from before a reload carry no mark and are not counted.
+t_grade 3/0 (ScrollWorld, 3 seeds, 6000 frames): Jane A/A/A (3.67) vs random buttons C/C/B (2.00/2.33/2.67), 1.34 grade points apart on
+average; Jane's PROGRESS mark beats random's in every seed, as the truth does (564-648 vs 119-173 px per 1000 frames); grading the same
+record twice gives the same. t_sar_page 12/0 (the card grades, the strip is drawn, the REPORT has GRADE).
+DEAD, kept: (1) grading per act made random buttons look faster (their acts are longer); (2) windows after a finished course graded her for
+standing still; (3) on PathMap (never slides) the grade could not tell Jane (B,B,B) from random buttons (B,B,A). SELF does not separate
+them either (random buttons also move the sprite the way they push): it grades perception, not play.

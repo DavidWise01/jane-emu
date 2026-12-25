@@ -253,7 +253,7 @@ class SeeActReact{
         L.fwd+=(this.lastShift-L.fwd)*k; L.tall+=((w?B[3]-B[2]+1:0)-L.tall)*k; L.wide+=((w?B[1]-B[0]+1:0)-L.wide)*k;
         this.log.push([this.t,a.name,+(ch/960).toFixed(3),n,+qs[this.b].toFixed(3)]); if(this.log.length>400) this.log.shift();   // her spoken words (display only)
         // CENTRAL: the full record, never trimmed
-        const C=this.central; C.add([this.t,this.f,C.id(this.view,this.grid),C.id(now.key,now.g),this.b,ch/960,n,r,this.surprise,this.lastShift,this.verdict==='keep'?1:0]); }
+        const C=this.central; (this.selfLog||(this.selfLog=[]))[this.central.n]=this.fs&&Math.max(this.fs.c,this.fs.f)>2?1:0; /* by record number: after a reload the old records have no mark (not counted) */ C.add([this.t,this.f,C.id(this.view,this.grid),C.id(now.key,now.g),this.b,ch/960,n,r,this.surprise,this.lastShift,this.verdict==='keep'?1:0]); }
       else { this.seen.set(now.key,(this.seen.get(now.key)||0)+1); this.prevStrip=this.strip(nes.frame); }
       // ACT
       const prev=this.b; this.view=now.key; this.qview=now.qkey||now.key; this.grid=now.g;
@@ -277,4 +277,30 @@ class SeeActReact{
   dump(){ return {v:4,act:[...this.actCh].map(x=>+x.toFixed(2)),actN:this.actN,rest:[...this.restCh].map(x=>+x.toFixed(2)),restN:this.restN,diary:this.diary,ckeys:this.keys(),acts:this.acts.length,lab:this.lab,best:this.best,G:this.G,Gn:this.Gn,seen:[...this.seen],Q:[...this.Q].map(([k,v])=>[k,[...v].map(x=>+x.toFixed(3))])}; }
   load(d){ if(!d||d.v!==4||d.acts!==this.acts.length) return 0; if(d.lab) this.lab=d.lab; this.ckeys=d.ckeys||[]; if(d.diary) this.diary=d.diary; if(d.act&&d.act.length===960){ this.actCh=Float32Array.from(d.act); this.actN=d.actN||0; } if(d.rest&&d.rest.length===960){ this.restCh=Float32Array.from(d.rest); this.restN=d.restN||0; } if(d.G&&d.G.length===this.G.length){ this.G=d.G; this.Gn=d.Gn; } if(d.best) this.best=0;   /* her furthest mark is kept for the record but each run starts at 0: positions are not comparable between runs */ for(const [k,n] of d.seen) this.seen.set(k,n); for(const [k,v] of d.Q) this.Q.set(k,Float32Array.from(v)); return d.Q.length; }
 }
-if(typeof module!=='undefined') module.exports={Central,REC,CHUNK,SeeActReact,SAR_BTNS,SAR_NAMES,SAR_ACTS};
+// v4.13 the user: "add to jane a performance monitor that goes from start to end and grades". It reads the central cortex's full record
+// (every act since the first, v4.5) from START to the END (now, or when the run is ended), in windows of 1000 frames, and grades three
+// subjects A-F per window and over the run. The cut points are CONSTRUCTED (AMBER), set so random buttons land at C-F on the test courses
+// and Jane at A-B (t_grade). Time is counted in FRAMES, not acts (a random player's acts are longer; per act it looked faster).
+//   PROGRESS  new ground per 1000 frames (px past her furthest point), from start to her LAST new ground: once a course is finished,
+//             standing at the end is not held against her. Not graded where the world never slides (a map, a menu).
+//   CONTROL   share of her acts that changed the screen at all and were not START or SELECT, over the same span.
+//   SELF      share of acts where a finder had her AND that finder's place had been moving the way she pushed (score above 2).
+// Shown, not graded: DISCOVERY (new pictures per 1000 frames: random flicker inflates it, so it cannot tell good play from bad), and the
+// TREND (later windows against earlier ones).
+const GRADES=['F','D','C','B','A'], gr=(v,cuts)=>{ let g=0; for(let i=0;i<4;i++) if(v>=cuts[i]) g=i+1; return g; };
+function gradeRun(J,o={}){ const C=J.central, WF=o.win||1000, N=C.n, rows=C.rows(0,N), self=J.selfLog||[], sel=new Set(); J.acts.forEach((a,i)=>{ if(/START|SELECT/.test(a.name||'')) sel.add(i); });
+  if(!N) return {acts:0,windows:[],grade:'-',gpa:0};
+  let pos=0, best=0, slid=0, lastGainF=0; const gain=rows.map(r=>{ pos+=r[9]; slid+=Math.abs(r[9]); const g=Math.max(0,pos-best); if(g>0) lastGainF=r[1]; best=Math.max(best,pos); return g; });
+  const F0=rows[0][1], F1=rows[N-1][1], scrolls=slid>(F1-F0)/40, endF=scrolls?Math.max(lastGainF,F0+WF):F1;   // the active span: start to her last new ground
+  const pick=(f0,f1)=>{ const I=[]; for(let i=0;i<N;i++) if(rows[i][1]>=f0&&rows[i][1]<f1) I.push(i); return I; };
+  const score=(I,frames,active)=>{ if(!I.length) return null; const prog=I.reduce((t,i)=>t+gain[i],0)*1000/frames, ctrl=I.filter(i=>rows[i][5]>0.005&&!sel.has(rows[i][4])).length/I.length,
+      sf=I.map(i=>self[i]).filter(x=>x!==undefined), selfS=sf.length?sf.reduce((t,x)=>t+x,0)/sf.length:0, disc=I.filter(i=>rows[i][6]===1).length*1000/frames;
+      const G={PROGRESS:scrolls&&active?gr(prog,[40,100,200,400]):null, CONTROL:active?gr(ctrl,[0.2,0.4,0.6,0.8]):null, SELF:gr(selfS,[0.2,0.4,0.6,0.8])};
+      const v=Object.values(G).filter(x=>x!==null); return {raw:{prog:Math.round(prog),ctrl:+ctrl.toFixed(2),self:+selfS.toFixed(2),disc:Math.round(disc)},G,gpa:v.length?v.reduce((t,x)=>t+x,0)/v.length:null,active}; };
+  const windows=[]; for(let f=F0;f<=F1;f+=WF){ const I=pick(f,f+WF); if(!I.length) continue; const w=score(I,Math.min(WF,F1-f+1),f<endF); w.from=f; w.to=Math.min(F1,f+WF); windows.push(w); }
+  const run=score(pick(F0,endF+1),Math.max(1,endF-F0),true), runSelf=score(pick(F0,F1+1),Math.max(1,F1-F0),false);
+  run.G.SELF=runSelf.G.SELF; run.raw.self=runSelf.raw.self; const v=Object.values(run.G).filter(x=>x!==null), gpa=v.reduce((t,x)=>t+x,0)/v.length;
+  const act=windows.filter(w=>w.active&&w.gpa!==null), h=act.length>>1, m=A=>A.reduce((t,w)=>t+w.gpa,0)/Math.max(1,A.length), d=m(act.slice(h))-m(act.slice(0,h));
+  const trend=act.length<4?'too short to tell':d>0.3?'improving':d<-0.3?'falling':'steady';
+  return {acts:N,frames:F1-F0,activeTo:endF,scrolls,windows,run,subjects:Object.fromEntries(Object.entries(run.G).map(([k,x])=>[k,x===null?null:GRADES[x]])),gpa:+gpa.toFixed(2),grade:GRADES[Math.round(gpa)],trend}; }
+if(typeof module!=='undefined') module.exports={Central,REC,CHUNK,SeeActReact,SAR_BTNS,SAR_NAMES,SAR_ACTS,gradeRun,GRADES};
